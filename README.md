@@ -30,6 +30,9 @@ oficial, por API e por tela web (`index.html`):
   o motor confere se NCM ou NBS são permitidos para a classificação (ex.: NF-e com a classificação
   000001 não aceita NBS) e a tela mostra a mensagem dele.
 - Erros do motor traduzidos: 422 para recusa (ex.: CST inexistente), 503 para motor fora do ar.
+- Botão **Baixar CSV** no resultado: planilha com o cabeçalho da operação, um item por linha
+  (CST, classificação, NCM, NBS, base, alíquotas e tributos) e o total. Separador `;` e vírgula
+  decimal, para abrir direto no Excel em português.
 
 **Cálculo do Simples Nacional** (CBS e IBS) pelo motor oficial, por API e por tela web
 (`simples.html`, com navegação entre as duas telas):
@@ -54,6 +57,7 @@ oficial, por API e por tela web (`index.html`):
 | Rota | O que faz |
 | --- | --- |
 | `POST /api/calculos/regime-regular` | Calcula os tributos de uma operação |
+| `POST /api/calculos/regime-regular/csv` | Mesmo cálculo, como planilha CSV para baixar |
 | `GET /api/situacoes-tributarias?data=AAAA-MM-DD` | Lista CSTs e classificações vigentes na data |
 | `POST /api/calculos/simples-nacional` | Calcula CBS e IBS de uma operação do Simples Nacional |
 | `GET /api/atividades-simples?data=AAAA-MM-DD` | Lista as atividades do Simples Nacional vigentes na data |
@@ -69,7 +73,7 @@ como texto, para não perder casas decimais.
 | 0 | Motores oficiais no Docker | Pronta |
 | 1 | Cálculo do Regime Regular (API e tela) | Pronta |
 | 2 | Publicação: repositório público, CI, tela no Pages, Hub via Tailscale Funnel | Pronta |
-| 3 | Completar o Regime Regular: alíquotas nominais (2027+), Imposto Seletivo, NBS, tipo de documento, exportação | Em andamento (só falta a exportação) |
+| 3 | Completar o Regime Regular: alíquotas nominais (2027+), Imposto Seletivo, NBS, tipo de documento, exportação do resultado em CSV | Pronta |
 | 4 | Simples Nacional | Pronta (NF-e, NFC-e, CT-e e NFS-e; compra governamental fica para depois) |
 | 5 | Gerador de DANFSe | Planejada |
 | 6 | Produção: servidor da empresa, HTTPS, acesso controlado, monitoramento | Planejada |

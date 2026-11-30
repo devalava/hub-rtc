@@ -89,3 +89,19 @@ $("tema").onclick = () => {
   raiz.setAttribute("data-theme", tema);
   guardar("hubTema", tema);
 };
+
+// Pede um arquivo ao Hub e dispara o download no navegador com o nome indicado.
+async function baixarDoHub(caminho, pedido, nomeArquivo) {
+  const resposta = await fetch(`${baseApi()}${caminho}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(pedido),
+  });
+  if (!resposta.ok) throw new Error(mensagemDeErro(await resposta.json().catch(() => null)));
+  const endereco = URL.createObjectURL(await resposta.blob());
+  const link = el("a", { href: endereco, download: nomeArquivo });
+  document.body.append(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(endereco);
+}

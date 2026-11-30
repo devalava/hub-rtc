@@ -250,3 +250,28 @@ def test_serve_os_arquivos_da_tela_do_simples(arquivo: str) -> None:
     resposta = cliente(CasoDeUsoFalso()).get(f"/{arquivo}")
 
     assert resposta.status_code == 200
+
+
+def test_baixa_o_calculo_em_csv() -> None:
+    caso_de_uso = CasoDeUsoFalso()
+
+    resposta = cliente(caso_de_uso).post("/api/calculos/regime-regular/csv", json=PEDIDO)
+
+    assert resposta.status_code == 200
+    assert resposta.headers["content-type"] == "text/csv; charset=utf-8"
+    assert resposta.headers["content-disposition"] == (
+        'attachment; filename="calculo-regime-regular-2026-10-20.csv"'
+    )
+    texto = resposta.content.decode("utf-8")
+    assert texto.startswith("﻿Hub RTC")
+    assert "1;000;000001;;;100,00;0,88;8,80" in texto
+    assert caso_de_uso.recebida is not None
+
+
+def test_csv_com_erro_do_motor_devolve_o_mesmo_erro_do_calculo() -> None:
+    caso_de_uso = CasoDeUsoFalso(MotorIndisponivel("o motor Regime Regular não respondeu"))
+
+    resposta = cliente(caso_de_uso).post("/api/calculos/regime-regular/csv", json=PEDIDO)
+
+    assert resposta.status_code == 503
+    assert "não respondeu" in resposta.json()["erro"]

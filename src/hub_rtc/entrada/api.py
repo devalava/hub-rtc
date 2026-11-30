@@ -8,7 +8,7 @@ from typing import Protocol
 
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -22,6 +22,7 @@ from hub_rtc.dominio.operacao import (
     Operacao,
 )
 from hub_rtc.dominio.resultado import ResultadoCalculo
+from hub_rtc.entrada.csv_regime_regular import nome_do_arquivo, resultado_em_csv
 
 DIRETORIO_WEB = Path(__file__).parent / "web"
 STATUS_ENTIDADE_INVALIDA = 422
@@ -206,6 +207,17 @@ def criar_roteador_regime_regular(
     def calcular(pedido: PedidoCalculo) -> RespostaCalculo:
         resultado = caso_de_uso.executar(pedido.para_dominio())
         return RespostaCalculo.do_dominio(resultado)
+
+    @roteador.post("/api/calculos/regime-regular/csv", response_class=Response)
+    def calcular_em_csv(pedido: PedidoCalculo) -> Response:
+        """Mesmo cálculo, devolvido como planilha CSV para baixar."""
+        operacao = pedido.para_dominio()
+        conteudo = resultado_em_csv(operacao, caso_de_uso.executar(operacao))
+        return Response(
+            content=conteudo.encode("utf-8"),
+            media_type="text/csv; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{nome_do_arquivo(operacao)}"'},
+        )
 
     @roteador.get("/api/situacoes-tributarias")
     def situacoes_tributarias(data: date | None = None) -> list[SituacaoResposta]:

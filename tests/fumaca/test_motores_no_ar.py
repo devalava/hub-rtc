@@ -341,3 +341,31 @@ def test_nfse_de_mei_e_recusada_com_o_motivo_do_motor() -> None:
 
     assert resposta.status_code == httpx.codes.UNPROCESSABLE_ENTITY
     assert "MEI" in resposta.json()["erro"]
+
+
+def test_hub_baixa_o_calculo_do_regime_regular_em_csv() -> None:
+    """Ponta a ponta: o CSV traz os mesmos tributos do cálculo em JSON."""
+    pedido = {
+        "fato_gerador": "2026-10-20T10:00:00-03:00",
+        "municipio": 3550308,
+        "uf": "SP",
+        "itens": [
+            {
+                "numero": 1,
+                "cst": "000",
+                "classificacao_tributaria": "000001",
+                "base_calculo": "100.00",
+                "ncm": "84713012",
+            }
+        ],
+    }
+    url = f"{ENDERECOS.hub}/api/calculos/regime-regular"
+
+    json_ = httpx.post(url, json=pedido, timeout=TEMPO_LIMITE_SEGUNDOS).json()
+    csv_ = httpx.post(f"{url}/csv", json=pedido, timeout=TEMPO_LIMITE_SEGUNDOS)
+
+    assert csv_.status_code == httpx.codes.OK
+    assert csv_.content.startswith(b"\xef\xbb\xbf")
+    total = csv_.content.decode("utf-8-sig").splitlines()[-1].split(";")
+    assert total[0] == "Total"
+    assert total[7] == json_["totais"]["cbs"].replace(".", ",")

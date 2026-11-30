@@ -84,6 +84,7 @@
             </table>
           </div>
           <div id="memorias"></div>
+          <button type="button" id="baixar-csv" class="baixar">Baixar CSV</button>
         </div>
       </section>
     </div>
@@ -107,6 +108,8 @@ const EXEMPLOS = [
 ];
 
 let catalogo = [];
+// Pedido do último cálculo mostrado: o CSV sai igual ao resultado na tela.
+let ultimoPedido = null;
 
 // ---------- catálogo (CST e classificação) ----------
 function opcoes(select, lista, escolhido) {
@@ -261,7 +264,9 @@ $("formulario").onsubmit = async (evento) => {
   botao.disabled = true;
   try {
     if (noPages) guardar("api", $("api").value.trim());
-    const corpo = await enviarAoHub("/api/calculos/regime-regular", montarPedido());
+    const pedido = montarPedido();
+    const corpo = await enviarAoHub("/api/calculos/regime-regular", pedido);
+    ultimoPedido = pedido;
     mostrarResultado(corpo);
   } catch (e) {
     $("erro").textContent = e instanceof TypeError ? MENSAGEM_SEM_HUB : e.message;
@@ -274,6 +279,15 @@ $("formulario").onsubmit = async (evento) => {
 
 // ---------- início ----------
 prepararExemplos(EXEMPLOS, aplicarExemplo);
+$("baixar-csv").onclick = async () => {
+  $("erro").textContent = "";
+  try {
+    const data = ultimoPedido.fato_gerador.slice(0, 10);
+    await baixarDoHub("/api/calculos/regime-regular/csv", ultimoPedido, `calculo-regime-regular-${data}.csv`);
+  } catch (e) {
+    $("erro").textContent = e instanceof TypeError ? MENSAGEM_SEM_HUB : e.message;
+  }
+};
 $("novo-item").onclick = () => novoItem();
 $("data").value = hojeLocal();
 $("data").onchange = () => { atualizarAliquotas(); carregarCatalogo(); };

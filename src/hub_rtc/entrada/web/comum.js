@@ -47,3 +47,45 @@ function prepararServidor(aoMudar) {
   $("api").required = true;
   $("api").onchange = aoMudar;
 }
+
+// Lista suspensa de exemplos prontos: escolher um preenche a tela e a lista volta ao rótulo.
+function prepararExemplos(exemplos, aplicar) {
+  const lista = $("exemplo");
+  lista.append(...exemplos.map((exemplo, i) => el("option", { value: String(i), textContent: exemplo.nome })));
+  lista.onchange = () => {
+    const exemplo = exemplos[Number(lista.value)];
+    lista.value = "";
+    if (exemplo) aplicar(exemplo);
+  };
+}
+
+// Campos opcionais de um item, recolhidos; o resumo mostra o que está preenchido.
+function camposOpcionais(...campos) {
+  const resumo = el("summary");
+  const bloco = el("details", { className: "mais" }, resumo, el("div", { className: "grade" }, ...campos));
+  const atualizar = () => {
+    const preenchidos = campos.filter((c) => !c.hidden)
+      .map((c) => [c.querySelector("label").dataset.curto, c.querySelector("input,select").value.trim()])
+      .filter(([, valor]) => valor).map(([nome, valor]) => `${nome} ${valor}`);
+    resumo.textContent = preenchidos.length ? `Campos opcionais · ${preenchidos.join(" · ")}` : "Campos opcionais";
+  };
+  bloco.oninput = atualizar;
+  bloco.atualizar = atualizar;
+  atualizar();
+  return bloco;
+}
+
+// Rótulo + controle. "curto" é o nome usado no resumo dos campos opcionais.
+function campo(rotulo, controle, { classe = "", curto = rotulo } = {}) {
+  const etiqueta = el("label", { textContent: rotulo });
+  etiqueta.dataset.curto = curto;
+  return el("div", { className: classe }, etiqueta, controle);
+}
+
+// Botão de tema do topo: alterna claro/escuro e lembra a escolha neste navegador.
+$("tema").onclick = () => {
+  const raiz = document.documentElement;
+  const tema = raiz.getAttribute("data-theme") === "dark" ? "light" : "dark";
+  raiz.setAttribute("data-theme", tema);
+  guardar("hubTema", tema);
+};

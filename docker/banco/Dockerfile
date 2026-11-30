@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 # Gera o banco oficial SQLite (calculadora-pro.db) a partir dos scripts
 # Flyway publicados pela Receita no repositório do Regime Regular.
 # O mesmo banco é usado pelas duas calculadoras (somente leitura).
@@ -6,11 +7,10 @@
 # repositório não versiona o maven-wrapper.jar, então ./mvnw não roda aqui.
 FROM maven:3.9-eclipse-temurin-25 AS gerador
 ARG VERSAO_REGIME_REGULAR
-RUN apt-get update && apt-get install -y --no-install-recommends git \
-    && rm -rf /var/lib/apt/lists/*
+# O próprio Docker baixa a tag do GitHub: sem git nem apt-get na imagem, o build
+# não depende do repositório do Ubuntu (que já derrubou o CI uma vez).
+ADD https://github.com/ReceitaFederal/calculadora-rtc-regime-regular.git#${VERSAO_REGIME_REGULAR} /fonte
 WORKDIR /fonte
-RUN git clone --depth 1 --branch "${VERSAO_REGIME_REGULAR}" \
-    https://github.com/ReceitaFederal/calculadora-rtc-regime-regular.git .
 RUN mkdir -p calculadora/db \
     && mvn -q flyway:migrate -Dflyway.configFiles=./flyway/flyway-pro.conf --batch-mode --errors \
     && test -s calculadora/db/calculadora-pro.db

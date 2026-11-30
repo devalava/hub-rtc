@@ -7,9 +7,11 @@ from hub_rtc.dominio.erros import OperacaoInvalida
 from hub_rtc.dominio.simples_nacional import (
     AliquotasEfetivas,
     AnexoAliquotas,
+    IssNfse,
     ItemSimples,
     OperacaoSimples,
     ParAliquotas,
+    RegimeNfse,
 )
 
 
@@ -104,3 +106,88 @@ def test_nbs_do_item_precisa_ter_nove_digitos() -> None:
     assert um_item(nbs="114051000").nbs == "114051000"
     with pytest.raises(OperacaoInvalida, match="NBS"):
         um_item(nbs="123")
+
+
+def uma_nfse(**alteracoes: object) -> OperacaoSimples:
+    """NFS-e de ME/EPP com IBS, CBS, tributos federais e ISS pelo Simples."""
+    dados: dict[str, object] = {
+        "tipo_documento": 91,
+        "crt": None,
+        "regime_nfse": RegimeNfse(situacao_simples=3, regime_ibs_cbs=1, regime_tributos=1),
+        "itens": (um_item(atividade="07", iss=IssNfse(tributacao=1, retencao=1)),),
+    }
+    return uma_operacao(**{**dados, **alteracoes})
+
+
+def test_nfse_valida_e_aceita_sem_crt() -> None:
+    nfse = uma_nfse()
+
+    assert nfse.crt is None
+    assert nfse.regime_nfse is not None
+    assert nfse.itens[0].iss == IssNfse(tributacao=1, retencao=1)
+
+
+def test_nfse_nao_aceita_crt() -> None:
+    with pytest.raises(OperacaoInvalida, match="NFS-e não tem CRT"):
+        uma_nfse(crt=1)
+
+
+def test_nfse_exige_o_regime_do_prestador() -> None:
+    with pytest.raises(OperacaoInvalida, match="situação do prestador no Simples"):
+        uma_nfse(regime_nfse=None)
+
+
+def test_documento_com_crt_exige_crt() -> None:
+    with pytest.raises(OperacaoInvalida, match="CRT"):
+        uma_operacao(crt=None)
+
+
+def test_regime_da_nfse_so_vale_na_nfse() -> None:
+    with pytest.raises(OperacaoInvalida, match="só valem na NFS-e"):
+        uma_operacao(regime_nfse=RegimeNfse(situacao_simples=3))
+
+
+def test_iss_do_item_so_vale_na_nfse() -> None:
+    with pytest.raises(OperacaoInvalida, match="só valem na NFS-e"):
+        uma_operacao(itens=(um_item(iss=IssNfse(tributacao=1)),))
+
+
+@pytest.mark.parametrize(
+    ("campos", "mensagem"),
+    [
+        ({"situacao_simples": 5}, "situação do prestador"),
+        ({"situacao_simples": 3, "regime_ibs_cbs": 4}, "regime do IBS e da CBS"),
+        ({"situacao_simples": 3, "regime_tributos": 0}, "regime dos tributos"),
+    ],
+)
+def test_codigos_do_regime_da_nfse_fora_do_dominio(campos: dict[str, int], mensagem: str) -> None:
+    with pytest.raises(OperacaoInvalida, match=mensagem):
+        RegimeNfse(**campos)
+
+
+@pytest.mark.parametrize(
+    ("campos", "mensagem"),
+    [
+        ({"tributacao": 5}, "tributação do ISS"),
+        ({"retencao": 4}, "retenção do ISS"),
+        ({"beneficio_municipal": 0}, "benefício municipal"),
+    ],
+)
+def test_codigos_de_iss_fora_do_dominio(campos: dict[str, int], mensagem: str) -> None:
+    with pytest.raises(OperacaoInvalida, match=mensagem):
+        IssNfse(**campos)
+
+
+def test_aliquotas_efetivas_sao_obrigatorias_quando_o_simples_calcula() -> None:
+    with pytest.raises(OperacaoInvalida, match="alíquotas efetivas"):
+        uma_nfse(aliquotas_efetivas=None)
+    with pytest.raises(OperacaoInvalida, match="alíquotas efetivas"):
+        uma_operacao(aliquotas_efetivas=None)
+
+
+def test_ibs_e_cbs_pelo_regime_regular_dispensam_aliquotas_efetivas() -> None:
+    regime_regular = RegimeNfse(situacao_simples=3, regime_ibs_cbs=3, regime_tributos=1)
+
+    nfse = uma_nfse(regime_nfse=regime_regular, aliquotas_efetivas=None)
+
+    assert nfse.aliquotas_efetivas is None

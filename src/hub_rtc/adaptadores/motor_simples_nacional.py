@@ -14,9 +14,11 @@ from hub_rtc.dominio.resultado import MemoriaDeCalculo
 from hub_rtc.dominio.resultado_simples import ItemSimplesCalculado, ResultadoSimples
 from hub_rtc.dominio.simples_nacional import (
     AliquotasEfetivas,
+    IssNfse,
     ItemSimples,
     OperacaoSimples,
     ParAliquotas,
+    RegimeNfse,
 )
 
 CAMINHO_CALCULO = "/api/calculadora/observabilidade/simples-nacional/nao-assistido"
@@ -47,6 +49,28 @@ def _aliquotas_para_json(aliquotas: AliquotasEfetivas) -> dict[str, Any]:
     return json_aliquotas
 
 
+def _codigos(**codigos: int | None) -> dict[str, str]:
+    """Códigos numéricos viram texto, como o motor espera; os ausentes ficam de fora."""
+    return {campo: str(valor) for campo, valor in codigos.items() if valor is not None}
+
+
+def _regime_para_json(operacao: OperacaoSimples) -> dict[str, str]:
+    regime: RegimeNfse | None = operacao.regime_nfse
+    if regime is None:
+        return _codigos(CRT=operacao.crt)
+    return _codigos(
+        opSimpNac=regime.situacao_simples,
+        regApIBSCBSSN=regime.regime_ibs_cbs,
+        regApTribSN=regime.regime_tributos,
+    )
+
+
+def _iss_para_json(iss: IssNfse | None) -> dict[str, str]:
+    if iss is None:
+        return {}
+    return _codigos(tribISSQN=iss.tributacao, tpRetISSQN=iss.retencao, tpBM=iss.beneficio_municipal)
+
+
 def _item_para_json(item: ItemSimples) -> dict[str, Any]:
     json_item: dict[str, Any] = {
         "numero": item.numero,
@@ -59,19 +83,21 @@ def _item_para_json(item: ItemSimples) -> dict[str, Any]:
         json_item["ncm"] = item.ncm
     if item.nbs:
         json_item["nbs"] = item.nbs
-    return json_item
+    return json_item | _iss_para_json(item.iss)
 
 
 def _operacao_para_json(operacao: OperacaoSimples) -> dict[str, Any]:
-    return {
+    json_operacao: dict[str, Any] = {
         "id": uuid4().hex,
         "versao": VERSAO_DO_FORMATO,
         "data": operacao.data.isoformat(),
         "tpDoc": str(operacao.tipo_documento),
-        "CRT": str(operacao.crt),
-        "aliquotasEfetivas": _aliquotas_para_json(operacao.aliquotas_efetivas),
+        **_regime_para_json(operacao),
         "itens": [_item_para_json(item) for item in operacao.itens],
     }
+    if operacao.aliquotas_efetivas is not None:
+        json_operacao["aliquotasEfetivas"] = _aliquotas_para_json(operacao.aliquotas_efetivas)
+    return json_operacao
 
 
 def _valor(no: Json | None, *caminho: str) -> Decimal:
@@ -113,6 +139,8 @@ def _item_calculado(objeto: Json, anexos: Mapping[int, str]) -> ItemSimplesCalcu
         cbs=_valor(calculo, "vCBSSN"),
         ibs=_valor(calculo, "vIBSSN"),
         imposto_seletivo=_valor(calculo, "IS", "valor"),
+        cbs_pendente=_valor(calculo, "vCBSPendSusp"),
+        ibs_pendente=_valor(calculo, "vIBSPendSusp"),
         anexo=anexos.get(numero),
         mensagens=_mensagens(objeto),
         memorias_de_calculo=_memorias(calculo),

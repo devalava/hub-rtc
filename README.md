@@ -35,6 +35,13 @@ oficial, por API e por tela web (`index.html`):
 (`simples.html`, com navegação entre as duas telas):
 
 - NF-e, NFC-e e CT-e, com CRT 1 (Simples) ou 2 (excesso de sublimite, sem IBS).
+- NFS-e (tipo 91), que não tem CRT: no lugar dele vai o regime do prestador (`regime_nfse`:
+  ME/EPP ou opção pendente, e como apura IBS/CBS e tributos federais/ISS). Um único serviço por
+  nota, com tributação, retenção e benefício municipal do ISS (`iss`). Retenção, imunidade,
+  exportação ou isenção municipal fazem o motor usar o par sem redistribuição do ISS. Com IBS e
+  CBS pelo regime regular, as alíquotas efetivas são dispensadas e o motor não calcula o item.
+- Opção pelo Simples pendente: o motor zera o valor devido e calcula o pendente/suspenso, que o
+  Hub devolve em `cbs_pendente`/`ibs_pendente` por item e em `totais_pendentes`.
 - Alíquotas efetivas do período informadas por anexo (I a V, com o par sem redistribuição do
   ISS nos anexos III a V), fator "r" e impedimento pelo sublimite.
 - Atividade do Simples Nacional escolhida numa lista vinda do motor, filtrada pelo tipo de documento.
@@ -63,20 +70,20 @@ como texto, para não perder casas decimais.
 | 1 | Cálculo do Regime Regular (API e tela) | Pronta |
 | 2 | Publicação: repositório público, CI, tela no Pages, Hub via Tailscale Funnel | Pronta |
 | 3 | Completar o Regime Regular: alíquotas nominais (2027+), Imposto Seletivo, NBS, tipo de documento, exportação | Em andamento (só falta a exportação) |
-| 4 | Simples Nacional | Em andamento (NF-e, NFC-e e CT-e prontos; falta NFS-e) |
+| 4 | Simples Nacional | Pronta (NF-e, NFC-e, CT-e e NFS-e; compra governamental fica para depois) |
 | 5 | Gerador de DANFSe | Planejada |
 | 6 | Produção: servidor da empresa, HTTPS, acesso controlado, monitoramento | Planejada |
 
 ### Limitações conhecidas
 
-- O tipo de documento da tela lista só NF-e, NFC-e e CT-e (NFS-e e outros ficam para depois). O CST e a
+- Regime Regular: o tipo de documento da tela lista só NF-e, NFC-e e CT-e (NFS-e e outros ficam para depois). O CST e a
   classificação do Imposto Seletivo são digitados (padrão 000 / 000001), sem lista de seleção.
 - Só foram testados tributação integral, reduções, isenção e imunidade. Crédito presumido,
   monofasia, diferimento e compra governamental não foram exercitados.
 - O Hub público não tem login nem limite de uso.
-- Simples Nacional: a NFS-e (tipo 91, com os campos de ISS e de regime municipal), o MEI e a
-  tela de compra governamental ainda não existem. As alíquotas efetivas são digitadas pelo
-  usuário: o Hub não as calcula a partir da receita acumulada.
+- Simples Nacional: a compra governamental (`tpEnteGov`) ainda não existe. MEI e não optante
+  são recusados pelo próprio motor (fora do escopo do cálculo do Simples). As alíquotas efetivas
+  são digitadas pelo usuário: o Hub não as calcula a partir da receita acumulada.
 - O motor do Gerador de DANFSe sobe e responde, mas o Hub ainda não o usa.
 
 ## Subir o Hub e os motores

@@ -20,6 +20,9 @@ class ItemSimplesCalculado:
     cbs: Decimal = Decimal(0)
     ibs: Decimal = Decimal(0)
     imposto_seletivo: Decimal = Decimal(0)
+    # Opção pelo Simples pendente: o valor fica pendente/suspenso, fora do devido.
+    cbs_pendente: Decimal = Decimal(0)
+    ibs_pendente: Decimal = Decimal(0)
     anexo: str | None = None
     mensagens: tuple[str, ...] = ()
     memorias_de_calculo: tuple[MemoriaDeCalculo, ...] = ()
@@ -47,6 +50,14 @@ class ResultadoSimples:
     @property
     def total_imposto_seletivo(self) -> Decimal:
         return sum((item.imposto_seletivo for item in self.itens), Decimal(0))
+
+    @property
+    def total_cbs_pendente(self) -> Decimal:
+        return sum((item.cbs_pendente for item in self.itens), Decimal(0))
+
+    @property
+    def total_ibs_pendente(self) -> Decimal:
+        return sum((item.ibs_pendente for item in self.itens), Decimal(0))
 
     @property
     def total_tributos(self) -> Decimal:

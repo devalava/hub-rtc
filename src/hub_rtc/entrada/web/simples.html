@@ -34,14 +34,36 @@
               <option value="55">55 · NF-e</option>
               <option value="65">65 · NFC-e</option>
               <option value="57">57 · CT-e</option>
+              <option value="91">91 · NFS-e</option>
             </select></div>
-          <div><label for="crt">Regime do emitente (CRT)</label>
+          <div id="campo-crt"><label for="crt">Regime do emitente (CRT)</label>
             <select id="crt">
               <option value="1">1 · Simples</option>
               <option value="2">2 · Sublimite excedido</option>
             </select></div>
         </div>
-        <p class="nota" style="margin-top:10px">O cálculo do Simples Nacional vale a partir de 2027. Com CRT 2 o motor não calcula o IBS.</p>
+        <div class="grade" id="regime-nfse" hidden style="margin-top:10px">
+          <div><label for="situacao-simples">Prestador no Simples</label>
+            <select id="situacao-simples">
+              <option value="3">3 · ME/EPP optante</option>
+              <option value="4">4 · Opção pelo Simples pendente</option>
+              <option value="1">1 · Não optante</option>
+              <option value="2">2 · MEI</option>
+            </select></div>
+          <div><label for="regime-ibs-cbs">Apuração do IBS e da CBS</label>
+            <select id="regime-ibs-cbs">
+              <option value="1">1 · Ambos pelo Simples</option>
+              <option value="2">2 · CBS pelo Simples, IBS pelo regime regular</option>
+              <option value="3">3 · Ambos pelo regime regular</option>
+            </select></div>
+          <div><label for="regime-tributos">Tributos federais e ISS</label>
+            <select id="regime-tributos">
+              <option value="1">1 · Federais e ISS pelo Simples</option>
+              <option value="2">2 · Federais pelo Simples, ISS fora</option>
+              <option value="3">3 · Federais e ISS fora do Simples</option>
+            </select></div>
+        </div>
+        <p class="nota" id="nota-documento" style="margin-top:10px"></p>
       </section>
 
       <section>
@@ -106,7 +128,14 @@ const EXEMPLOS = [
   { nome: "Com Imposto Seletivo", itens: [{ atividade: "01", base: "950.00", ncm: "22030000", seletivo: "50.00" }] },
   { nome: "Excesso de sublimite (CRT 2)", crt: "2", itens: [{ atividade: "01", base: "1000.00", ncm: "22030000" }] },
   { nome: "Dois itens, um com atividade inexistente", itens: [{ atividade: "01", base: "1000.00", ncm: "22030000" }, { atividade: "99", base: "200.00" }] },
+  // NFS-e: um único item de serviço, com o ISS que decide o par de alíquotas do anexo.
+  { nome: "NFS-e de serviço (Anexo III)", tipo: "91", itens: [{ atividade: "07", base: "1000.00", nbs: "109052100", tributacao: "1", retencao: "1" }] },
+  { nome: "NFS-e com ISS retido pelo tomador", tipo: "91", itens: [{ atividade: "07", base: "1000.00", nbs: "109052100", tributacao: "1", retencao: "2" }] },
+  { nome: "NFS-e com opção pelo Simples pendente", tipo: "91", situacao: "4", itens: [{ atividade: "07", base: "1000.00", nbs: "109052100", tributacao: "1", retencao: "1" }] },
+  { nome: "NFS-e com IBS e CBS pelo regime regular", tipo: "91", regimeIbsCbs: "3", itens: [{ atividade: "07", base: "1000.00", nbs: "109052100", tributacao: "1", retencao: "1" }] },
 ];
+const NFSE = "91";
+const ehNfse = () => $("tp-doc").value === NFSE;
 
 let atividades = [];
 
@@ -174,7 +203,17 @@ async function carregarCatalogos() {
 }
 
 // ---------- itens ----------
-function novoItem({ atividade = "", classificacao = "000001", base = "", ncm = "", nbs = "", seletivo = "" } = {}) {
+function seletor(classe, opcoes, escolhida) {
+  const select = el("select", { className: classe }, el("option", { value: "", textContent: "Não informar" }),
+    ...opcoes.map(([valor, texto]) => el("option", { value: valor, textContent: `${valor} · ${texto}` })));
+  select.value = escolhida;
+  return select;
+}
+const TRIBUTACOES_ISS = [["1", "Tributável"], ["2", "Imunidade"], ["3", "Exportação de serviço"], ["4", "Não incidência"]];
+const RETENCOES_ISS = [["1", "Não retido"], ["2", "Retido pelo tomador"], ["3", "Retido pelo intermediário"]];
+const BENEFICIOS_MUNICIPAIS = [["1", "Isenção"], ["2", "Redução da base em %"], ["3", "Redução da base em R$"], ["4", "Alíquota diferenciada"]];
+
+function novoItem({ atividade = "", classificacao = "000001", base = "", ncm = "", nbs = "", seletivo = "", tributacao = "", retencao = "", beneficio = "" } = {}) {
   const campo = (rotulo, controle, classe = "") => el("div", { className: classe }, el("label", { textContent: rotulo }), controle);
   const selAtividade = el("select", { className: "atividade", required: true });
   const item = el("div", { className: "item simples" },
@@ -182,24 +221,57 @@ function novoItem({ atividade = "", classificacao = "000001", base = "", ncm = "
     campo("Atividade do Simples Nacional", selAtividade, "cst-campo"),
     campo("Classificação tributária (6 dígitos)", el("input", { className: "classificacao", maxLength: 6, required: true, value: classificacao }), "larga"),
     campo("Base de cálculo (R$)", el("input", { className: "base", inputMode: "decimal", required: true, placeholder: "1000.00", value: base }), "base-campo"),
-    campo("Imposto Seletivo (R$)", el("input", { className: "seletivo-valor", inputMode: "decimal", placeholder: "0.00", value: seletivo })),
-    campo("NCM (opcional)", el("input", { className: "ncm", maxLength: 8, value: ncm })),
+    campo("Imposto Seletivo (R$)", el("input", { className: "seletivo-valor", inputMode: "decimal", placeholder: "0.00", value: seletivo }), "sem-nfse"),
+    campo("NCM (opcional)", el("input", { className: "ncm", maxLength: 8, value: ncm }), "sem-nfse"),
     campo("NBS (opcional)", el("input", { className: "nbs", maxLength: 9, inputMode: "numeric", value: nbs })),
+    el("div", { className: "larga so-nfse" }, el("div", { className: "grade" },
+      campo("Tributação do ISS", seletor("tributacao-iss", TRIBUTACOES_ISS, tributacao)),
+      campo("Retenção do ISS", seletor("retencao-iss", RETENCOES_ISS, retencao)),
+      campo("Benefício municipal do ISS", seletor("beneficio-iss", BENEFICIOS_MUNICIPAIS, beneficio)))),
     el("button", { type: "button", className: "remover", title: "Remover item", textContent: "×", onclick: () => { if ($("itens").children.length > 1) item.remove(); } }));
   item.querySelector(".classificacao").setAttribute("list", "classificacoes");
   $("itens").append(item);
   preencherAtividades(selAtividade, atividade);
+  ajustarAoDocumento();
+}
+
+// A NFS-e troca o CRT pelo regime do prestador, tem um único item, ISS e nenhum Imposto Seletivo.
+function ajustarAoDocumento() {
+  const nfse = ehNfse();
+  $("campo-crt").hidden = nfse;
+  $("regime-nfse").hidden = !nfse;
+  for (const e of document.querySelectorAll(".so-nfse")) e.hidden = !nfse;
+  for (const e of document.querySelectorAll(".sem-nfse")) e.hidden = nfse;
+  $("novo-item").hidden = nfse;
+  if (nfse) while ($("itens").children.length > 1) $("itens").lastElementChild.remove();
+  $("nota-documento").textContent = nfse
+    ? "O cálculo vale a partir de 2027. A NFS-e tem um único serviço. Retenção, imunidade, exportação ou isenção municipal do ISS fazem o motor usar o par sem redistribuição do ISS."
+    : "O cálculo do Simples Nacional vale a partir de 2027. Com CRT 2 o motor não calcula o IBS.";
 }
 
 async function aplicarExemplo(exemplo) {
+  $("tp-doc").value = exemplo.tipo ?? "55";
   $("crt").value = exemplo.crt ?? "1";
+  $("situacao-simples").value = exemplo.situacao ?? "3";
+  $("regime-ibs-cbs").value = exemplo.regimeIbsCbs ?? "1";
+  $("regime-tributos").value = "1";
   $("itens").replaceChildren();
   for (const item of exemplo.itens) novoItem(item);
+  ajustarAoDocumento();
   $("erro").textContent = "";
 }
 
 // ---------- cálculo ----------
+function lerIss(valor) {
+  const iss = {};
+  for (const [campo, classe] of [["tributacao", ".tributacao-iss"], ["retencao", ".retencao-iss"], ["beneficio_municipal", ".beneficio-iss"]]) {
+    if (valor(classe)) iss[campo] = Number(valor(classe));
+  }
+  return iss;
+}
+
 function montarPedido() {
+  const nfse = ehNfse();
   const fatorR = $("fator-r").value;
   const itens = [...$("itens").children].map((l) => {
     const valor = (classe) => l.querySelector(classe).value.trim().replace(",", ".");
@@ -209,14 +281,30 @@ function montarPedido() {
       classificacao_tributaria: valor(".classificacao"),
       base_calculo: valor(".base"),
     };
-    if (valor(".seletivo-valor")) item.valor_imposto_seletivo = valor(".seletivo-valor");
-    if (valor(".ncm")) item.ncm = valor(".ncm");
     if (valor(".nbs")) item.nbs = valor(".nbs");
+    if (nfse) {
+      item.iss = lerIss(valor);
+    } else {
+      if (valor(".seletivo-valor")) item.valor_imposto_seletivo = valor(".seletivo-valor");
+      if (valor(".ncm")) item.ncm = valor(".ncm");
+    }
     return item;
   });
   const aliquotas = { anexos: lerAnexos(), impedimento_sublimite: $("impedimento").checked };
   if (fatorR) aliquotas.fator_r = fatorR === "true";
-  return { data: $("data").value, tipo_documento: Number($("tp-doc").value), crt: Number($("crt").value), aliquotas_efetivas: aliquotas, itens };
+  const pedido = { data: $("data").value, tipo_documento: Number($("tp-doc").value), aliquotas_efetivas: aliquotas, itens };
+  if (nfse) {
+    const situacao = Number($("situacao-simples").value);
+    pedido.regime_nfse = { situacao_simples: situacao };
+    // Os dois regimes só existem para ME/EPP (3) e opção pendente (4).
+    if (situacao >= 3) {
+      pedido.regime_nfse.regime_ibs_cbs = Number($("regime-ibs-cbs").value);
+      pedido.regime_nfse.regime_tributos = Number($("regime-tributos").value);
+    }
+  } else {
+    pedido.crt = Number($("crt").value);
+  }
+  return pedido;
 }
 
 const ROTULO_SITUACAO = { CALCULADO: "", NAO_CALCULADO: "não calculado", INCONSISTENCIA_ENTRADA: "dados inconsistentes" };
@@ -225,9 +313,11 @@ const ROTULO_REGIME = {
   PENDENTE: "Regime pendente", PENDENTE_SUBLIMITE: "Regime pendente, excesso de sublimite", SOMENTE_RECEITA: "Somente receita (regime regular do IBS/CBS)",
 };
 
-function celulaValor(valor, aliquota) {
+function celulaValor(valor, aliquota, pendente) {
   const td = el("td", { textContent: dinheiro(valor) });
   if (aliquota !== undefined) td.append(el("small", { textContent: `alíq. ${Number(aliquota).toLocaleString("pt-BR", { maximumFractionDigits: 4 })}%` }));
+  // Opção pelo Simples pendente: o motor zera o devido e calcula o valor pendente/suspenso.
+  if (Number(pendente)) td.append(el("small", { textContent: `pendente ${dinheiro(pendente)}` }));
   return td;
 }
 function celulaItem(i) {
@@ -240,10 +330,11 @@ function celulaItem(i) {
 
 function mostrarResultado(corpo) {
   $("linhas").replaceChildren(...corpo.itens.map((i) => el("tr", {}, celulaItem(i), celulaValor(i.base_calculo),
-    celulaValor(i.cbs, i.aliquota_cbs), celulaValor(i.ibs, i.aliquota_ibs), celulaValor(i.imposto_seletivo), celulaValor(i.total))));
+    celulaValor(i.cbs, i.aliquota_cbs, i.cbs_pendente), celulaValor(i.ibs, i.aliquota_ibs, i.ibs_pendente), celulaValor(i.imposto_seletivo), celulaValor(i.total))));
   const t = corpo.totais;
+  const p = corpo.totais_pendentes;
   $("totais").replaceChildren(el("td", { textContent: "Total" }), el("td"),
-    celulaValor(t.cbs), celulaValor(t.ibs), celulaValor(t.imposto_seletivo), celulaValor(t.tributos));
+    celulaValor(t.cbs, undefined, p.cbs), celulaValor(t.ibs, undefined, p.ibs), celulaValor(t.imposto_seletivo), celulaValor(t.tributos));
   $("memorias").replaceChildren(...corpo.itens.filter((i) => i.memorias.length).map((i) =>
     el("details", {}, el("summary", { textContent: `Memória de cálculo · item ${i.numero}` }),
       ...i.memorias.map((m) => el("p", { className: "memoria" }, el("b", { textContent: `${m.tributos}: ` }), m.texto)))));
@@ -278,7 +369,10 @@ for (const exemplo of EXEMPLOS) {
 $("novo-item").onclick = () => novoItem();
 $("data").value = hojeLocal() < "2027-01-01" ? "2027-03-15" : hojeLocal();
 $("data").onchange = carregarCatalogos;
-$("tp-doc").onchange = () => { for (const s of document.querySelectorAll(".atividade")) preencherAtividades(s, s.value); };
+$("tp-doc").onchange = () => {
+  for (const s of document.querySelectorAll(".atividade")) preencherAtividades(s, s.value);
+  ajustarAoDocumento();
+};
 prepararServidor(carregarCatalogos);
 montarAnexos();
 novoItem({ atividade: "01", base: "1000.00", ncm: "22030000" });

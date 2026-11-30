@@ -115,12 +115,14 @@ def test_pedido_chega_ao_dominio_com_aliquotas_por_anexo() -> None:
     operacao = caso.recebida
     assert operacao is not None
     assert (operacao.data, operacao.tipo_documento, operacao.crt) == (date(2027, 3, 15), 55, 1)
-    anexos = operacao.aliquotas_efetivas.anexos
+    aliquotas = operacao.aliquotas_efetivas
+    assert aliquotas is not None
+    anexos = aliquotas.anexos
     assert anexos["I"].par.cbs == Decimal("1.1612")
     iii = anexos["III"].sem_redistribuicao_iss
     assert iii is not None
     assert (iii.cbs, iii.ibs) == (Decimal("2.3591"), None)
-    assert operacao.aliquotas_efetivas.fator_r is False
+    assert aliquotas.fator_r is False
     item = operacao.itens[0]
     assert (item.atividade, item.valor_imposto_seletivo, item.nbs) == (
         "01",
@@ -162,3 +164,79 @@ def test_lista_as_atividades_na_data_pedida() -> None:
             "tipos_de_documento": [55, 65],
         }
     ]
+
+
+PEDIDO_NFSE: dict[str, Any] = {
+    "data": "2027-03-15",
+    "tipo_documento": 91,
+    "regime_nfse": {"situacao_simples": 3, "regime_ibs_cbs": 1, "regime_tributos": 1},
+    "aliquotas_efetivas": {"anexos": {"III": {"cbs": "2.3874", "ibs": "0.0263"}}},
+    "itens": [
+        {
+            "numero": 1,
+            "atividade": "07",
+            "classificacao_tributaria": "000001",
+            "base_calculo": "1000.00",
+            "nbs": "109052100",
+            "iss": {"tributacao": 1, "retencao": 2},
+        }
+    ],
+}
+
+
+def test_nfse_chega_ao_dominio_sem_crt_com_regime_e_iss() -> None:
+    caso = CasoDeUsoFalso()
+
+    resposta = cliente(caso).post("/api/calculos/simples-nacional", json=PEDIDO_NFSE)
+
+    assert resposta.status_code == 200, resposta.text
+    operacao = caso.recebida
+    assert operacao is not None
+    assert (operacao.tipo_documento, operacao.crt) == (91, None)
+    regime = operacao.regime_nfse
+    assert regime is not None
+    assert (regime.situacao_simples, regime.regime_ibs_cbs, regime.regime_tributos) == (3, 1, 1)
+    iss = operacao.itens[0].iss
+    assert iss is not None
+    assert (iss.tributacao, iss.retencao, iss.beneficio_municipal) == (1, 2, None)
+
+
+def test_documento_com_crt_continua_com_crt_1_por_padrao() -> None:
+    caso = CasoDeUsoFalso()
+    pedido = {chave: valor for chave, valor in PEDIDO.items() if chave != "crt"}
+
+    cliente(caso).post("/api/calculos/simples-nacional", json=pedido)
+
+    assert caso.recebida is not None
+    assert caso.recebida.crt == 1
+
+
+def test_nfse_pelo_regime_regular_dispensa_aliquotas_efetivas() -> None:
+    caso = CasoDeUsoFalso()
+    regime = {"situacao_simples": 3, "regime_ibs_cbs": 3, "regime_tributos": 1}
+    pedido = {**PEDIDO_NFSE, "regime_nfse": regime}
+    del pedido["aliquotas_efetivas"]
+
+    resposta = cliente(caso).post("/api/calculos/simples-nacional", json=pedido)
+
+    assert resposta.status_code == 200, resposta.text
+    assert caso.recebida is not None
+    assert caso.recebida.aliquotas_efetivas is None
+
+
+class CasoPendente(CasoDeUsoFalso):
+    def executar(self, operacao: OperacaoSimples) -> ResultadoSimples:
+        pendente = ItemSimplesCalculado(
+            1, "CALCULADO", cbs_pendente=Decimal("23.90"), ibs_pendente=Decimal("0.30")
+        )
+        return ResultadoSimples(itens=(pendente,), regime_apuracao="PENDENTE")
+
+
+def test_resposta_traz_os_valores_pendentes_por_item_e_no_total() -> None:
+    resposta = cliente(CasoPendente()).post("/api/calculos/simples-nacional", json=PEDIDO_NFSE)
+
+    corpo = resposta.json()
+    item = corpo["itens"][0]
+    assert (item["cbs_pendente"], item["ibs_pendente"]) == ("23.90", "0.30")
+    assert corpo["totais_pendentes"] == {"cbs": "23.90", "ibs": "0.30"}
+    assert corpo["totais"]["tributos"] == "0"

@@ -283,3 +283,61 @@ def test_hub_lista_as_atividades_do_simples_nacional() -> None:
     assert primeira["codigo"] == "01"
     assert primeira["anexo"] == "I"
     assert 55 in primeira["tipos_de_documento"]
+
+
+def _nfse(regime: dict[str, int] | None = None, **iss: int) -> httpx.Response:
+    """NFS-e de ME/EPP, atividade 07 (Anexo III), R$ 1.000 de serviço."""
+    item = _item_simples(
+        atividade="07", ncm=None, nbs="109052100", iss={"tributacao": 1, "retencao": 1, **iss}
+    )
+    return _simples(
+        [item],
+        tipo_documento=91,
+        crt=None,
+        regime_nfse=regime or {"situacao_simples": 3, "regime_ibs_cbs": 1, "regime_tributos": 1},
+    )
+
+
+def test_nfse_do_simples_com_o_motor_real() -> None:
+    """Anexo III com redistribuição do ISS: 2,3874% de CBS = 23,90 e 0,0263% de IBS = 0,30."""
+    resposta = _nfse()
+
+    assert resposta.status_code == httpx.codes.OK, resposta.text
+    corpo = resposta.json()
+    assert corpo["regime_apuracao"] == "SN_PLENO"
+    assert corpo["itens"][0]["anexo"] == "III"
+    assert (corpo["totais"]["cbs"], corpo["totais"]["ibs"]) == ("23.90", "0.30")
+
+
+def test_nfse_com_iss_retido_usa_o_par_sem_redistribuicao() -> None:
+    """Retenção pelo tomador: 2,3591% de CBS = 23,59, arredondado pelo motor a 23,60."""
+    corpo = _nfse(retencao=2).json()
+
+    assert corpo["totais"]["cbs"] == "23.60"
+
+
+def test_nfse_com_opcao_pendente_devolve_o_valor_pendente() -> None:
+    regime = {"situacao_simples": 4, "regime_ibs_cbs": 1, "regime_tributos": 1}
+
+    corpo = _nfse(regime).json()
+
+    assert corpo["regime_apuracao"] == "PENDENTE"
+    assert corpo["totais"]["tributos"] == "0.00"
+    assert Decimal(corpo["totais_pendentes"]["cbs"]) > 0
+
+
+def test_nfse_pelo_regime_regular_nao_calcula_e_explica() -> None:
+    regime = {"situacao_simples": 3, "regime_ibs_cbs": 3, "regime_tributos": 1}
+
+    corpo = _nfse(regime).json()
+
+    assert corpo["regime_apuracao"] == "SOMENTE_RECEITA"
+    assert corpo["itens"][0]["situacao"] == "NAO_CALCULADO"
+    assert "regime regular" in corpo["itens"][0]["mensagens"][0]
+
+
+def test_nfse_de_mei_e_recusada_com_o_motivo_do_motor() -> None:
+    resposta = _nfse({"situacao_simples": 2})
+
+    assert resposta.status_code == httpx.codes.UNPROCESSABLE_ENTITY
+    assert "MEI" in resposta.json()["erro"]

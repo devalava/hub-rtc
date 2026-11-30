@@ -7,8 +7,14 @@ import pytest
 
 from hub_rtc.adaptadores.motor_simples_nacional import MotorSimplesNacional
 from hub_rtc.dominio.erros import MotorIndisponivel, MotorRejeitouOperacao
-from hub_rtc.dominio.simples_nacional import AliquotasEfetivas, AnexoAliquotas, ParAliquotas
-from tests.unidade.dominio.test_simples_nacional import um_item, uma_operacao
+from hub_rtc.dominio.simples_nacional import (
+    AliquotasEfetivas,
+    AnexoAliquotas,
+    IssNfse,
+    ParAliquotas,
+    RegimeNfse,
+)
+from tests.unidade.dominio.test_simples_nacional import um_item, uma_nfse, uma_operacao
 
 CALCULADO = {
     "oper": {"data": "2027-03-15", "regimeApuracao": "SN_PLENO"},
@@ -208,3 +214,54 @@ def test_lista_as_atividades_da_data() -> None:
         ("09", "III ou V", False),
     ]
     assert atividades[0].tipos_de_documento == (55, 65)
+
+
+def test_envia_a_nfse_com_o_regime_do_prestador_e_o_iss_sem_crt() -> None:
+    capturadas: list[httpx.Request] = []
+    item = um_item(atividade="07", iss=IssNfse(tributacao=1, retencao=2, beneficio_municipal=1))
+
+    motor_respondendo(200, CALCULADO, capturadas).calcular(uma_nfse(itens=(item,)))
+
+    corpo = json.loads(capturadas[0].content)
+    assert "CRT" not in corpo
+    assert (corpo["tpDoc"], corpo["opSimpNac"], corpo["regApIBSCBSSN"], corpo["regApTribSN"]) == (
+        "91",
+        "3",
+        "1",
+        "1",
+    )
+    enviado = corpo["itens"][0]
+    assert (enviado["tribISSQN"], enviado["tpRetISSQN"], enviado["tpBM"]) == ("1", "2", "1")
+
+
+def test_campos_ausentes_da_nfse_nao_vao_no_pedido() -> None:
+    capturadas: list[httpx.Request] = []
+    regime_regular = RegimeNfse(situacao_simples=3, regime_ibs_cbs=3, regime_tributos=1)
+    item = um_item(atividade="07", iss=IssNfse(tributacao=1))
+
+    motor_respondendo(200, CALCULADO, capturadas).calcular(
+        uma_nfse(regime_nfse=regime_regular, aliquotas_efetivas=None, itens=(item,))
+    )
+
+    corpo = json.loads(capturadas[0].content)
+    assert "aliquotasEfetivas" not in corpo
+    assert "tpRetISSQN" not in corpo["itens"][0]
+    assert "tpBM" not in corpo["itens"][0]
+
+
+def test_traduz_os_valores_pendentes_ou_suspensos() -> None:
+    tributos = {"vCBSSN": "0.00", "vIBSSN": "0.00", "vCBSPendSusp": "23.90", "vIBSPendSusp": "0.30"}
+    corpo = {
+        "oper": {"regimeApuracao": "PENDENTE"},
+        "objetos": [{"nObj": 1, "estadoItem": "CALCULADO", "tribCalc": tributos}],
+    }
+
+    resultado = motor_respondendo(200, corpo).calcular(uma_nfse())
+
+    item = resultado.itens[0]
+    assert (item.cbs, item.cbs_pendente, item.ibs_pendente) == (
+        Decimal("0.00"),
+        Decimal("23.90"),
+        Decimal("0.30"),
+    )
+    assert resultado.regime_apuracao == "PENDENTE"

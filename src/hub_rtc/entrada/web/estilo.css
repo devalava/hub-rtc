@@ -36,7 +36,7 @@ details.bloco > :not(summary):first-of-type { margin-top:12px; }
 @media (min-width: 960px) { .colunas { grid-template-columns: minmax(380px, 5fr) 7fr; } #painel-resultado { position: sticky; top: 16px; } }
 .grade { display:grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap:12px; }
 label { display:block; font-size:.78rem; color:var(--suave); margin-bottom:2px; }
-input, select { width:100%; padding:8px; border:1px solid var(--borda); border-radius:6px; background:var(--fundo); color:var(--texto); font:inherit; text-overflow:ellipsis; }
+input, select, textarea { width:100%; padding:8px; border:1px solid var(--borda); border-radius:6px; background:var(--fundo); color:var(--texto); font:inherit; text-overflow:ellipsis; }
 /* Itens: numerados pela ordem (contador CSS), em duas colunas. */
 #itens { counter-reset: item; }
 .item { border:1px solid var(--borda); border-radius:8px; padding:10px 12px 12px; margin-bottom:10px; display:grid; grid-template-columns: 1fr 1fr; gap:8px 10px; position:relative; }
@@ -93,3 +93,11 @@ dialog::backdrop { background:rgba(0,0,0,.5); }
 dialog h2 { font-size:1rem; margin:0 0 12px; }
 dialog .acoes { margin-top:14px; }
 #lista th:nth-child(2), #lista td:nth-child(2) { text-align:left; }
+
+/* DANFSe: campo do XML, botões em forma de link e prévia do PDF. */
+textarea { min-height:240px; resize:vertical; font:.8rem/1.4 ui-monospace, Consolas, monospace; margin-bottom:12px; }
+.botao { padding:6px 12px; border-radius:6px; border:1px solid var(--borda); background:var(--card); color:var(--texto); text-decoration:none; font-size:.9rem; }
+.suave { color:var(--suave); }
+#previa { width:100%; height:75vh; border:1px solid var(--borda); border-radius:6px; margin-top:12px; background:#fff; }
+#pdf .acoes { justify-content:flex-start; }
+

@@ -34,6 +34,15 @@ oficial, por API e por tela web (`index.html`):
   (CST, classificação, NCM, NBS, base, alíquotas e tributos) e o total. Separador `;` e vírgula
   decimal, para abrir direto no Excel em português.
 
+**DANFSe** (PDF da NFS-e) pelo gerador oficial, por API e por tela web (`danfse.html`):
+
+- Escolha o arquivo `.xml` da NFS-e já emitida ou cole o conteúdo; o Hub o envia ao gerador sem
+  alterar (a codificação original é preservada).
+- Situação impressa (válida, substituída ou cancelada) e canhoto opcional.
+- Prévia do PDF na tela, com botões para abrir em outra aba e baixar (`danfse-<número>.pdf`).
+- "Carregar exemplo": uma NFS-e fictícia de homologação, para testar sem uma nota real.
+- A recusa do gerador (XML inválido, nota sem `Id`) chega como 422 com a mensagem dele.
+
 **Cálculo do Simples Nacional** (CBS e IBS) pelo motor oficial, por API e por tela web
 (`simples.html`, com navegação entre as duas telas):
 
@@ -58,6 +67,7 @@ oficial, por API e por tela web (`index.html`):
 | --- | --- |
 | `POST /api/calculos/regime-regular` | Calcula os tributos de uma operação |
 | `POST /api/calculos/regime-regular/csv` | Mesmo cálculo, como planilha CSV para baixar |
+| `POST /api/danfse?situacao=0&canhoto=true` | Recebe o XML da NFS-e (`application/xml`) e devolve o DANFSe em PDF |
 | `GET /api/situacoes-tributarias?data=AAAA-MM-DD` | Lista CSTs e classificações vigentes na data |
 | `POST /api/calculos/simples-nacional` | Calcula CBS e IBS de uma operação do Simples Nacional |
 | `GET /api/atividades-simples?data=AAAA-MM-DD` | Lista as atividades do Simples Nacional vigentes na data |
@@ -85,7 +95,7 @@ sem rebuild). Tudo o que muda está no [CHANGELOG](CHANGELOG.md).
 | 2 | Publicação: repositório público, CI, tela no Pages, Hub via Tailscale Funnel | Pronta |
 | 3 | Completar o Regime Regular: alíquotas nominais (2027+), Imposto Seletivo, NBS, tipo de documento, exportação do resultado em CSV | Pronta |
 | 4 | Simples Nacional | Pronta (NF-e, NFC-e, CT-e e NFS-e; compra governamental fica para depois) |
-| 5 | Gerador de DANFSe | Planejada |
+| 5 | Gerador de DANFSe (PDF a partir do XML da NFS-e) | Pronta |
 | 6 | Produção: acesso controlado, servidor da empresa, HTTPS, monitoramento | Em andamento: login pronto (usuário e senha); faltam servidor da empresa, HTTPS e monitoramento |
 
 ### Limitações conhecidas
@@ -101,7 +111,8 @@ sem rebuild). Tudo o que muda está no [CHANGELOG](CHANGELOG.md).
 - Simples Nacional: a compra governamental (`tpEnteGov`) ainda não existe. MEI e não optante
   são recusados pelo próprio motor (fora do escopo do cálculo do Simples). As alíquotas efetivas
   são digitadas pelo usuário: o Hub não as calcula a partir da receita acumulada.
-- O motor do Gerador de DANFSe sobe e responde, mas o Hub ainda não o usa.
+- DANFSe: o Hub não emite nem autoriza a NFS-e. Ele só desenha o PDF a partir do XML de uma nota já
+  emitida (o gerador exige o XML completo, com a raiz `NFSe`). O limite do XML é 5 MB.
 
 ## Acesso (login e usuários)
 

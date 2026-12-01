@@ -10,6 +10,17 @@ da primeira entrada abaixo.
 
 As versões 0.0.1 a 0.6.0 foram numeradas depois, em 01/12/2026, a partir do histórico do git.
 
+## [0.10.0] — 2026-12-01
+
+### Adicionado
+- **Gerador de DANFSe** (Fase 5): nova tela `danfse.html` (aba "DANFSe") e rota `POST /api/danfse`.
+  Escolha o arquivo `.xml` de uma NFS-e já emitida (ou cole o conteúdo), indique a situação
+  (válida, substituída ou cancelada) e se quer o canhoto, e o Hub devolve o PDF pelo gerador
+  oficial da Receita Federal, com prévia na tela e botões para abrir e baixar.
+- Botão "Carregar exemplo", com uma NFS-e fictícia de homologação para testar.
+- O XML é enviado ao motor sem alteração, e a recusa dele (XML inválido, nota sem `Id`)
+  chega com a mensagem do próprio motor. Limite de 5 MB, o mesmo do motor.
+
 ## [0.9.1] — 2026-12-01
 
 ### Corrigido

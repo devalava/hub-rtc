@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DANFSe · Hub RTC</title>
+<link rel="stylesheet" href="estilo.css">
+<script>(function(){var t;try{t=localStorage.getItem("hubTema")}catch(e){}if(t!=="dark"&&t!=="light")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();</script>
+</head>
+<body>
+<main>
+  <header class="topo">
+    <h1>Hub RTC</h1>
+    <nav class="navegacao"><a href="index.html">Regime Regular</a><a href="simples.html">Simples Nacional</a><a href="danfse.html" aria-current="page">DANFSe</a><a id="link-admin" href="admin.html" hidden>Usuários</a></nav>
+    <div class="conta"><span id="quem"></span><button id="sair" type="button">Sair</button></div>
+    <button id="tema" type="button" aria-label="Alternar tema claro/escuro" title="Alternar tema claro/escuro"><svg class="icone-lua" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg><svg class="icone-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+  </header>
+
+  <section id="servidor" hidden>
+    <h2>Servidor da API</h2>
+    <label for="api">Endereço do Hub (ex.: https://hub.suaempresa.com.br)</label>
+    <input id="api" type="url" placeholder="https://...">
+  </section>
+
+  <div class="colunas">
+    <form id="formulario">
+      <section>
+        <div class="cabecalho">
+          <h2>XML da NFS-e</h2>
+          <button id="exemplo" type="button">Carregar exemplo</button>
+        </div>
+        <label for="arquivo">Escolha o arquivo .xml da nota já emitida…</label>
+        <input id="arquivo" type="file" accept=".xml,application/xml,text/xml">
+        <label for="xml">…ou cole o conteúdo (o XML completo, com a raiz &lt;NFSe&gt;)</label>
+        <textarea id="xml" spellcheck="false" placeholder="&lt;?xml version=&quot;1.0&quot; encoding=&quot;UTF-8&quot;?&gt;&lt;NFSe&gt;…"></textarea>
+        <div class="grade">
+          <div>
+            <label for="situacao">Situação impressa</label>
+            <select id="situacao">
+              <option value="0">Válida</option>
+              <option value="1">Substituída</option>
+              <option value="2">Cancelada</option>
+            </select>
+          </div>
+          <label class="marcar"><input id="canhoto" type="checkbox" checked> Imprimir o canhoto</label>
+        </div>
+        <button id="gerar" class="principal" type="submit">Gerar DANFSe</button>
+        <div id="erro" role="alert"></div>
+      </section>
+    </form>
+
+    <section id="painel-resultado">
+      <h2>DANFSe</h2>
+      <p id="vazio" class="suave">O PDF aparece aqui. O XML precisa ser de uma NFS-e já emitida: o Hub não gera nem altera a nota, só desenha o documento a partir dela.</p>
+      <div id="pdf" hidden>
+        <div class="acoes">
+          <a id="abrir" class="botao" target="_blank" rel="noopener">Abrir em outra aba</a>
+          <a id="baixar" class="botao">Baixar PDF</a>
+        </div>
+        <iframe id="previa" title="Prévia do DANFSe"></iframe>
+      </div>
+    </section>
+  </div>
+
+  <p class="aviso">Documento gerado a partir do XML informado, com o gerador oficial da Receita Federal. Não substitui a emissão nem a autorização de documentos fiscais.</p>
+  <p class="aviso" id="versao"></p>
+</main>
+
+<script src="comum.js"></script>
+<script>
+// NFS-e fictícia, de homologação (a marca d'água do próprio gerador a identifica como tal).
+const EXEMPLO = `<?xml version="1.0" encoding="UTF-8"?>
+<NFSe versao="1.00">
+  <infNFSe Id="NFS900" dhProc="2026-07-14T10:00:00-03:00">
+    <nNFSe>10</nNFSe>
+    <ambGer>2</ambGer>
+    <DPS>
+      <infDPS>
+        <nDPS>10</nDPS>
+        <serie>1</serie>
+        <dhEmi>2026-07-14T10:00:00-03:00</dhEmi>
+        <dCompet>2026-07-14</dCompet>
+        <tpEmit>1</tpEmit>
+        <tpAmb>2</tpAmb>
+        <prest><regTrib><opSimpNac>1</opSimpNac></regTrib></prest>
+        <serv>
+          <cServ><cTribNac>010101</cTribNac><xDescServ>Serviço de exemplo (dados fictícios)</xDescServ></cServ>
+        </serv>
+        <valores>
+          <vServPrest><vServ>100</vServ></vServPrest>
+          <trib></trib>
+        </valores>
+      </infDPS>
+    </DPS>
+    <emit>
+      <CNPJ>12345678000195</CNPJ>
+      <xNome>EMPRESA DE EXEMPLO LTDA</xNome>
+      <enderNac><cMun>3550308</cMun><CEP>01001000</CEP></enderNac>
+    </emit>
+    <valores><vLiq>100</vLiq></valores>
+  </infNFSe>
+</NFSe>`;
+
+// O arquivo escolhido é enviado como está (bytes), para não mexer na codificação do XML.
+let arquivo = null;
+let enderecoDoPdf = null;
+
+const limparArquivo = () => { arquivo = null; $("arquivo").value = ""; };
+$("arquivo").onchange = async () => {
+  arquivo = $("arquivo").files[0] || null;
+  if (arquivo) $("xml").value = await arquivo.text();
+};
+$("xml").oninput = limparArquivo;
+$("exemplo").onclick = () => { limparArquivo(); $("xml").value = EXEMPLO; };
+
+// danfse-<número da nota>.pdf, quando o XML deixa descobrir o número.
+function nomeDoPdf(texto) {
+  const doc = new DOMParser().parseFromString(texto, "application/xml");
+  const numero = doc.querySelector("nNFSe")?.textContent.trim().replace(/[^0-9A-Za-z-]/g, "");
+  return numero ? `danfse-${numero}.pdf` : "danfse.pdf";
+}
+
+function mostrarPdf(pdf, nome) {
+  if (enderecoDoPdf) URL.revokeObjectURL(enderecoDoPdf);
+  enderecoDoPdf = URL.createObjectURL(new Blob([pdf], { type: "application/pdf" }));
+  $("previa").src = enderecoDoPdf;
+  $("abrir").href = enderecoDoPdf;
+  $("baixar").href = enderecoDoPdf;
+  $("baixar").download = nome;
+  $("pdf").hidden = false;
+  $("vazio").hidden = true;
+}
+
+$("formulario").onsubmit = async (evento) => {
+  evento.preventDefault();
+  $("erro").textContent = "";
+  // Um PDF de antes não pode ficar na tela ao lado do erro de agora.
+  $("pdf").hidden = true;
+  $("vazio").hidden = false;
+  $("gerar").disabled = true;
+  try {
+    const texto = $("xml").value;
+    const parametros = new URLSearchParams({ situacao: $("situacao").value, canhoto: $("canhoto").checked });
+    const resposta = await pedirAoHub(`/api/danfse?${parametros}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/xml" },
+      body: arquivo ?? texto,
+    });
+    if (!resposta.ok) throw new Error(mensagemDeErro(await resposta.json().catch(() => null)));
+    mostrarPdf(await resposta.blob(), nomeDoPdf(texto));
+  } catch (e) {
+    $("erro").textContent = e instanceof TypeError ? MENSAGEM_SEM_HUB : e.message;
+  } finally {
+    $("gerar").disabled = false;
+  }
+};
+
+prepararServidor(() => {});
+</script>
+</body>
+</html>

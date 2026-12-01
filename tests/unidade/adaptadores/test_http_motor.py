@@ -40,3 +40,10 @@ def test_falha_de_rede_vira_indisponivel_com_o_nome_do_motor() -> None:
 
     with pytest.raises(MotorIndisponivel, match="Simples Nacional"):
         requisitar(derrubar, "Simples Nacional")
+
+
+def test_recusa_no_campo_mensagem_do_gerador_de_danfse() -> None:
+    corpo = {"sucesso": False, "mensagem": "parâmetro stc inválido: deve ser 0, 1 ou 2"}
+
+    with pytest.raises(MotorRejeitouOperacao, match="stc inválido"):
+        requisitar(lambda: resposta(400, corpo), "Gerador de DANFSe")

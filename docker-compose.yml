@@ -45,9 +45,12 @@ services:
         condition: service_healthy
       simples-nacional:
         condition: service_healthy
+      gerador-danfse:
+        condition: service_healthy
     environment:
       URL_REGIME_REGULAR: http://regime-regular:8080
       URL_SIMPLES_NACIONAL: http://simples-nacional:8082
+      URL_GERADOR_DANFSE: http://gerador-danfse:8080
       HUB_RTC_ORIGENS_PERMITIDAS: ${HUB_RTC_ORIGENS_PERMITIDAS:-}
       HUB_RTC_DIRETORIO_DADOS: /dados
       HUB_RTC_VALIDADE_SESSAO_HORAS: ${HUB_RTC_VALIDADE_SESSAO_HORAS:-720}

@@ -13,7 +13,9 @@ PRIMEIRO_ERRO_DO_SERVIDOR = 500
 def _detalhe(erro: object) -> str | None:
     if not isinstance(erro, dict):
         return None
-    detalhe = erro.get("detail") or erro.get("descricao") or erro.get("title")
+    detalhe = (
+        erro.get("detail") or erro.get("descricao") or erro.get("mensagem") or erro.get("title")
+    )
     return str(detalhe) if detalhe else None
 
 

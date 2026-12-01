@@ -45,7 +45,8 @@ def _hub_get(url: str, **opcoes: Any) -> httpx.Response:
 
 
 def _hub_post(url: str, **opcoes: Any) -> httpx.Response:
-    return httpx.post(url, headers=_cabecalho_de_login(), **opcoes)
+    cabecalhos = {**_cabecalho_de_login(), **opcoes.pop("headers", {})}
+    return httpx.post(url, headers=cabecalhos, **opcoes)
 
 
 def test_hub_recusa_quem_nao_entrou() -> None:
@@ -419,3 +420,83 @@ def test_hub_baixa_o_calculo_do_regime_regular_em_csv() -> None:
     total = csv_.content.decode("utf-8-sig").splitlines()[-1].split(";")
     assert total[0] == "Total"
     assert total[7] == json_["totais"]["cbs"].replace(".", ",")
+
+
+# NFS-e mínima, de homologação, que o gerador oficial aceita (a mesma dos testes dele).
+XML_DANFSE = """<?xml version="1.0" encoding="UTF-8"?>
+<NFSe versao="1.00">
+  <infNFSe Id="NFS900" dhProc="2026-07-14T10:00:00-03:00">
+    <nNFSe>10</nNFSe>
+    <ambGer>2</ambGer>
+    <DPS>
+      <infDPS>
+        <nDPS>10</nDPS>
+        <serie>1</serie>
+        <dhEmi>2026-07-14T10:00:00-03:00</dhEmi>
+        <dCompet>2026-07-14</dCompet>
+        <tpEmit>1</tpEmit>
+        <tpAmb>2</tpAmb>
+        <prest><regTrib><opSimpNac>1</opSimpNac></regTrib></prest>
+        <serv>
+          <cServ><cTribNac>010101</cTribNac><xDescServ>Servico</xDescServ></cServ>
+        </serv>
+        <valores>
+          <vServPrest><vServ>100</vServ></vServPrest>
+          <trib></trib>
+        </valores>
+      </infDPS>
+    </DPS>
+    <emit>
+      <CNPJ>12345678000195</CNPJ>
+      <xNome>Prestador</xNome>
+      <enderNac><cMun>3550308</cMun><CEP>01001000</CEP></enderNac>
+    </emit>
+    <valores><vLiq>100</vLiq></valores>
+  </infNFSe>
+</NFSe>"""
+
+
+def _danfse(xml: str = XML_DANFSE, **parametros: object) -> httpx.Response:
+    return _hub_post(
+        f"{ENDERECOS.hub}/api/danfse",
+        params=parametros,
+        content=xml.encode(),
+        headers={"Content-Type": "application/xml"},
+        timeout=TEMPO_LIMITE_SEGUNDOS,
+    )
+
+
+def test_hub_gera_o_danfse_em_pdf_com_o_motor_real() -> None:
+    resposta = _danfse()
+
+    assert resposta.status_code == httpx.codes.OK, resposta.text
+    assert resposta.headers["Content-Type"] == "application/pdf"
+    assert resposta.content.startswith(b"%PDF")
+
+
+def test_danfse_aceita_cada_situacao_com_e_sem_canhoto() -> None:
+    for situacao in (0, 1, 2):
+        for canhoto in ("true", "false"):
+            resposta = _danfse(situacao=situacao, canhoto=canhoto)
+
+            assert resposta.status_code == httpx.codes.OK, resposta.text
+            assert resposta.content.startswith(b"%PDF")
+
+
+def test_danfse_com_situacao_invalida_devolve_422() -> None:
+    assert _danfse(situacao=7).status_code == httpx.codes.UNPROCESSABLE_ENTITY
+
+
+def test_danfse_com_xml_invalido_devolve_422_com_a_mensagem_do_motor() -> None:
+    resposta = _danfse("<NFSe><Id></Id></NFSe>")
+
+    assert resposta.status_code == httpx.codes.UNPROCESSABLE_ENTITY
+    assert "Id" in resposta.json()["erro"]
+
+
+def test_danfse_exige_login() -> None:
+    resposta = httpx.post(
+        f"{ENDERECOS.hub}/api/danfse", content=XML_DANFSE.encode(), timeout=TEMPO_LIMITE_SEGUNDOS
+    )
+
+    assert resposta.status_code == httpx.codes.UNAUTHORIZED

@@ -7,6 +7,8 @@ Rodar com: pytest -m fumaca
 
 import os
 from decimal import Decimal
+from functools import cache
+from typing import Any
 
 import httpx
 import pytest
@@ -17,6 +19,54 @@ pytestmark = pytest.mark.fumaca
 
 TEMPO_LIMITE_SEGUNDOS = 10
 ENDERECOS = EnderecosMotores.do_ambiente(os.environ)
+
+
+@cache
+def _cabecalho_de_login() -> dict[str, str]:
+    """Entra no Hub uma vez com HUB_RTC_USUARIO e HUB_RTC_SENHA (usuário criado só para teste)."""
+    usuario, senha = os.environ.get("HUB_RTC_USUARIO"), os.environ.get("HUB_RTC_SENHA")
+    if not usuario or not senha:
+        pytest.fail(
+            "O Hub exige login: defina HUB_RTC_USUARIO e HUB_RTC_SENHA "
+            "(crie o usuário com: docker compose exec hub "
+            "python -m hub_rtc.gerir_usuarios criar NOME)."
+        )
+    resposta = httpx.post(
+        f"{ENDERECOS.hub}/api/entrar",
+        json={"usuario": usuario, "senha": senha},
+        timeout=TEMPO_LIMITE_SEGUNDOS,
+    )
+    assert resposta.status_code == httpx.codes.OK, resposta.text
+    return {"Authorization": f"Bearer {resposta.json()['token']}"}
+
+
+def _hub_get(url: str, **opcoes: Any) -> httpx.Response:
+    return httpx.get(url, headers=_cabecalho_de_login(), **opcoes)
+
+
+def _hub_post(url: str, **opcoes: Any) -> httpx.Response:
+    return httpx.post(url, headers=_cabecalho_de_login(), **opcoes)
+
+
+def test_hub_recusa_quem_nao_entrou() -> None:
+    sem_token = httpx.get(
+        f"{ENDERECOS.hub}/api/situacoes-tributarias", timeout=TEMPO_LIMITE_SEGUNDOS
+    )
+    token_falso = httpx.get(
+        f"{ENDERECOS.hub}/api/situacoes-tributarias",
+        headers={"Authorization": "Bearer falso.falso"},
+        timeout=TEMPO_LIMITE_SEGUNDOS,
+    )
+
+    assert sem_token.status_code == httpx.codes.UNAUTHORIZED
+    assert token_falso.status_code == httpx.codes.UNAUTHORIZED
+
+
+def test_hub_diz_quem_entrou() -> None:
+    resposta = _hub_get(f"{ENDERECOS.hub}/api/eu", timeout=TEMPO_LIMITE_SEGUNDOS)
+
+    assert resposta.status_code == httpx.codes.OK
+    assert resposta.json()["usuario"] == os.environ["HUB_RTC_USUARIO"].lower()
 
 
 @pytest.mark.parametrize(
@@ -60,7 +110,7 @@ def test_hub_calcula_com_o_motor_real() -> None:
         ],
     }
 
-    resposta = httpx.post(
+    resposta = _hub_post(
         f"{ENDERECOS.hub}/api/calculos/regime-regular", json=pedido, timeout=TEMPO_LIMITE_SEGUNDOS
     )
 
@@ -71,7 +121,7 @@ def test_hub_calcula_com_o_motor_real() -> None:
 
 
 def test_hub_lista_situacoes_tributarias_com_classificacoes() -> None:
-    resposta = httpx.get(
+    resposta = _hub_get(
         f"{ENDERECOS.hub}/api/situacoes-tributarias",
         params={"data": "2026-10-20"},
         timeout=TEMPO_LIMITE_SEGUNDOS,
@@ -98,7 +148,7 @@ def test_hub_calcula_a_partir_de_2027_com_aliquotas_nominais() -> None:
         ],
     }
 
-    resposta = httpx.post(
+    resposta = _hub_post(
         f"{ENDERECOS.hub}/api/calculos/regime-regular", json=pedido, timeout=TEMPO_LIMITE_SEGUNDOS
     )
 
@@ -137,7 +187,7 @@ def test_hub_calcula_o_imposto_seletivo_com_o_motor_real() -> None:
         ],
     }
 
-    resposta = httpx.post(
+    resposta = _hub_post(
         f"{ENDERECOS.hub}/api/calculos/regime-regular", json=pedido, timeout=TEMPO_LIMITE_SEGUNDOS
     )
 
@@ -165,7 +215,7 @@ def test_hub_envia_nbs_e_tipo_de_documento_e_repassa_as_regras_do_motor() -> Non
 
     def calcular(**alteracoes: object) -> httpx.Response:
         corpo = {**pedido, **alteracoes}
-        return httpx.post(url, json=corpo, timeout=TEMPO_LIMITE_SEGUNDOS)
+        return _hub_post(url, json=corpo, timeout=TEMPO_LIMITE_SEGUNDOS)
 
     com_nbs = [{**item, "nbs": "109052100"}]
     com_ncm = [{**item, "ncm": "84713012"}]
@@ -205,7 +255,7 @@ def _simples(itens: list[dict[str, object]], **alteracoes: object) -> httpx.Resp
         "itens": itens,
         **alteracoes,
     }
-    return httpx.post(
+    return _hub_post(
         f"{ENDERECOS.hub}/api/calculos/simples-nacional", json=pedido, timeout=TEMPO_LIMITE_SEGUNDOS
     )
 
@@ -272,7 +322,7 @@ def test_simples_antes_da_vigencia_devolve_422_com_o_motivo_do_motor() -> None:
 
 
 def test_hub_lista_as_atividades_do_simples_nacional() -> None:
-    resposta = httpx.get(
+    resposta = _hub_get(
         f"{ENDERECOS.hub}/api/atividades-simples",
         params={"data": "2027-03-15"},
         timeout=TEMPO_LIMITE_SEGUNDOS,
@@ -361,8 +411,8 @@ def test_hub_baixa_o_calculo_do_regime_regular_em_csv() -> None:
     }
     url = f"{ENDERECOS.hub}/api/calculos/regime-regular"
 
-    json_ = httpx.post(url, json=pedido, timeout=TEMPO_LIMITE_SEGUNDOS).json()
-    csv_ = httpx.post(f"{url}/csv", json=pedido, timeout=TEMPO_LIMITE_SEGUNDOS)
+    json_ = _hub_post(url, json=pedido, timeout=TEMPO_LIMITE_SEGUNDOS).json()
+    csv_ = _hub_post(f"{url}/csv", json=pedido, timeout=TEMPO_LIMITE_SEGUNDOS)
 
     assert csv_.status_code == httpx.codes.OK
     assert csv_.content.startswith(b"\xef\xbb\xbf")

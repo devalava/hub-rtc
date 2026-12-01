@@ -8,6 +8,32 @@ const guardar = (chave, valor) => { try { localStorage.setItem(chave, valor); } 
 const lembrar = (chave) => { try { return localStorage.getItem(chave) || ""; } catch { return ""; } };
 const baseApi = () => (noPages ? $("api").value.trim().replace(/\/$/, "") : "");
 
+// Sessão: o token devolvido por /api/entrar fica neste navegador e vai em todo pedido ao Hub.
+const naEntrada = location.pathname.endsWith("entrar.html");
+const irParaEntrada = () => {
+  guardar("hubToken", "");
+  guardar("hubUsuario", "");
+  location.replace(`entrar.html${noPages ? location.search : ""}`);
+};
+if (!naEntrada && !lembrar("hubToken")) irParaEntrada();
+
+// fetch com o token; sessão recusada (401) volta para a tela de entrada.
+async function pedirAoHub(caminho, opcoes = {}) {
+  const token = lembrar("hubToken");
+  const cabecalhos = token ? { ...opcoes.headers, Authorization: `Bearer ${token}` } : opcoes.headers;
+  const resposta = await fetch(`${baseApi()}${caminho}`, { ...opcoes, headers: cabecalhos });
+  if (resposta.status === 401 && !naEntrada) {
+    irParaEntrada();
+    throw new Error("Sessão expirada. Entre novamente.");
+  }
+  return resposta;
+}
+
+if ($("sair")) {
+  $("quem").textContent = lembrar("hubUsuario");
+  $("sair").onclick = irParaEntrada;
+}
+
 // Cria elementos sem interpretar HTML: o texto vindo do motor nunca vira marcação.
 function el(tag, props = {}, ...filhos) {
   const e = Object.assign(document.createElement(tag), props);
@@ -27,7 +53,7 @@ function mensagemDeErro(corpo) {
 
 // Envia o pedido ao Hub e devolve o corpo; erros viram exceções com mensagem legível.
 async function enviarAoHub(caminho, pedido) {
-  const resposta = await fetch(`${baseApi()}${caminho}`, {
+  const resposta = await pedirAoHub(caminho, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(pedido),
@@ -122,7 +148,7 @@ $("tema").onclick = () => {
 
 // Pede um arquivo ao Hub e dispara o download no navegador com o nome indicado.
 async function baixarDoHub(caminho, pedido, nomeArquivo) {
-  const resposta = await fetch(`${baseApi()}${caminho}`, {
+  const resposta = await pedirAoHub(caminho, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(pedido),

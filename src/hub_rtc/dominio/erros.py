@@ -15,3 +15,15 @@ class MotorRejeitouOperacao(ErroDoHub):
 
 class MotorIndisponivel(ErroDoHub):
     """Não foi possível obter resposta do motor oficial."""
+
+
+class DadosDeAcessoInvalidos(ErroDoHub):
+    """Nome de usuário ou senha fora das regras (ao cadastrar)."""
+
+
+class NaoAutenticado(ErroDoHub):
+    """Credenciais ou sessão inválidas: é preciso entrar."""
+
+
+class TentativasDemais(ErroDoHub):
+    """Muitas tentativas de entrar erradas: o acesso fica bloqueado por um tempo."""

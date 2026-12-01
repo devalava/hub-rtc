@@ -49,6 +49,11 @@ services:
       URL_REGIME_REGULAR: http://regime-regular:8080
       URL_SIMPLES_NACIONAL: http://simples-nacional:8082
       HUB_RTC_ORIGENS_PERMITIDAS: ${HUB_RTC_ORIGENS_PERMITIDAS:-}
+      HUB_RTC_DIRETORIO_DADOS: /dados
+      HUB_RTC_VALIDADE_SESSAO_HORAS: ${HUB_RTC_VALIDADE_SESSAO_HORAS:-12}
+    volumes:
+      # Usuários (senhas em hash) e segredo das sessões: sobrevivem a rebuilds.
+      - hub-dados:/dados
     ports:
       - "${PORTA_HUB}:8000"
     mem_limit: 256m
@@ -97,3 +102,4 @@ services:
 
 volumes:
   banco-oficial:
+  hub-dados:

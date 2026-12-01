@@ -8,6 +8,9 @@ main { max-width: 1180px; margin: 0 auto; padding: 16px 16px 32px; }
 /* Topo: nome do Hub e as duas telas numa linha só. */
 .topo { display:flex; align-items:center; gap:16px; flex-wrap:wrap; margin:0 0 16px; }
 .topo h1 { font-size: 1.2rem; margin: 0; }
+.conta { margin-left:auto; display:flex; align-items:center; gap:8px; font-size:.85rem; color:var(--suave); }
+.conta button { padding:4px 10px; font-size:.85rem; }
+.conta + #tema { margin-left:0; }
 #tema { margin-left:auto; width:34px; height:34px; padding:0; border-radius:9px; display:flex; align-items:center; justify-content:center; }
 #tema svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .icone-sol { display:none; }
@@ -74,3 +77,6 @@ summary { cursor:pointer; font-weight:600; }
 .situacao { font-size:.75rem; color:var(--suave); display:block; }
 .avisos { background:var(--marca-fraca); border-radius:6px; padding:8px 10px; font-size:.85rem; margin:0 0 10px; }
 .baixar { margin-top:12px; font-size:.85rem; }
+
+/* Tela de entrada: coluna estreita. */
+main.entrada { max-width: 420px; }

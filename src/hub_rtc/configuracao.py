@@ -5,6 +5,8 @@ Fica fora das camadas: só a composição (e os testes de fumaça) a usam.
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from datetime import timedelta
+from pathlib import Path
 
 HOST_PADRAO = "localhost"
 PORTA_PADRAO_REGIME_REGULAR = "8081"
@@ -44,3 +46,12 @@ def origens_permitidas(ambiente: Mapping[str, str]) -> tuple[str, ...]:
     """Origens (sites) autorizadas a chamar a API pelo navegador, separadas por vírgula."""
     bruto = ambiente.get("HUB_RTC_ORIGENS_PERMITIDAS", "")
     return tuple(origem.strip() for origem in bruto.split(",") if origem.strip())
+
+
+def diretorio_de_dados(ambiente: Mapping[str, str]) -> Path:
+    """Onde ficam os usuários e o segredo das sessões (um volume do Docker em produção)."""
+    return Path(ambiente.get("HUB_RTC_DIRETORIO_DADOS", "dados"))
+
+
+def validade_da_sessao(ambiente: Mapping[str, str]) -> timedelta:
+    return timedelta(hours=float(ambiente.get("HUB_RTC_VALIDADE_SESSAO_HORAS", "12")))

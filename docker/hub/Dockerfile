@@ -6,7 +6,9 @@ COPY src ./src
 # Data do build, mostrada na tela e em /api/saude (muda a cada build com código novo).
 RUN date -u +%Y-%m-%dT%H:%M:%SZ > src/hub_rtc/build_em.txt
 RUN pip install --no-cache-dir .
-RUN useradd --system --no-create-home hub
+RUN useradd --system --no-create-home hub \
+    && mkdir /dados && chown hub /dados
+VOLUME /dados
 USER hub
 EXPOSE 8000
 CMD ["uvicorn", "hub_rtc.composicao:criar_aplicacao", "--factory", "--host", "0.0.0.0", "--port", "8000"]

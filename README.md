@@ -61,9 +61,12 @@ oficial, por API e por tela web (`index.html`):
 | `GET /api/situacoes-tributarias?data=AAAA-MM-DD` | Lista CSTs e classificações vigentes na data |
 | `POST /api/calculos/simples-nacional` | Calcula CBS e IBS de uma operação do Simples Nacional |
 | `GET /api/atividades-simples?data=AAAA-MM-DD` | Lista as atividades do Simples Nacional vigentes na data |
-| `GET /api/saude` | Confere se o Hub está no ar e informa a versão e a data do build |
+| `POST /api/entrar` | Entra com usuário e senha e devolve o token da sessão |
+| `GET /api/eu` | Diz quem está logado |
+| `GET /api/saude` | Confere se o Hub está no ar e informa a versão e a data do build (aberta) |
 
-A documentação interativa fica em `/docs` do Hub. Valores monetários e alíquotas saem
+Todas as rotas, menos `/api/saude` e `/api/entrar`, exigem o cabeçalho
+`Authorization: Bearer <token>`. A documentação interativa fica em `/docs` do Hub. Valores monetários e alíquotas saem
 como texto, para não perder casas decimais.
 
 ### Versão e histórico
@@ -82,7 +85,7 @@ sem rebuild). Tudo o que muda está no [CHANGELOG](CHANGELOG.md).
 | 3 | Completar o Regime Regular: alíquotas nominais (2027+), Imposto Seletivo, NBS, tipo de documento, exportação do resultado em CSV | Pronta |
 | 4 | Simples Nacional | Pronta (NF-e, NFC-e, CT-e e NFS-e; compra governamental fica para depois) |
 | 5 | Gerador de DANFSe | Planejada |
-| 6 | Produção: servidor da empresa, HTTPS, acesso controlado, monitoramento | Planejada |
+| 6 | Produção: acesso controlado, servidor da empresa, HTTPS, monitoramento | Em andamento: login pronto (usuário e senha); faltam servidor da empresa, HTTPS e monitoramento |
 
 ### Limitações conhecidas
 
@@ -90,11 +93,31 @@ sem rebuild). Tudo o que muda está no [CHANGELOG](CHANGELOG.md).
   classificação do Imposto Seletivo são digitados (padrão 000 / 000001), sem lista de seleção.
 - Só foram testados tributação integral, reduções, isenção e imunidade. Crédito presumido,
   monofasia, diferimento e compra governamental não foram exercitados.
-- O Hub público não tem login nem limite de uso.
+- Login: não há tela de cadastro nem "esqueci a senha" (quem administra usa o comando abaixo);
+  a sessão dura 12 horas e não renova; o bloqueio por senha errada fica na memória (reiniciar
+  o Hub zera) e vale por usuário, então quem souber um usuário pode bloqueá-lo por 5 minutos.
+  Não há limite de uso por pessoa.
 - Simples Nacional: a compra governamental (`tpEnteGov`) ainda não existe. MEI e não optante
   são recusados pelo próprio motor (fora do escopo do cálculo do Simples). As alíquotas efetivas
   são digitadas pelo usuário: o Hub não as calcula a partir da receita acumulada.
 - O motor do Gerador de DANFSe sobe e responde, mas o Hub ainda não o usa.
+
+## Acesso (login)
+
+O Hub só responde a quem entrou. Cada pessoa tem o seu usuário e senha (mínimo de 10
+caracteres), cadastrados por quem administra o Hub, com o Hub no ar:
+
+```bash
+docker compose exec hub python -m hub_rtc.gerir_usuarios criar maria   # pede a senha duas vezes
+docker compose exec hub python -m hub_rtc.gerir_usuarios senha maria   # troca a senha
+docker compose exec hub python -m hub_rtc.gerir_usuarios remover maria # tira o acesso na hora
+docker compose exec hub python -m hub_rtc.gerir_usuarios listar
+```
+
+Os usuários (senhas só em hash) e o segredo que assina as sessões ficam no volume `hub-dados`,
+que sobrevive a `docker compose up --build`. **Apagar esse volume** (`docker compose down -v`)
+apaga os usuários e desconecta todo mundo. Quem entra recebe uma sessão de 12 horas
+(`HUB_RTC_VALIDADE_SESSAO_HORAS` no `.env`); depois disso é só entrar de novo.
 
 ## Subir o Hub e os motores
 
@@ -147,7 +170,7 @@ python -m venv .venv
 .venv/Scripts/pip install -e ".[dev]"   # Linux: .venv/bin/pip
 
 pytest              # testes de unidade (rápidos, sem Docker)
-pytest -m fumaca    # testa os motores no ar (Docker local)
+HUB_RTC_USUARIO=nome HUB_RTC_SENHA=senha pytest -m fumaca   # motores no ar (Docker local); use um usuário só de teste
 ruff check . && ruff format --check .
 mypy src tests
 lint-imports        # garante que as camadas não se misturam

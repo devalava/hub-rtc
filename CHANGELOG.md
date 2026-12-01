@@ -10,6 +10,24 @@ da primeira entrada abaixo.
 
 As versões 0.0.1 a 0.6.0 foram numeradas depois, em 01/12/2026, a partir do histórico do git.
 
+## [0.8.0] — 2026-12-01
+
+### Adicionado
+- **Login por usuário e senha.** Toda a API (cálculos, listas de CST e de atividades) passa a
+  exigir login; só `GET /api/saude`, `POST /api/entrar` e as telas continuam abertas.
+  Nova tela `entrar.html`; as demais telas mandam para ela quem não entrou e mostram o
+  usuário com o botão **Sair**. Na tela do GitHub Pages o login funciona do mesmo jeito.
+- Rotas `POST /api/entrar` (devolve o token, válido por 12 horas) e `GET /api/eu`.
+- Cadastro pelo comando `docker compose exec hub python -m hub_rtc.gerir_usuarios`
+  (`criar`, `senha`, `remover`, `listar`). As senhas ficam só como hash (scrypt) num volume
+  do Docker, que sobrevive a rebuilds. Usuário removido perde o acesso na hora.
+- Proteção contra adivinhação de senha: 5 erros seguidos bloqueiam o usuário por 5 minutos.
+
+### Alterado
+- **Atenção:** depois desta versão, o Hub não deixa ninguém entrar até existir um usuário
+  cadastrado. Veja "Acesso" no README.
+- O teste de fumaça e o CI passam a entrar no Hub (o CI cria um usuário de teste).
+
 ## [0.7.0] — 2026-12-01
 
 ### Adicionado

@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from hub_rtc.dominio.catalogo import SituacaoTributaria
-from hub_rtc.dominio.erros import ErroDoHub, MotorIndisponivel
+from hub_rtc.dominio.erros import ErroDoHub, MotorIndisponivel, NaoAutenticado, TentativasDemais
 from hub_rtc.dominio.operacao import (
     AliquotasNominais,
     AliquotasSeletivo,
@@ -27,6 +27,13 @@ from hub_rtc.entrada.csv_regime_regular import nome_do_arquivo, resultado_em_csv
 DIRETORIO_WEB = Path(__file__).parent / "web"
 STATUS_ENTIDADE_INVALIDA = 422
 STATUS_INDISPONIVEL = 503
+STATUS_NAO_AUTENTICADO = 401
+STATUS_TENTATIVAS_DEMAIS = 429
+STATUS_POR_ERRO: dict[type[Exception], int] = {
+    MotorIndisponivel: STATUS_INDISPONIVEL,
+    NaoAutenticado: STATUS_NAO_AUTENTICADO,
+    TentativasDemais: STATUS_TENTATIVAS_DEMAIS,
+}
 
 
 class CasoDeUsoCalcular(Protocol):
@@ -192,10 +199,9 @@ class RespostaCalculo(BaseModel):
 
 
 def _responder_erro_do_hub(_: Request, erro: Exception) -> JSONResponse:
-    status = (
-        STATUS_INDISPONIVEL if isinstance(erro, MotorIndisponivel) else STATUS_ENTIDADE_INVALIDA
-    )
-    return JSONResponse(status_code=status, content={"erro": str(erro)})
+    status = STATUS_POR_ERRO.get(type(erro), STATUS_ENTIDADE_INVALIDA)
+    cabecalhos = {"WWW-Authenticate": "Bearer"} if status == STATUS_NAO_AUTENTICADO else None
+    return JSONResponse(status_code=status, content={"erro": str(erro)}, headers=cabecalhos)
 
 
 def criar_roteador_regime_regular(
@@ -244,7 +250,7 @@ def criar_app(
             CORSMiddleware,
             allow_origins=list(origens_permitidas),
             allow_methods=["GET", "POST"],
-            allow_headers=["Content-Type"],
+            allow_headers=["Content-Type", "Authorization"],
         )
     app.add_exception_handler(ErroDoHub, _responder_erro_do_hub)
 

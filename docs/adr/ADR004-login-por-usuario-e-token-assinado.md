@@ -1,0 +1,45 @@
+# ADR004 - Login por usuário e senha, com token assinado
+
+## Data
+
+> 01/12/2026
+
+## Status
+
+> Aceito
+
+## Contexto
+
+- O Hub é publicado na internet (Tailscale Funnel) e qualquer pessoa com o endereço podia
+  usá-lo. A Fase 6 começa por controlar o acesso.
+- O uso é de pessoas identificadas, cada uma com usuário e senha (hoje uma só, mas devem ser
+  várias). O Hub roda no Docker do PC do desenvolvedor, depois num servidor da empresa;
+  não podemos depender de um proxy ou de um provedor de identidade que ainda não existe.
+- A tela também é servida pelo GitHub Pages, em outro domínio que o do Hub: cookies de sessão
+  entre os dois são frágeis (terceiros bloqueados, `SameSite`), e o CORS já está configurado.
+
+## Decisão
+
+- O login fica no próprio Hub, só com a biblioteca padrão do Python (sem dependência nova).
+- Usuários num arquivo JSON no volume `hub-dados`, com senha em **scrypt** (sal por usuário).
+  O arquivo é relido a cada pedido, então o comando de cadastro vale sem reiniciar o Hub.
+  Quem cadastra usa `python -m hub_rtc.gerir_usuarios`; não há tela de cadastro.
+- A sessão é um **token assinado (HMAC-SHA256) com validade**, enviado em
+  `Authorization: Bearer`. O Hub não guarda sessões. O segredo da assinatura é gerado na
+  primeira execução e fica no mesmo volume. Remover o usuário invalida as sessões dele, porque
+  o Hub confere se ele ainda existe a cada pedido.
+- O token fica no `localStorage` do navegador (não é cookie), o que serve igual ao Hub e ao Pages.
+- Cinco senhas erradas seguidas bloqueiam o usuário por 5 minutos (contagem na memória).
+  Usuário inexistente e senha errada têm a mesma resposta e o mesmo tempo.
+- Ficam abertos: as telas, `/api/saude` (versão) e `/api/entrar`.
+
+## Consequências
+
+- Depois do deploy, ninguém entra até alguém cadastrar um usuário: o Hub falha fechado.
+- O token roubado vale até vencer (12 h) ou até o usuário ser removido; não há "sair em todos
+  os aparelhos". Trocar a senha **não** invalida sessões abertas.
+- O bloqueio é por usuário e na memória: serve contra adivinhação, mas permite a quem souber um
+  nome de usuário bloqueá-lo por alguns minutos, e reiniciar o Hub zera a contagem.
+- Perder o volume `hub-dados` apaga os usuários. Fazer cópia do volume faz parte da Fase 6.
+- Se a empresa passar a ter um provedor de identidade (SSO), o Hub troca `UsuariosEmArquivo`
+  e `SessoesHmac` por adaptadores novos, sem mexer em casos de uso nem em rotas.

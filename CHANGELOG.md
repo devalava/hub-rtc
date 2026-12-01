@@ -10,6 +10,20 @@ da primeira entrada abaixo.
 
 As versões 0.0.1 a 0.6.0 foram numeradas depois, em 01/12/2026, a partir do histórico do git.
 
+## [0.12.0] — 2026-12-01
+
+### Adicionado
+- **Consulta de códigos** (nova aba "Consulta" e `GET /api/consulta/ncm`, `/nbs` e `/classificacao`),
+  com os dados abertos do motor oficial do Regime Regular:
+  - **NCM** (4 a 8 dígitos, com ou sem pontos): descrição do capítulo ao item e se o Imposto
+    Seletivo incide.
+  - **NBS** (9 dígitos): descrição e a lista das classificações tributárias que o motor aceita
+    nela, cada uma com o CST e a descrição. Um botão "Ver" abre o detalhe.
+  - **Busca de classificação** por parte da descrição ou pelo código do CST ou do cClassTrib.
+  - **Detalhe da classificação**: tratamento tributário e redução de CBS e IBS.
+- O motor oficial **não relaciona NCM a classificação** (o único mapa dele é o do Imposto
+  Seletivo), então o Hub mostra o que o motor sabe e não sugere uma classificação por NCM.
+
 ## [0.11.0] — 2026-12-01
 
 ### Adicionado

@@ -9,6 +9,7 @@ from collections.abc import Mapping
 import httpx
 from fastapi import APIRouter, Depends, FastAPI
 
+from hub_rtc.adaptadores.consulta_regime_regular import ConsultaRegimeRegular
 from hub_rtc.adaptadores.gerador_danfse_http import GeradorDanfseHttp
 from hub_rtc.adaptadores.motor_regime_regular import MotorRegimeRegular
 from hub_rtc.adaptadores.motor_simples_nacional import MotorSimplesNacional
@@ -19,6 +20,7 @@ from hub_rtc.casos_de_uso.calcular_lote import CalcularLote
 from hub_rtc.casos_de_uso.calcular_regime_regular import CalcularRegimeRegular
 from hub_rtc.casos_de_uso.calcular_simples_nacional import CalcularSimplesNacional
 from hub_rtc.casos_de_uso.consultar_atividades_simples import ConsultarAtividadesSimples
+from hub_rtc.casos_de_uso.consultar_codigos import ConsultarCodigos
 from hub_rtc.casos_de_uso.consultar_situacoes_tributarias import ConsultarSituacoesTributarias
 from hub_rtc.casos_de_uso.entrar import Entrar
 from hub_rtc.casos_de_uso.gerar_danfse import GerarDanfse
@@ -37,6 +39,7 @@ from hub_rtc.entrada.api_acesso import (
     criar_roteador_acesso,
 )
 from hub_rtc.entrada.api_admin import criar_roteador_admin
+from hub_rtc.entrada.api_consulta import criar_roteador_consulta
 from hub_rtc.entrada.api_danfse import criar_roteador_danfse
 from hub_rtc.entrada.api_lote import criar_roteador_lote
 from hub_rtc.entrada.api_simples import criar_roteador_simples
@@ -70,7 +73,8 @@ def _com_acesso(calculos: list[APIRouter], ambiente: Mapping[str, str]) -> list[
 
 def criar_aplicacao() -> FastAPI:
     enderecos = EnderecosMotores.do_ambiente(os.environ)
-    regime_regular = MotorRegimeRegular(_cliente(enderecos.regime_regular))
+    cliente_regime_regular = _cliente(enderecos.regime_regular)
+    regime_regular = MotorRegimeRegular(cliente_regime_regular)
     simples_nacional = MotorSimplesNacional(_cliente(enderecos.simples_nacional))
     gerador_danfse = GeradorDanfseHttp(_cliente(enderecos.gerador_danfse))
     calculos = [
@@ -83,6 +87,9 @@ def criar_aplicacao() -> FastAPI:
             ConsultarAtividadesSimples(simples_nacional),
         ),
         criar_roteador_lote(CalcularLote(regime_regular)),
+        criar_roteador_consulta(
+            ConsultarCodigos(ConsultaRegimeRegular(cliente_regime_regular), regime_regular)
+        ),
         criar_roteador_danfse(GerarDanfse(gerador_danfse)),
     ]
     roteadores = _com_acesso(calculos, os.environ)

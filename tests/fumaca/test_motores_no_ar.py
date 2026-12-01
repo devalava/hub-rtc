@@ -580,3 +580,41 @@ def test_lote_exige_login() -> None:
     )
 
     assert resposta.status_code == httpx.codes.UNAUTHORIZED
+
+
+def _consulta(caminho: str, **parametros: str) -> httpx.Response:
+    return _hub_get(
+        f"{ENDERECOS.hub}/api/consulta/{caminho}",
+        params={"data": "2026-10-20", **parametros},
+        timeout=TEMPO_LIMITE_SEGUNDOS,
+    )
+
+
+def test_consulta_de_ncm_descreve_e_diz_se_ha_imposto_seletivo() -> None:
+    corpo = _consulta("ncm", codigo="6109.10.00").json()
+
+    assert corpo["codigo"] == "61091000"
+    assert any("malha" in descricao for descricao in corpo["descricoes"])
+    assert corpo["imposto_seletivo"] is False
+
+
+def test_consulta_de_nbs_lista_as_classificacoes_com_o_cst_do_catalogo() -> None:
+    corpo = _consulta("nbs", codigo="1.1506.90.00").json()
+
+    integral = next(c for c in corpo["classificacoes"] if c["codigo"] == "000001")
+    assert integral["cst"] == "000"
+    assert integral["descricao"]
+
+
+def test_consulta_de_classificacao_traz_a_reducao_de_medicamentos() -> None:
+    corpo = _consulta("classificacao", codigo="200032").json()
+
+    assert Decimal(corpo["reducao_cbs"]) == Decimal(60)
+    assert "60%" in corpo["tratamento"]
+
+
+def test_consulta_de_ncm_inexistente_e_recusada_com_a_mensagem_do_motor() -> None:
+    resposta = _consulta("ncm", codigo="99999999")
+
+    assert resposta.status_code == httpx.codes.UNPROCESSABLE_ENTITY
+    assert "não encontrada" in resposta.json()["erro"]

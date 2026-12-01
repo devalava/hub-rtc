@@ -34,6 +34,15 @@ oficial, por API e por tela web (`index.html`):
   (CST, classificação, NCM, NBS, base, alíquotas e tributos) e o total. Separador `;` e vírgula
   decimal, para abrir direto no Excel em português.
 
+**Consulta de códigos** pela API e pela tela `consulta.html` (aba "Consulta"), com os dados abertos do
+motor do Regime Regular:
+
+- NCM (4 a 8 dígitos): descrição e se o Imposto Seletivo incide. NBS (9 dígitos): descrição e as
+  classificações tributárias que o motor aceita nela.
+- Busca de classificação por descrição, CST ou cClassTrib, com o tratamento tributário e as reduções.
+- O motor oficial não relaciona NCM a classificação tributária: o Hub não sugere a classificação de
+  uma NCM, só mostra o que o motor informa.
+
 **Cálculo em lote do Regime Regular** pela API e pela tela `lote.html` (aba "Lote"):
 
 - Planilha CSV, uma linha por item, com as colunas do simulador do Conta Azul: Data, UF, Município
@@ -80,6 +89,9 @@ oficial, por API e por tela web (`index.html`):
 | `POST /api/calculos/regime-regular` | Calcula os tributos de uma operação |
 | `POST /api/calculos/regime-regular/csv` | Mesmo cálculo, como planilha CSV para baixar |
 | `POST /api/calculos/regime-regular/lote` | Recebe uma planilha CSV (várias linhas) e devolve cada linha calculada ou com o erro dela |
+| `GET /api/consulta/ncm?codigo=&data=` | Descrição da NCM e se o Imposto Seletivo incide |
+| `GET /api/consulta/nbs?codigo=&data=` | Descrição da NBS e as classificações que o motor aceita nela |
+| `GET /api/consulta/classificacao?codigo=&data=` | Tratamento tributário e reduções de uma classificação |
 | `POST /api/danfse?situacao=0&canhoto=true` | Recebe o XML da NFS-e (`application/xml`) e devolve o DANFSe em PDF |
 | `GET /api/situacoes-tributarias?data=AAAA-MM-DD` | Lista CSTs e classificações vigentes na data |
 | `POST /api/calculos/simples-nacional` | Calcula CBS e IBS de uma operação do Simples Nacional |

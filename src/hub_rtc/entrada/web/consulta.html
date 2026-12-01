@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Consulta · Hub RTC</title>
+<link rel="stylesheet" href="estilo.css">
+<script>(function(){var t;try{t=localStorage.getItem("hubTema")}catch(e){}if(t!=="dark"&&t!=="light")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();</script>
+</head>
+<body>
+<main>
+  <header class="topo">
+    <h1>Hub RTC</h1>
+    <nav class="navegacao"><a href="index.html">Regime Regular</a><a href="lote.html">Lote</a><a href="consulta.html" aria-current="page">Consulta</a><a href="simples.html">Simples Nacional</a><a href="danfse.html">DANFSe</a><a id="link-admin" href="admin.html" hidden>Usuários</a></nav>
+    <div class="conta"><span id="quem"></span><button id="sair" type="button">Sair</button></div>
+    <button id="tema" type="button" aria-label="Alternar tema claro/escuro" title="Alternar tema claro/escuro"><svg class="icone-lua" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg><svg class="icone-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+  </header>
+
+  <section id="servidor" hidden>
+    <h2>Servidor da API</h2>
+    <label for="api">Endereço do Hub (ex.: https://hub.suaempresa.com.br)</label>
+    <input id="api" type="url" placeholder="https://...">
+  </section>
+
+  <section>
+    <h2>Consulta de códigos</h2>
+    <p class="suave">Dados abertos do motor oficial da Receita Federal. O motor <strong>não indica</strong> qual classificação usar para uma NCM; ele descreve o código e diz se o Imposto Seletivo incide. Para uma <strong>NBS</strong>, ele lista as classificações que aceita.</p>
+    <label for="data">Data do fato gerador</label>
+    <input id="data" type="date">
+  </section>
+
+  <form id="form-codigo">
+    <section>
+      <h2>NCM ou NBS</h2>
+      <label for="codigo">Código (NCM com 4 a 8 dígitos; NBS com 9 dígitos; pontos são aceitos)</label>
+      <input id="codigo" inputmode="numeric" autocomplete="off" placeholder="6109.10.00 ou 1.1506.90.00" required>
+      <button class="principal" id="consultar" type="submit">Consultar</button>
+      <div id="erro-codigo" role="alert"></div>
+      <div id="saida-codigo" hidden></div>
+    </section>
+  </form>
+
+  <section>
+    <h2>Buscar classificação tributária</h2>
+    <label for="busca">Parte da descrição, ou o código do CST ou do cClassTrib</label>
+    <input id="busca" autocomplete="off" placeholder="medicamento, restaurante, 200032…">
+    <div id="erro-busca" role="alert"></div>
+    <div id="saida-busca" class="tabela-rolavel"></div>
+  </section>
+
+  <section id="painel-detalhe" hidden>
+    <h2>Classificação <span id="detalhe-codigo"></span></h2>
+    <div id="detalhe"></div>
+  </section>
+
+  <p class="aviso">Simulação com o motor oficial da Receita Federal. Não substitui a emissão nem a autorização de documentos fiscais.</p>
+  <p class="aviso" id="fontes">Motores oficiais da Receita Federal (código aberto): <a href="https://github.com/ReceitaFederal/calculadora-rtc-regime-regular" target="_blank" rel="noopener">Regime Regular</a> · <a href="https://github.com/ReceitaFederal/calculadora-rtc-simples-nacional" target="_blank" rel="noopener">Simples Nacional</a> · <a href="https://github.com/ReceitaFederal/calculadora-rtc-gerador-danfse" target="_blank" rel="noopener">Gerador de DANFSe</a></p>
+  <p class="aviso" id="versao"></p>
+</main>
+
+<script src="comum.js"></script>
+<script>
+const LIMITE_DA_BUSCA = 40;
+let catalogo = []; // CST com suas classificações, na data escolhida
+let dataDoCatalogo = "";
+
+const consultar = async (caminho, parametros) => {
+  const resposta = await pedirAoHub(`/api/consulta/${caminho}?${new URLSearchParams({ ...parametros, data: $("data").value })}`);
+  const corpo = await resposta.json().catch(() => null);
+  if (!resposta.ok) throw new Error(mensagemDeErro(corpo));
+  return corpo;
+};
+const mostrarErro = (id, e) => { $(id).textContent = e instanceof TypeError ? MENSAGEM_SEM_HUB : e.message; };
+const celula = (texto, props = {}) => el("td", { textContent: texto ?? "", ...props });
+const percentual = (v) => `${Number(v).toLocaleString("pt-BR", { maximumFractionDigits: 4 })}%`;
+
+// ---------- detalhe de uma classificação ----------
+async function verClassificacao(codigo) {
+  $("erro-busca").textContent = "";
+  try {
+    const c = await consultar("classificacao", { codigo });
+    $("detalhe-codigo").textContent = c.codigo;
+    const linhas = [
+      ["Descrição", c.descricao],
+      ["Tratamento tributário", c.tratamento || "—"],
+      ["Usada com", c.nomenclatura || "—"],
+      ["Redução da CBS", percentual(c.reducao_cbs)],
+      ["Redução do IBS (estadual)", percentual(c.reducao_ibs_uf)],
+      ["Redução do IBS (municipal)", percentual(c.reducao_ibs_municipal)],
+    ];
+    $("detalhe").replaceChildren(el("dl", { className: "detalhes" },
+      ...linhas.flatMap(([rotulo, valor]) => [el("dt", { textContent: rotulo }), el("dd", { textContent: valor })])));
+    $("painel-detalhe").hidden = false;
+    $("painel-detalhe").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  } catch (e) { mostrarErro("erro-busca", e); }
+}
+
+function tabelaDeClassificacoes(linhas) {
+  const botao = (codigo) => el("button", { type: "button", textContent: "Ver", onclick: () => verClassificacao(codigo) });
+  return el("table", {},
+    el("thead", {}, el("tr", {}, ...["CST", "cClassTrib", "Descrição", ""].map((t) => el("th", { textContent: t })))),
+    el("tbody", {}, ...linhas.map((l) => el("tr", {},
+      celula(l.cst), celula(l.codigo), celula(l.descricao, { className: "texto" }), el("td", {}, botao(l.codigo))))));
+}
+
+// ---------- NCM ou NBS ----------
+function mostrarNomenclatura(tipo, corpo) {
+  const filhos = [
+    el("h3", { textContent: `${tipo} ${corpo.codigo}` }),
+    el("ul", {}, ...corpo.descricoes.map((d) => el("li", { textContent: d }))),
+  ];
+  if (tipo === "NCM") {
+    filhos.push(el("p", { className: corpo.imposto_seletivo ? "avisos" : "suave",
+      textContent: corpo.imposto_seletivo ? "Sujeita ao Imposto Seletivo." : "Não sujeita ao Imposto Seletivo." }));
+  } else {
+    const lista = el("div", { className: "tabela-rolavel" }, tabelaDeClassificacoes(corpo.classificacoes));
+    filhos.push(el("h3", { textContent: `Classificações que o motor aceita nesta NBS (${corpo.classificacoes.length})` }), lista);
+  }
+  $("saida-codigo").replaceChildren(...filhos);
+  $("saida-codigo").hidden = false;
+}
+
+$("form-codigo").onsubmit = async (evento) => {
+  evento.preventDefault();
+  $("erro-codigo").textContent = "";
+  $("saida-codigo").hidden = true;
+  const codigo = $("codigo").value.trim();
+  const tipo = codigo.replace(/\D/g, "").length === 9 ? "NBS" : "NCM";
+  $("consultar").disabled = true;
+  try {
+    mostrarNomenclatura(tipo, await consultar(tipo.toLowerCase(), { codigo }));
+    if (noPages) guardar("api", $("api").value.trim());
+  } catch (e) { mostrarErro("erro-codigo", e); }
+  finally { $("consultar").disabled = false; }
+};
+
+// ---------- busca no catálogo ----------
+const semAcento = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+async function carregarCatalogo() {
+  if (dataDoCatalogo === $("data").value) return;
+  const resposta = await pedirAoHub(`/api/situacoes-tributarias?data=${$("data").value}`);
+  const corpo = await resposta.json().catch(() => null);
+  if (!resposta.ok) throw new Error(mensagemDeErro(corpo));
+  catalogo = corpo.flatMap((s) => s.classificacoes.map((c) => ({ ...c, cst: s.codigo, cstDescricao: s.descricao })));
+  dataDoCatalogo = $("data").value;
+}
+
+async function buscar() {
+  $("erro-busca").textContent = "";
+  const termo = semAcento($("busca").value.trim());
+  if (!termo) { $("saida-busca").replaceChildren(); return; }
+  try {
+    await carregarCatalogo();
+  } catch (e) { mostrarErro("erro-busca", e); return; }
+  const achadas = catalogo.filter((c) => semAcento(`${c.cst} ${c.codigo} ${c.descricao} ${c.cstDescricao}`).includes(termo));
+  if (!achadas.length) { $("saida-busca").replaceChildren(el("p", { className: "suave", textContent: "Nenhuma classificação encontrada." })); return; }
+  const nota = achadas.length > LIMITE_DA_BUSCA ? `Mostrando ${LIMITE_DA_BUSCA} de ${achadas.length}; refine a busca.` : `${achadas.length} encontrada(s).`;
+  $("saida-busca").replaceChildren(el("p", { className: "suave", textContent: nota }), tabelaDeClassificacoes(achadas.slice(0, LIMITE_DA_BUSCA)));
+}
+
+let espera;
+$("busca").oninput = () => { clearTimeout(espera); espera = setTimeout(buscar, 250); };
+$("data").onchange = () => { if ($("busca").value.trim()) buscar(); };
+
+$("data").value = hojeLocal();
+prepararServidor(() => {});
+</script>
+</body>
+</html>

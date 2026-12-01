@@ -108,3 +108,10 @@ textarea { min-height:240px; resize:vertical; font:.8rem/1.4 ui-monospace, Conso
 #tabela td:nth-child(2), #tabela th:nth-child(2), #tabela td:nth-child(8), #tabela th:nth-child(8) { text-align:left; }
 #painel-resultado .cabecalho .acoes { align-items:center; }
 
+/* Consulta: tabelas alinhadas à esquerda e detalhes em pares rótulo/valor. */
+#saida-busca th, #saida-busca td, #saida-codigo th, #saida-codigo td { text-align:left; }
+#saida-codigo ul { margin:0 0 12px; padding-left:20px; }
+.detalhes { display:grid; grid-template-columns: max-content 1fr; gap:6px 16px; margin:0; }
+.detalhes dt { color:var(--suave); }
+.detalhes dd { margin:0; }
+

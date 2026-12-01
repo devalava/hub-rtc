@@ -15,8 +15,9 @@ from hub_rtc.casos_de_uso.calcular_simples_nacional import CalcularSimplesNacion
 from hub_rtc.casos_de_uso.consultar_atividades_simples import ConsultarAtividadesSimples
 from hub_rtc.casos_de_uso.consultar_situacoes_tributarias import ConsultarSituacoesTributarias
 from hub_rtc.configuracao import EnderecosMotores, origens_permitidas
-from hub_rtc.entrada.api import criar_app, criar_roteador_regime_regular
+from hub_rtc.entrada.api import SaudeResposta, criar_app, criar_roteador_regime_regular
 from hub_rtc.entrada.api_simples import criar_roteador_simples
+from hub_rtc.versao import versao_do_hub
 
 TEMPO_LIMITE_MOTOR_SEGUNDOS = 30
 
@@ -39,4 +40,6 @@ def criar_aplicacao() -> FastAPI:
             ConsultarAtividadesSimples(simples_nacional),
         ),
     ]
-    return criar_app(roteadores, origens_permitidas(os.environ))
+    versao = versao_do_hub()
+    saude = SaudeResposta(versao=versao.versao, build_em=versao.build_em)
+    return criar_app(roteadores, origens_permitidas(os.environ), saude)

@@ -7,3 +7,5 @@ __pycache__/
 .import_linter_cache/
 .env
 .vscode/
+src/hub_rtc/build_em.txt
+src/hub_rtc/entrada/web/versao-tela.json

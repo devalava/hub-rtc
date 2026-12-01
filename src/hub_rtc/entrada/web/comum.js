@@ -41,11 +41,41 @@ const MENSAGEM_SEM_HUB = "Não consegui falar com o servidor do Hub. Confira o e
 
 // Mostra o campo do endereço do Hub quando a tela está no GitHub Pages.
 function prepararServidor(aoMudar) {
-  if (!noPages) return;
-  $("servidor").hidden = false;
-  $("api").value = new URLSearchParams(location.search).get("api") || lembrar("api") || HUB_PADRAO;
-  $("api").required = true;
-  $("api").onchange = aoMudar;
+  if (noPages) {
+    $("servidor").hidden = false;
+    $("api").value = new URLSearchParams(location.search).get("api") || lembrar("api") || HUB_PADRAO;
+    $("api").required = true;
+    $("api").onchange = () => { mostrarVersoes(); aoMudar(); };
+  }
+  mostrarVersoes();
+}
+
+const lerJson = async (url) => {
+  try {
+    const resposta = await fetch(url, { cache: "no-store" });
+    return resposta.ok ? await resposta.json() : null;
+  } catch { return null; }
+};
+const quando = (iso) => new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+
+// Rodapé com a versão da tela e do Hub: mostra de relance se o que você vê é o que foi publicado.
+async function mostrarVersoes() {
+  const [tela, hub] = await Promise.all([
+    noPages ? lerJson("versao-tela.json") : null,
+    lerJson(`${baseApi()}/api/saude`),
+  ]);
+  const partes = [];
+  if (tela) partes.push(`Tela v${tela.versao} · publicada em ${quando(tela.publicado_em)} (${tela.commit})`);
+  if (hub) {
+    const build = hub.build_em ? ` · build ${quando(hub.build_em)}` : "";
+    partes.push(`Hub v${hub.versao}${build}`);
+  } else {
+    partes.push("Hub fora do ar ou inacessível");
+  }
+  if (tela && hub && tela.versao !== hub.versao) {
+    partes.push("Tela e Hub em versões diferentes: recarregue com Ctrl+F5 ou atualize o Hub (docker compose up -d --build)");
+  }
+  $("versao").textContent = partes.join(" · ");
 }
 
 // Lista suspensa de exemplos prontos: escolher um preenche a tela e a lista volta ao rótulo.

@@ -61,10 +61,16 @@ oficial, por API e por tela web (`index.html`):
 | `GET /api/situacoes-tributarias?data=AAAA-MM-DD` | Lista CSTs e classificações vigentes na data |
 | `POST /api/calculos/simples-nacional` | Calcula CBS e IBS de uma operação do Simples Nacional |
 | `GET /api/atividades-simples?data=AAAA-MM-DD` | Lista as atividades do Simples Nacional vigentes na data |
-| `GET /api/saude` | Confere se o Hub está no ar |
+| `GET /api/saude` | Confere se o Hub está no ar e informa a versão e a data do build |
 
 A documentação interativa fica em `/docs` do Hub. Valores monetários e alíquotas saem
 como texto, para não perder casas decimais.
+
+### Versão e histórico
+
+A versão e a data do build aparecem no rodapé das telas e em `/api/saude`. No GitHub Pages o
+rodapé mostra também a versão da tela e avisa se ela difere da do Hub (tela em cache ou Hub
+sem rebuild). Tudo o que muda está no [CHANGELOG](CHANGELOG.md).
 
 ### Roteiro
 
@@ -149,6 +155,9 @@ lint-imports        # garante que as camadas não se misturam
 
 Para testar o servidor Docker da empresa em vez do local:
 `HUB_RTC_HOST=<endereco-do-servidor> pytest -m fumaca`.
+
+Ao mudar o Hub: suba a versão em `pyproject.toml` e descreva a mudança no topo do
+[CHANGELOG](CHANGELOG.md), no mesmo commit (um teste confere que as duas batem).
 
 ## Arquitetura
 

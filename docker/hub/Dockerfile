@@ -3,6 +3,8 @@ FROM python:3.12-slim
 WORKDIR /app
 COPY pyproject.toml ./
 COPY src ./src
+# Data do build, mostrada na tela e em /api/saude (muda a cada build com código novo).
+RUN date -u +%Y-%m-%dT%H:%M:%SZ > src/hub_rtc/build_em.txt
 RUN pip install --no-cache-dir .
 RUN useradd --system --no-create-home hub
 USER hub

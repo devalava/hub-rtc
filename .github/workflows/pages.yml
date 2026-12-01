@@ -3,7 +3,7 @@ name: Tela de testes (GitHub Pages)
 on:
   push:
     branches: [main]
-    paths: ["src/hub_rtc/entrada/web/**", ".github/workflows/pages.yml"]
+    paths: ["src/hub_rtc/entrada/web/**", ".github/workflows/pages.yml", "pyproject.toml"]
   workflow_dispatch:
 
 permissions:
@@ -24,6 +24,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      - name: Gravar a versão da tela (aparece no rodapé)
+        run: |
+          versao=$(grep -m1 '^version' pyproject.toml | cut -d'"' -f2)
+          printf '{"versao":"%s","commit":"%s","publicado_em":"%s"}
+' "$versao" "${GITHUB_SHA::7}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > src/hub_rtc/entrada/web/versao-tela.json
       - uses: actions/upload-pages-artifact@v3
         with:
           path: src/hub_rtc/entrada/web

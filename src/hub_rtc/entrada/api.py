@@ -227,8 +227,18 @@ def criar_roteador_regime_regular(
     return roteador
 
 
-def criar_app(roteadores: Sequence[APIRouter], origens_permitidas: tuple[str, ...] = ()) -> FastAPI:
-    app = FastAPI(title="Hub RTC", version="0.1.0")
+class SaudeResposta(BaseModel):
+    status: str = "ok"
+    versao: str = "desconhecida"
+    build_em: str | None = None
+
+
+def criar_app(
+    roteadores: Sequence[APIRouter],
+    origens_permitidas: tuple[str, ...] = (),
+    saude: SaudeResposta = SaudeResposta(),  # noqa: B008 (modelo imutável na prática)
+) -> FastAPI:
+    app = FastAPI(title="Hub RTC", version=saude.versao)
     if origens_permitidas:
         app.add_middleware(
             CORSMiddleware,
@@ -239,8 +249,8 @@ def criar_app(roteadores: Sequence[APIRouter], origens_permitidas: tuple[str, ..
     app.add_exception_handler(ErroDoHub, _responder_erro_do_hub)
 
     @app.get("/api/saude")
-    def saude() -> dict[str, str]:
-        return {"status": "ok"}
+    def conferir_saude() -> SaudeResposta:
+        return saude
 
     for roteador in roteadores:
         app.include_router(roteador)

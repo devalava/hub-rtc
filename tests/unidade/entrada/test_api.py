@@ -9,7 +9,7 @@ from hub_rtc.dominio.catalogo import ClassificacaoTributaria, SituacaoTributaria
 from hub_rtc.dominio.erros import ErroDoHub, MotorIndisponivel, MotorRejeitouOperacao
 from hub_rtc.dominio.operacao import Operacao
 from hub_rtc.dominio.resultado import MemoriaDeCalculo, ResultadoCalculo, TributosDoItem
-from hub_rtc.entrada.api import criar_app, criar_roteador_regime_regular
+from hub_rtc.entrada.api import SaudeResposta, criar_app, criar_roteador_regime_regular
 
 PEDIDO: dict[str, Any] = {
     "fato_gerador": "2026-10-20T10:00:00-03:00",
@@ -103,8 +103,23 @@ def test_erros_do_motor_viram_status_http_com_a_mensagem(falha: ErroDoHub, statu
     assert resposta.json() == {"erro": str(falha)}
 
 
-def test_rota_de_saude() -> None:
-    assert cliente(CasoDeUsoFalso()).get("/api/saude").json() == {"status": "ok"}
+def test_rota_de_saude_informa_a_versao_e_a_data_do_build() -> None:
+    app = criar_app(
+        [criar_roteador_regime_regular(CasoDeUsoFalso(), ConsultaFalsa())],
+        saude=SaudeResposta(versao="1.2.3", build_em="2026-12-01T14:03:00Z"),
+    )
+
+    assert TestClient(app).get("/api/saude").json() == {
+        "status": "ok",
+        "versao": "1.2.3",
+        "build_em": "2026-12-01T14:03:00Z",
+    }
+
+
+def test_rota_de_saude_sem_versao_conhecida() -> None:
+    corpo = cliente(CasoDeUsoFalso()).get("/api/saude").json()
+
+    assert corpo == {"status": "ok", "versao": "desconhecida", "build_em": None}
 
 
 def test_serve_a_tela_web_na_raiz() -> None:

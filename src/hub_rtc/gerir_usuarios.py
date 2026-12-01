@@ -1,7 +1,7 @@
 """Comando para cadastrar quem pode usar o Hub.
 
 Com o Hub no Docker:  docker compose exec hub python -m hub_rtc.gerir_usuarios criar maria
-Subcomandos: criar NOME | senha NOME | remover NOME | listar
+Subcomandos: criar NOME [--admin] | senha NOME | admin NOME | comum NOME | remover NOME | listar
 Para automação (CI), a senha pode vir da entrada padrão: --senha-stdin.
 """
 
@@ -33,6 +33,10 @@ def _argumentos(argv: Sequence[str]) -> argparse.Namespace:
         comando = comandos.add_parser(nome)
         comando.add_argument("usuario")
         comando.add_argument("--senha-stdin", action="store_true")
+        if nome == "criar":
+            comando.add_argument("--admin", action="store_true")
+    comandos.add_parser("admin").add_argument("usuario")
+    comandos.add_parser("comum").add_argument("usuario")
     comandos.add_parser("remover").add_argument("usuario")
     comandos.add_parser("listar")
     return analisador.parse_args(argv)
@@ -42,8 +46,14 @@ def executar(argv: Sequence[str], usuarios: UsuariosEmArquivo) -> str:
     args = _argumentos(argv)
     match args.comando:
         case "criar":
-            nome = usuarios.criar(args.usuario, _ler_senha(args.senha_stdin))
-            return f"Usuário {nome} criado."
+            nome = usuarios.criar(args.usuario, _ler_senha(args.senha_stdin), args.admin)
+            return f"Usuário {nome} criado" + (" como administrador." if args.admin else ".")
+        case "admin" | "comum":
+            nome = normalizar_nome(args.usuario)
+            usuarios.definir_admin(nome, args.comando == "admin")
+            return (
+                f"{nome} agora é {'administrador' if args.comando == 'admin' else 'usuário comum'}."
+            )
         case "senha":
             nome = normalizar_nome(args.usuario)
             usuarios.trocar_senha(nome, _ler_senha(args.senha_stdin))
@@ -53,7 +63,8 @@ def executar(argv: Sequence[str], usuarios: UsuariosEmArquivo) -> str:
             usuarios.remover(nome)
             return f"Usuário {nome} removido: as sessões abertas dele deixam de valer."
         case _:
-            return "\n".join(usuarios.listar()) or "Nenhum usuário cadastrado."
+            linhas = (f"{u.nome}{' (administrador)' if u.admin else ''}" for u in usuarios.listar())
+            return "\n".join(linhas) or "Nenhum usuário cadastrado."
 
 
 def main() -> int:

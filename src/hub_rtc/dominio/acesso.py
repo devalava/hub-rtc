@@ -15,6 +15,12 @@ _NOME_VALIDO = re.compile(r"[a-z0-9][a-z0-9._-]{2,31}")
 
 
 @dataclass(frozen=True)
+class Usuario:
+    nome: str
+    admin: bool = False
+
+
+@dataclass(frozen=True)
 class Sessao:
     usuario: str
     token: str

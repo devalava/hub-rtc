@@ -13,7 +13,13 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from hub_rtc.dominio.catalogo import SituacaoTributaria
-from hub_rtc.dominio.erros import ErroDoHub, MotorIndisponivel, NaoAutenticado, TentativasDemais
+from hub_rtc.dominio.erros import (
+    AcessoNegado,
+    ErroDoHub,
+    MotorIndisponivel,
+    NaoAutenticado,
+    TentativasDemais,
+)
 from hub_rtc.dominio.operacao import (
     AliquotasNominais,
     AliquotasSeletivo,
@@ -28,11 +34,13 @@ DIRETORIO_WEB = Path(__file__).parent / "web"
 STATUS_ENTIDADE_INVALIDA = 422
 STATUS_INDISPONIVEL = 503
 STATUS_NAO_AUTENTICADO = 401
+STATUS_NEGADO = 403
 STATUS_TENTATIVAS_DEMAIS = 429
 STATUS_POR_ERRO: dict[type[Exception], int] = {
     MotorIndisponivel: STATUS_INDISPONIVEL,
     NaoAutenticado: STATUS_NAO_AUTENTICADO,
     TentativasDemais: STATUS_TENTATIVAS_DEMAIS,
+    AcessoNegado: STATUS_NEGADO,
 }
 
 

@@ -62,7 +62,8 @@ oficial, por API e por tela web (`index.html`):
 | `POST /api/calculos/simples-nacional` | Calcula CBS e IBS de uma operação do Simples Nacional |
 | `GET /api/atividades-simples?data=AAAA-MM-DD` | Lista as atividades do Simples Nacional vigentes na data |
 | `POST /api/entrar` | Entra com usuário e senha e devolve o token da sessão |
-| `GET /api/eu` | Diz quem está logado |
+| `GET /api/eu` | Diz quem está logado e se é administrador |
+| `/api/admin/usuarios` | Lista, cria, troca senha, muda papel e remove usuários (só administrador, só pelo próprio Hub) |
 | `GET /api/saude` | Confere se o Hub está no ar e informa a versão e a data do build (aberta) |
 
 Todas as rotas, menos `/api/saude` e `/api/entrar`, exigem o cabeçalho
@@ -102,13 +103,24 @@ sem rebuild). Tudo o que muda está no [CHANGELOG](CHANGELOG.md).
   são digitadas pelo usuário: o Hub não as calcula a partir da receita acumulada.
 - O motor do Gerador de DANFSe sobe e responde, mas o Hub ainda não o usa.
 
-## Acesso (login)
+## Acesso (login e usuários)
 
 O Hub só responde a quem entrou. Cada pessoa tem o seu usuário e senha (mínimo de 10
-caracteres), cadastrados por quem administra o Hub, com o Hub no ar:
+caracteres). Há dois papéis: **administrador** (gerencia usuários) e **usuário comum** (só calcula).
+
+**Pela tela:** o administrador entra no Hub (`http://localhost:8000` ou o endereço do Funnel) e
+abre a aba **Usuários**: ali cria usuários, troca senhas, muda o papel e remove. Essa tela
+**só existe no Hub**, não no GitHub Pages, e a API de administração recusa pedidos vindos de
+outro site. Ninguém remove o próprio usuário, e o último administrador não pode ser removido
+nem rebaixado.
+
+**Pelo terminal** (serve para criar o primeiro administrador, ou se alguém perder o acesso),
+com o Hub no ar:
 
 ```bash
 docker compose exec hub python -m hub_rtc.gerir_usuarios criar maria   # pede a senha duas vezes
+docker compose exec hub python -m hub_rtc.gerir_usuarios criar chefe --admin   # já como administrador
+docker compose exec hub python -m hub_rtc.gerir_usuarios admin maria   # vira administrador (comum: volta ao normal)
 docker compose exec hub python -m hub_rtc.gerir_usuarios senha maria   # troca a senha
 docker compose exec hub python -m hub_rtc.gerir_usuarios remover maria # tira o acesso na hora
 docker compose exec hub python -m hub_rtc.gerir_usuarios listar

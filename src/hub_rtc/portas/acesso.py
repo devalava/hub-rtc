@@ -1,14 +1,24 @@
 from typing import Protocol
 
-from hub_rtc.dominio.acesso import Sessao
+from hub_rtc.dominio.acesso import Sessao, Usuario
 
 
 class RepositorioDeUsuarios(Protocol):
-    """Quem guarda os usuários e confere as senhas."""
+    """Quem guarda os usuários, confere as senhas e sabe quem é administrador."""
 
-    def existe(self, nome: str) -> bool: ...
+    def obter(self, nome: str) -> Usuario | None: ...
 
     def senha_confere(self, nome: str, senha: str) -> bool: ...
+
+    def listar(self) -> tuple[Usuario, ...]: ...
+
+    def criar(self, nome: str, senha: str, admin: bool = False) -> str: ...
+
+    def trocar_senha(self, nome: str, senha: str) -> None: ...
+
+    def definir_admin(self, nome: str, admin: bool) -> None: ...
+
+    def remover(self, nome: str) -> None: ...
 
 
 class EmissorDeSessoes(Protocol):

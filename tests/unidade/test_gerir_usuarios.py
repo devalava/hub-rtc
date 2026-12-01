@@ -49,3 +49,16 @@ def test_troca_a_senha_lista_e_remove(tmp_path: Path, monkeypatch: pytest.Monkey
     assert executar(["listar"], repositorio) == "maria"
     assert "removido" in executar(["remover", "maria"], repositorio)
     assert executar(["listar"], repositorio) == "Nenhum usuário cadastrado."
+
+
+def test_cria_administrador_e_muda_o_papel(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    repositorio = usuarios(tmp_path)
+    com_senha_na_entrada(monkeypatch, SENHA)
+
+    mensagem = executar(["criar", "chefe", "--senha-stdin", "--admin"], repositorio)
+    assert mensagem == "Usuário chefe criado como administrador."
+    repositorio.criar("maria", SENHA)
+
+    assert executar(["listar"], repositorio) == "chefe (administrador)\nmaria"
+    assert executar(["admin", "maria"], repositorio) == "maria agora é administrador."
+    assert executar(["comum", "maria"], repositorio) == "maria agora é usuário comum."

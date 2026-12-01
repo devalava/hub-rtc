@@ -24,6 +24,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      - name: Tira a tela de administração do que vai ao Pages (ela só existe no Hub)
+        run: rm -f src/hub_rtc/entrada/web/admin.html
       - name: Gravar a versão da tela (aparece no rodapé)
         run: |
           versao=$(grep -m1 '^version' pyproject.toml | cut -d'"' -f2)

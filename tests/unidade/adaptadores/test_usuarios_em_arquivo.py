@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 
 from hub_rtc.adaptadores.usuarios_em_arquivo import UsuariosEmArquivo
+from hub_rtc.dominio.acesso import Usuario
 from hub_rtc.dominio.erros import DadosDeAcessoInvalidos
 
 SENHA = "uma-senha-longa"
@@ -18,7 +19,7 @@ def test_cria_o_usuario_e_confere_a_senha(tmp_path: Path) -> None:
 
     assert usuarios.criar("Maria", SENHA) == "maria"
 
-    assert usuarios.existe("maria")
+    assert usuarios.obter("maria") == Usuario("maria", admin=False)
     assert usuarios.senha_confere("maria", SENHA)
     assert not usuarios.senha_confere("maria", "outra-senha-longa")
 
@@ -34,7 +35,7 @@ def test_o_arquivo_guarda_so_o_hash_da_senha(tmp_path: Path) -> None:
     conteudo = (tmp_path / "dados" / "usuarios.json").read_text(encoding="utf-8")
 
     assert SENHA not in conteudo
-    assert json.loads(conteudo)["usuarios"]["maria"].startswith("scrypt$")
+    assert json.loads(conteudo)["usuarios"]["maria"]["senha"].startswith("scrypt$")
 
 
 def test_mesma_senha_gera_hashes_diferentes(tmp_path: Path) -> None:
@@ -76,7 +77,7 @@ def test_troca_a_senha_e_remove_o_usuario(tmp_path: Path) -> None:
     assert not usuarios.senha_confere("maria", SENHA)
 
     usuarios.remover("maria")
-    assert not usuarios.existe("maria")
+    assert usuarios.obter("maria") is None
     assert usuarios.listar() == ()
 
 
@@ -87,3 +88,21 @@ def test_trocar_ou_remover_usuario_inexistente_e_erro(tmp_path: Path) -> None:
         usuarios.trocar_senha("ninguem", SENHA)
     with pytest.raises(DadosDeAcessoInvalidos):
         usuarios.remover("ninguem")
+
+
+def test_administrador_e_guardado_e_pode_mudar(tmp_path: Path) -> None:
+    usuarios = repositorio(tmp_path)
+    usuarios.criar("chefe", SENHA, admin=True)
+    usuarios.criar("maria", SENHA)
+
+    assert usuarios.listar() == (Usuario("chefe", admin=True), Usuario("maria", admin=False))
+
+    usuarios.definir_admin("maria", True)
+    usuarios.definir_admin("chefe", False)
+
+    assert usuarios.listar() == (Usuario("chefe", admin=False), Usuario("maria", admin=True))
+
+
+def test_definir_papel_de_usuario_inexistente_e_erro(tmp_path: Path) -> None:
+    with pytest.raises(DadosDeAcessoInvalidos):
+        repositorio(tmp_path).definir_admin("ninguem", True)

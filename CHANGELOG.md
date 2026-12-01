@@ -10,6 +10,24 @@ da primeira entrada abaixo.
 
 As versões 0.0.1 a 0.6.0 foram numeradas depois, em 01/12/2026, a partir do histórico do git.
 
+## [0.9.0] — 2026-12-01
+
+### Adicionado
+- **Tela de administração de usuários** (`admin.html`, aba "Usuários"): criar usuário, trocar a
+  senha de qualquer um, tornar administrador ou usuário comum e remover. O botão "Remover"
+  derruba a sessão da pessoa na hora.
+- **Papéis:** administrador (gerencia usuários) e usuário comum (só calcula). O papel é lido
+  a cada pedido, então promover ou rebaixar vale imediatamente.
+- Rotas `/api/admin/usuarios` (só para administradores) e o campo `admin` em `GET /api/eu`.
+- Comando: `criar NOME --admin`, `admin NOME` e `comum NOME`; `listar` mostra quem é administrador.
+- Salvaguardas: ninguém remove o próprio usuário, e o último administrador não pode ser
+  removido nem virar usuário comum.
+
+### Alterado
+- A administração **só funciona pelo endereço do próprio Hub**: a tela não é publicada no
+  GitHub Pages, o link "Usuários" não aparece lá e a API recusa (403) pedidos de administração
+  vindos de outro site. O arquivo de usuários mudou de formato (guarda o papel de cada um).
+
 ## [0.8.1] — 2026-12-01
 
 ### Alterado

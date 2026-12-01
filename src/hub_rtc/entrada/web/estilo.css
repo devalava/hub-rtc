@@ -80,3 +80,16 @@ summary { cursor:pointer; font-weight:600; }
 
 /* Tela de entrada: coluna estreita. */
 main.entrada { max-width: 420px; }
+
+/* Administração de usuários. */
+.acoes { display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
+.acoes button { padding:4px 10px; font-size:.85rem; }
+.marcar { display:flex; align-items:center; gap:8px; margin:12px 0; color:var(--texto); }
+.marcar input { width:auto; }
+.sucesso { color:#067647; margin-top:12px; }
+[data-theme=dark] .sucesso { color:#75e0a7; }
+dialog { background:var(--card); color:var(--texto); border:1px solid var(--borda); border-radius:10px; max-width:min(420px, 92vw); }
+dialog::backdrop { background:rgba(0,0,0,.5); }
+dialog h2 { font-size:1rem; margin:0 0 12px; }
+dialog .acoes { margin-top:14px; }
+#lista th:nth-child(2), #lista td:nth-child(2) { text-align:left; }

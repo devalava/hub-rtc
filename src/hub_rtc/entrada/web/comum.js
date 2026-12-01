@@ -13,6 +13,7 @@ const naEntrada = location.pathname.endsWith("entrar.html");
 const irParaEntrada = () => {
   guardar("hubToken", "");
   guardar("hubUsuario", "");
+  guardar("hubAdmin", "");
   location.replace(`entrar.html${noPages ? location.search : ""}`);
 };
 if (!naEntrada && !lembrar("hubToken")) irParaEntrada();
@@ -33,6 +34,9 @@ if ($("sair")) {
   $("quem").textContent = lembrar("hubUsuario");
   $("sair").onclick = irParaEntrada;
 }
+
+// "Usuários" só aparece para administradores e só no Hub: no Pages a tela de administração não existe.
+if ($("link-admin") && !noPages && lembrar("hubAdmin") === "1") $("link-admin").hidden = false;
 
 // Cria elementos sem interpretar HTML: o texto vindo do motor nunca vira marcação.
 function el(tag, props = {}, ...filhos) {

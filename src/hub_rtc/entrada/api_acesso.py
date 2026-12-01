@@ -3,12 +3,14 @@
 from collections.abc import Callable
 from datetime import datetime
 from typing import Annotated, Protocol
+from urllib.parse import urlparse
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
-from hub_rtc.dominio.acesso import TAMANHO_MAXIMO_SENHA, Sessao
+from hub_rtc.dominio.acesso import TAMANHO_MAXIMO_SENHA, Sessao, Usuario
+from hub_rtc.dominio.erros import AcessoNegado
 
 _esquema = HTTPBearer(auto_error=False, description="Token devolvido por POST /api/entrar")
 
@@ -18,7 +20,7 @@ class CasoDeUsoEntrar(Protocol):
 
 
 class CasoDeUsoIdentificar(Protocol):
-    def executar(self, token: str) -> str: ...
+    def executar(self, token: str) -> Usuario: ...
 
 
 class PedidoEntrada(BaseModel):
@@ -34,20 +36,49 @@ class RespostaSessao(BaseModel):
 
 class RespostaEu(BaseModel):
     usuario: str
+    admin: bool
 
 
-def criar_exigir_login(identificar: CasoDeUsoIdentificar) -> Callable[..., str]:
+def criar_exigir_login(identificar: CasoDeUsoIdentificar) -> Callable[..., Usuario]:
     """Dependência do FastAPI: recusa com 401 quem não manda um token válido."""
 
     def exigir_login(
         credenciais: Annotated[HTTPAuthorizationCredentials | None, Depends(_esquema)],
-    ) -> str:
+    ) -> Usuario:
         return identificar.executar(credenciais.credentials if credenciais else "")
 
     return exigir_login
 
 
-def criar_roteador_acesso(entrar: CasoDeUsoEntrar, exigir_login: Callable[..., str]) -> APIRouter:
+def _conferir_origem(request: Request) -> None:
+    """A administração só vale vinda do próprio Hub, não de outro site (ex.: GitHub Pages)."""
+    origem = request.headers.get("origin")
+    if origem is None:
+        return  # não é um navegador numa página de outro site (ex.: curl, o próprio comando)
+    destinos = {request.headers.get("host"), request.headers.get("x-forwarded-host")}
+    if urlparse(origem).netloc not in destinos:
+        raise AcessoNegado(
+            "A administração só funciona pelo endereço do próprio Hub, não pelo GitHub Pages."
+        )
+
+
+def criar_exigir_admin(exigir_login: Callable[..., Usuario]) -> Callable[..., Usuario]:
+    """Dependência do FastAPI: só administrador, e só vindo do próprio Hub."""
+
+    def exigir_admin(
+        request: Request, usuario: Annotated[Usuario, Depends(exigir_login)]
+    ) -> Usuario:
+        _conferir_origem(request)
+        if not usuario.admin:
+            raise AcessoNegado("Só administradores podem fazer isso.")
+        return usuario
+
+    return exigir_admin
+
+
+def criar_roteador_acesso(
+    entrar: CasoDeUsoEntrar, exigir_login: Callable[..., Usuario]
+) -> APIRouter:
     roteador = APIRouter()
 
     @roteador.post("/api/entrar")
@@ -58,7 +89,7 @@ def criar_roteador_acesso(entrar: CasoDeUsoEntrar, exigir_login: Callable[..., s
         )
 
     @roteador.get("/api/eu")
-    def quem_sou_eu(usuario: Annotated[str, Depends(exigir_login)]) -> RespostaEu:
-        return RespostaEu(usuario=usuario)
+    def quem_sou_eu(usuario: Annotated[Usuario, Depends(exigir_login)]) -> RespostaEu:
+        return RespostaEu(usuario=usuario.nome, admin=usuario.admin)
 
     return roteador

@@ -61,7 +61,10 @@ def test_entrar_devolve_usuario_token_e_validade(cliente: TestClient) -> None:
 
 
 def test_quem_sou_eu(cliente: TestClient) -> None:
-    assert cliente.get("/api/eu", headers=entrar(cliente)).json() == {"usuario": "maria"}
+    assert cliente.get("/api/eu", headers=entrar(cliente)).json() == {
+        "usuario": "maria",
+        "admin": False,
+    }
 
 
 @pytest.mark.parametrize(("usuario", "senha"), [("maria", "errada-errada"), ("ninguem", SENHA)])

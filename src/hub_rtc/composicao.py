@@ -13,6 +13,7 @@ from hub_rtc.adaptadores.motor_regime_regular import MotorRegimeRegular
 from hub_rtc.adaptadores.motor_simples_nacional import MotorSimplesNacional
 from hub_rtc.adaptadores.sessoes_hmac import SessoesHmac, segredo_do_arquivo
 from hub_rtc.adaptadores.usuarios_em_arquivo import UsuariosEmArquivo
+from hub_rtc.casos_de_uso.administrar_usuarios import AdministrarUsuarios
 from hub_rtc.casos_de_uso.calcular_regime_regular import CalcularRegimeRegular
 from hub_rtc.casos_de_uso.calcular_simples_nacional import CalcularSimplesNacional
 from hub_rtc.casos_de_uso.consultar_atividades_simples import ConsultarAtividadesSimples
@@ -27,7 +28,12 @@ from hub_rtc.configuracao import (
 )
 from hub_rtc.dominio.acesso import LimiteDeTentativas
 from hub_rtc.entrada.api import SaudeResposta, criar_app, criar_roteador_regime_regular
-from hub_rtc.entrada.api_acesso import criar_exigir_login, criar_roteador_acesso
+from hub_rtc.entrada.api_acesso import (
+    criar_exigir_admin,
+    criar_exigir_login,
+    criar_roteador_acesso,
+)
+from hub_rtc.entrada.api_admin import criar_roteador_admin
 from hub_rtc.entrada.api_simples import criar_roteador_simples
 from hub_rtc.versao import versao_do_hub
 
@@ -44,11 +50,17 @@ def _com_acesso(calculos: list[APIRouter], ambiente: Mapping[str, str]) -> list[
     usuarios = UsuariosEmArquivo(diretorio / "usuarios.json")
     sessoes = SessoesHmac(segredo_do_arquivo(diretorio / "segredo"), validade_da_sessao(ambiente))
     exigir_login = criar_exigir_login(Identificar(usuarios, sessoes))
+    exigir_admin = criar_exigir_admin(exigir_login)
     protegidos = APIRouter(dependencies=[Depends(exigir_login)])
     for roteador in calculos:
         protegidos.include_router(roteador)
     entrar = Entrar(usuarios, sessoes, LimiteDeTentativas())
-    return [protegidos, criar_roteador_acesso(entrar, exigir_login)]
+    administrar = AdministrarUsuarios(usuarios)
+    return [
+        protegidos,
+        criar_roteador_acesso(entrar, exigir_login),
+        criar_roteador_admin(administrar, exigir_admin),
+    ]
 
 
 def criar_aplicacao() -> FastAPI:

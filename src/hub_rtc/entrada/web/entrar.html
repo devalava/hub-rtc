@@ -55,6 +55,8 @@ $("formulario").onsubmit = async (evento) => {
     if (!resposta.ok) throw new Error(mensagemDeErro(corpo));
     guardar("hubToken", corpo.token);
     guardar("hubUsuario", corpo.usuario);
+    const eu = await (await pedirAoHub("/api/eu")).json().catch(() => null);
+    guardar("hubAdmin", eu && eu.admin ? "1" : "");
     if (noPages) guardar("api", $("api").value.trim());
     location.replace(`index.html${noPages ? location.search : ""}`);
   } catch (e) {

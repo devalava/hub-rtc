@@ -32,6 +32,13 @@
 - Cinco senhas erradas seguidas bloqueiam o usuário por 5 minutos (contagem na memória).
   Usuário inexistente e senha errada têm a mesma resposta e o mesmo tempo.
 - Ficam abertos: as telas, `/api/saude` (versão) e `/api/entrar`.
+- **Papéis:** administrador e usuário comum. O papel fica no arquivo de usuários e é lido a cada
+  pedido (não vai no token), então promover ou rebaixar vale na hora. A tela e a API de
+  administração (`/api/admin/usuarios`) exigem administrador. Ninguém remove o próprio usuário e
+  o último administrador não pode ser removido nem rebaixado.
+- **Administração só pelo próprio Hub:** a tela `admin.html` não vai para o GitHub Pages
+  (o workflow a apaga antes de publicar) e a API recusa (403) pedidos cujo `Origin` não seja o
+  endereço do Hub. Quem não é navegador (curl, o comando) não envia `Origin` e passa só com o token.
 
 ## Consequências
 

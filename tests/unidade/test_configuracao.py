@@ -4,7 +4,9 @@ O mesmo código precisa apontar para o Docker local (desenvolvimento)
 e para o servidor Docker da empresa (produção), mudando só variáveis.
 """
 
-from hub_rtc.configuracao import EnderecosMotores
+from datetime import timedelta
+
+from hub_rtc.configuracao import EnderecosMotores, validade_da_sessao
 
 
 def test_sem_variaveis_aponta_para_o_docker_local() -> None:
@@ -37,3 +39,8 @@ def test_url_completa_do_motor_tem_prioridade_sobre_host_e_porta() -> None:
 
     assert enderecos.regime_regular == "http://regime-regular:8080"
     assert enderecos.simples_nacional == "http://servidor:8082"
+
+
+def test_login_dura_30_dias_por_padrao_e_a_validade_pode_ser_trocada() -> None:
+    assert validade_da_sessao({}) == timedelta(days=30)
+    assert validade_da_sessao({"HUB_RTC_VALIDADE_SESSAO_HORAS": "2"}) == timedelta(hours=2)

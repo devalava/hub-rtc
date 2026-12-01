@@ -24,7 +24,7 @@
 - Usuários num arquivo JSON no volume `hub-dados`, com senha em **scrypt** (sal por usuário).
   O arquivo é relido a cada pedido, então o comando de cadastro vale sem reiniciar o Hub.
   Quem cadastra usa `python -m hub_rtc.gerir_usuarios`; não há tela de cadastro.
-- A sessão é um **token assinado (HMAC-SHA256) com validade**, enviado em
+- A sessão é um **token assinado (HMAC-SHA256) com validade (30 dias)**, enviado em
   `Authorization: Bearer`. O Hub não guarda sessões. O segredo da assinatura é gerado na
   primeira execução e fica no mesmo volume. Remover o usuário invalida as sessões dele, porque
   o Hub confere se ele ainda existe a cada pedido.
@@ -36,7 +36,7 @@
 ## Consequências
 
 - Depois do deploy, ninguém entra até alguém cadastrar um usuário: o Hub falha fechado.
-- O token roubado vale até vencer (12 h) ou até o usuário ser removido; não há "sair em todos
+- O token roubado vale até vencer (30 dias) ou até o usuário ser removido; não há "sair em todos
   os aparelhos". Trocar a senha **não** invalida sessões abertas.
 - O bloqueio é por usuário e na memória: serve contra adivinhação, mas permite a quem souber um
   nome de usuário bloqueá-lo por alguns minutos, e reiniciar o Hub zera a contagem.

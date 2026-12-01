@@ -94,7 +94,7 @@ sem rebuild). Tudo o que muda está no [CHANGELOG](CHANGELOG.md).
 - Só foram testados tributação integral, reduções, isenção e imunidade. Crédito presumido,
   monofasia, diferimento e compra governamental não foram exercitados.
 - Login: não há tela de cadastro nem "esqueci a senha" (quem administra usa o comando abaixo);
-  a sessão dura 12 horas e não renova; o bloqueio por senha errada fica na memória (reiniciar
+  a sessão dura 30 dias e não renova; o bloqueio por senha errada fica na memória (reiniciar
   o Hub zera) e vale por usuário, então quem souber um usuário pode bloqueá-lo por 5 minutos.
   Não há limite de uso por pessoa.
 - Simples Nacional: a compra governamental (`tpEnteGov`) ainda não existe. MEI e não optante
@@ -116,7 +116,7 @@ docker compose exec hub python -m hub_rtc.gerir_usuarios listar
 
 Os usuários (senhas só em hash) e o segredo que assina as sessões ficam no volume `hub-dados`,
 que sobrevive a `docker compose up --build`. **Apagar esse volume** (`docker compose down -v`)
-apaga os usuários e desconecta todo mundo. Quem entra recebe uma sessão de 12 horas
+apaga os usuários e desconecta todo mundo. Quem entra recebe uma sessão de 30 dias
 (`HUB_RTC_VALIDADE_SESSAO_HORAS` no `.env`); depois disso é só entrar de novo.
 
 ## Subir o Hub e os motores

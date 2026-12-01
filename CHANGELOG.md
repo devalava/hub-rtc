@@ -10,6 +10,12 @@ da primeira entrada abaixo.
 
 As versões 0.0.1 a 0.6.0 foram numeradas depois, em 01/12/2026, a partir do histórico do git.
 
+## [0.8.1] — 2026-12-01
+
+### Alterado
+- O login passa a durar **30 dias** (antes, 12 horas), então não é preciso entrar todo dia.
+  Dá para mudar com `HUB_RTC_VALIDADE_SESSAO_HORAS` no `.env`.
+
 ## [0.8.0] — 2026-12-01
 
 ### Adicionado

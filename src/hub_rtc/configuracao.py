@@ -54,4 +54,4 @@ def diretorio_de_dados(ambiente: Mapping[str, str]) -> Path:
 
 
 def validade_da_sessao(ambiente: Mapping[str, str]) -> timedelta:
-    return timedelta(hours=float(ambiente.get("HUB_RTC_VALIDADE_SESSAO_HORAS", "12")))
+    return timedelta(hours=float(ambiente.get("HUB_RTC_VALIDADE_SESSAO_HORAS", "720")))

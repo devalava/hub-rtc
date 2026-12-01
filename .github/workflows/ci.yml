@@ -37,9 +37,9 @@ jobs:
         run: |
           senha=$(openssl rand -hex 16)
           echo "::add-mask::$senha"
-          echo "HUB_RTC_USUARIO=ci" >> "$GITHUB_ENV"
+          echo "HUB_RTC_USUARIO=ci-teste" >> "$GITHUB_ENV"
           echo "HUB_RTC_SENHA=$senha" >> "$GITHUB_ENV"
-          printf '%s\n' "$senha" | docker compose exec -T hub python -m hub_rtc.gerir_usuarios criar ci --senha-stdin
+          printf '%s\n' "$senha" | docker compose exec -T hub python -m hub_rtc.gerir_usuarios criar ci-teste --senha-stdin
       - run: pytest -m fumaca
       - if: failure()
         run: docker compose logs

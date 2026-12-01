@@ -10,6 +10,11 @@ da primeira entrada abaixo.
 
 As versões 0.0.1 a 0.6.0 foram numeradas depois, em 01/12/2026, a partir do histórico do git.
 
+## [0.9.1] — 2026-12-01
+
+### Corrigido
+- O CI criava o usuário de teste com um nome curto demais (`ci`, mínimo de 3 caracteres); agora é `ci-teste`.
+
 ## [0.9.0] — 2026-12-01
 
 ### Adicionado

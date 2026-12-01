@@ -34,6 +34,18 @@ oficial, por API e por tela web (`index.html`):
   (CST, classificação, NCM, NBS, base, alíquotas e tributos) e o total. Separador `;` e vírgula
   decimal, para abrir direto no Excel em português.
 
+**Cálculo em lote do Regime Regular** pela API e pela tela `lote.html` (aba "Lote"):
+
+- Planilha CSV, uma linha por item, com as colunas do simulador do Conta Azul: Data, UF, Município
+  (IBGE), CST, Classificação (cClassTrib), Preço e Quantidade (ou Base); opcionais Referência, NCM,
+  NBS, tipo de documento e alíquotas nominais. [Modelo para baixar](src/hub_rtc/entrada/web/modelo-lote.csv).
+- Aceita o CSV do Excel em português (`;`, vírgula decimal, ANSI ou UTF-8, data `DD/MM/AAAA`) e
+  restaura os zeros à esquerda que o Excel apaga.
+- Cada linha é uma operação própria, calculada em paralelo: o erro de uma linha (CST inexistente,
+  campo inválido) aparece só nela. Se o motor sair do ar, o lote inteiro falha com 503.
+- Resultado na tela e em CSV (`Baixar resultado`), com totais. Limites: 2.000 linhas e 2 MB.
+- Ainda fora do lote: Imposto Seletivo e várias linhas na mesma operação (cada linha é um item avulso).
+
 **DANFSe** (PDF da NFS-e) pelo gerador oficial, por API e por tela web (`danfse.html`):
 
 - Escolha o arquivo `.xml` da NFS-e já emitida ou cole o conteúdo; o Hub o envia ao gerador sem
@@ -67,6 +79,7 @@ oficial, por API e por tela web (`index.html`):
 | --- | --- |
 | `POST /api/calculos/regime-regular` | Calcula os tributos de uma operação |
 | `POST /api/calculos/regime-regular/csv` | Mesmo cálculo, como planilha CSV para baixar |
+| `POST /api/calculos/regime-regular/lote` | Recebe uma planilha CSV (várias linhas) e devolve cada linha calculada ou com o erro dela |
 | `POST /api/danfse?situacao=0&canhoto=true` | Recebe o XML da NFS-e (`application/xml`) e devolve o DANFSe em PDF |
 | `GET /api/situacoes-tributarias?data=AAAA-MM-DD` | Lista CSTs e classificações vigentes na data |
 | `POST /api/calculos/simples-nacional` | Calcula CBS e IBS de uma operação do Simples Nacional |

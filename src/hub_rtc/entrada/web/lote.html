@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lote · Hub RTC</title>
+<link rel="stylesheet" href="estilo.css">
+<script>(function(){var t;try{t=localStorage.getItem("hubTema")}catch(e){}if(t!=="dark"&&t!=="light")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();</script>
+</head>
+<body>
+<main>
+  <header class="topo">
+    <h1>Hub RTC</h1>
+    <nav class="navegacao"><a href="index.html">Regime Regular</a><a href="lote.html" aria-current="page">Lote</a><a href="simples.html">Simples Nacional</a><a href="danfse.html">DANFSe</a><a id="link-admin" href="admin.html" hidden>Usuários</a></nav>
+    <div class="conta"><span id="quem"></span><button id="sair" type="button">Sair</button></div>
+    <button id="tema" type="button" aria-label="Alternar tema claro/escuro" title="Alternar tema claro/escuro"><svg class="icone-lua" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg><svg class="icone-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+  </header>
+
+  <section id="servidor" hidden>
+    <h2>Servidor da API</h2>
+    <label for="api">Endereço do Hub (ex.: https://hub.suaempresa.com.br)</label>
+    <input id="api" type="url" placeholder="https://...">
+  </section>
+
+  <form id="formulario">
+    <section>
+      <div class="cabecalho">
+        <h2>Cálculo em lote (Regime Regular)</h2>
+        <a class="botao" href="modelo-lote.csv" download="modelo-lote.csv">Baixar modelo da planilha</a>
+      </div>
+      <p class="suave">Uma linha por item, com as colunas do simulador do Conta Azul: <strong>Data, UF, Município (IBGE), CST, Classificação (cClassTrib), Preço e Quantidade</strong> (ou <strong>Base</strong>). Opcionais: Referência, NCM, NBS. Até 2.000 linhas. No Excel: <em>Salvar como → CSV</em>. Cada linha é calculada à parte: uma linha com erro não impede as outras.</p>
+      <label for="arquivo">Planilha (.csv)</label>
+      <input id="arquivo" type="file" accept=".csv,.txt,text/csv" required>
+      <details class="mais">
+        <summary>Valores padrão (usados quando a planilha não trouxer a coluna)</summary>
+        <div class="grade">
+          <div><label for="data">Data do fato gerador</label><input id="data" type="date"></div>
+          <div><label for="uf">UF</label><input id="uf" maxlength="2" value="RJ"></div>
+          <div><label for="municipio">Município (IBGE)</label><input id="municipio" inputmode="numeric" value="3304557"></div>
+        </div>
+        <p class="suave">Alíquotas nominais (%), só para datas a partir de 2027 — informe as três:</p>
+        <div class="grade">
+          <div><label for="aliq-cbs">CBS</label><input id="aliq-cbs" inputmode="decimal"></div>
+          <div><label for="aliq-ibs-uf">IBS estadual</label><input id="aliq-ibs-uf" inputmode="decimal"></div>
+          <div><label for="aliq-ibs-mun">IBS municipal</label><input id="aliq-ibs-mun" inputmode="decimal"></div>
+        </div>
+      </details>
+      <button id="calcular" class="principal" type="submit">Calcular lote</button>
+      <div id="erro" role="alert"></div>
+    </section>
+  </form>
+
+  <section id="painel-resultado" hidden>
+    <div class="cabecalho">
+      <h2>Resultado</h2>
+      <div class="acoes">
+        <label class="marcar"><input id="so-erros" type="checkbox"> Só as linhas com erro</label>
+        <button id="baixar" type="button">Baixar resultado (CSV)</button>
+      </div>
+    </div>
+    <p id="resumo"></p>
+    <div class="tabela-rolavel"><table id="tabela"></table></div>
+  </section>
+
+  <p class="aviso">Simulação com o motor oficial da Receita Federal. Não substitui a emissão nem a autorização de documentos fiscais.</p>
+  <p class="aviso" id="fontes">Motores oficiais da Receita Federal (código aberto): <a href="https://github.com/ReceitaFederal/calculadora-rtc-regime-regular" target="_blank" rel="noopener">Regime Regular</a> · <a href="https://github.com/ReceitaFederal/calculadora-rtc-simples-nacional" target="_blank" rel="noopener">Simples Nacional</a> · <a href="https://github.com/ReceitaFederal/calculadora-rtc-gerador-danfse" target="_blank" rel="noopener">Gerador de DANFSe</a></p>
+  <p class="aviso" id="versao"></p>
+</main>
+
+<script src="comum.js"></script>
+<script>
+let ultimo = null; // última resposta do Hub, para filtrar e baixar
+
+const PADROES = [["data", "data"], ["uf", "uf"], ["municipio", "municipio"],
+  ["aliq_cbs", "aliq-cbs"], ["aliq_ibs_uf", "aliq-ibs-uf"], ["aliq_ibs_municipal", "aliq-ibs-mun"]];
+
+const celula = (texto, props = {}) => el("td", { textContent: texto ?? "", ...props });
+const brl = (valor) => (valor == null ? "" : dinheiro(valor));
+
+function desenharTabela() {
+  const soErros = $("so-erros").checked;
+  const linhas = ultimo.linhas.filter((l) => !soErros || !l.ok);
+  const cabecalho = ["Linha", "Referência", "CST", "Classificação", "Base (R$)", "CBS (R$)", "IBS (R$)", "Situação"];
+  const corpo = linhas.map((l) => el("tr", {},
+    celula(l.linha), celula(l.referencia), celula(l.cst), celula(l.classificacao_tributaria),
+    celula(brl(l.base_calculo)), celula(brl(l.cbs)), celula(brl(l.ibs)),
+    l.ok ? celula("Calculada") : celula(l.erro, { className: "linha-erro" })));
+  const totais = ultimo.totais;
+  const rodape = el("tfoot", {}, el("tr", {}, celula("Total das calculadas"), celula(""), celula(""), celula(""),
+    celula(brl(totais.base_calculo)), celula(brl(totais.cbs)), celula(brl(totais.ibs)), celula("")));
+  $("tabela").replaceChildren(
+    el("thead", {}, el("tr", {}, ...cabecalho.map((t) => el("th", { textContent: t })))),
+    el("tbody", {}, ...corpo), rodape);
+}
+
+function mostrarResultado(resposta) {
+  ultimo = resposta;
+  const erros = resposta.com_erro;
+  $("resumo").textContent = `${resposta.total_linhas} linha(s): ${resposta.calculadas} calculada(s)` +
+    (erros ? `, ${erros} com erro` : "") + ` · CBS ${dinheiro(resposta.totais.cbs)} · IBS ${dinheiro(resposta.totais.ibs)}`;
+  $("so-erros").checked = false;
+  $("so-erros").disabled = !erros;
+  $("painel-resultado").hidden = false;
+  desenharTabela();
+}
+
+// CSV no formato do Excel em português: ";" , vírgula decimal e BOM para os acentos.
+const campoCsv = (v) => { const t = String(v ?? ""); return /[;"\n]/.test(t) ? `"${t.replaceAll('"', '""')}"` : t; };
+const numeroCsv = (v) => (v == null ? "" : String(v).replace(".", ","));
+// Valores em reais: sempre com duas casas ("0" vira "0,00").
+const moedaCsv = (v) => {
+  if (v == null) return "";
+  const [inteiro, decimais = ""] = String(v).split(".");
+  return `${inteiro},${decimais.padEnd(2, "0")}`;
+};
+const dataCsv = (d) => (d ? d.split("-").reverse().join("/") : "");
+
+function csvDoResultado() {
+  const cabecalho = ["Linha", "Referência", "Data", "UF", "Município", "CST", "Classificação", "NCM", "NBS", "Base (R$)",
+    "Alíquota CBS (%)", "CBS (R$)", "Alíquota IBS UF (%)", "IBS UF (R$)", "Alíquota IBS municipal (%)", "IBS municipal (R$)",
+    "IBS (R$)", "Imposto Seletivo (R$)", "Situação"];
+  const linhas = ultimo.linhas.map((l) => [l.linha, l.referencia, dataCsv(l.data), l.uf, l.municipio, l.cst,
+    l.classificacao_tributaria, l.ncm, l.nbs, moedaCsv(l.base_calculo), numeroCsv(l.aliquota_cbs), moedaCsv(l.cbs),
+    numeroCsv(l.aliquota_ibs_uf), moedaCsv(l.ibs_uf), numeroCsv(l.aliquota_ibs_municipal), moedaCsv(l.ibs_municipal),
+    moedaCsv(l.ibs), moedaCsv(l.imposto_seletivo), l.ok ? "Calculada" : `Erro: ${l.erro}`]);
+  return "﻿" + [cabecalho, ...linhas].map((l) => l.map(campoCsv).join(";")).join("\r\n") + "\r\n";
+}
+
+$("baixar").onclick = () => {
+  const endereco = URL.createObjectURL(new Blob([csvDoResultado()], { type: "text/csv;charset=utf-8" }));
+  const link = el("a", { href: endereco, download: `lote-regime-regular-${hojeLocal()}.csv` });
+  document.body.append(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(endereco);
+};
+$("so-erros").onchange = () => desenharTabela();
+
+$("formulario").onsubmit = async (evento) => {
+  evento.preventDefault();
+  $("erro").textContent = "";
+  const parametros = new URLSearchParams();
+  for (const [chave, id] of PADROES) {
+    const valor = $(id).value.trim().replace(",", ".");
+    if (valor) parametros.set(chave, valor);
+  }
+  $("calcular").disabled = true;
+  $("calcular").textContent = "Calculando…";
+  try {
+    const resposta = await pedirAoHub(`/api/calculos/regime-regular/lote?${parametros}`, {
+      method: "POST",
+      headers: { "Content-Type": "text/csv" },
+      body: $("arquivo").files[0],
+    });
+    const corpo = await resposta.json().catch(() => null);
+    if (!resposta.ok) throw new Error(mensagemDeErro(corpo));
+    if (noPages) guardar("api", $("api").value.trim());
+    mostrarResultado(corpo);
+  } catch (e) {
+    $("erro").textContent = e instanceof TypeError ? MENSAGEM_SEM_HUB : e.message;
+  } finally {
+    $("calcular").disabled = false;
+    $("calcular").textContent = "Calcular lote";
+  }
+};
+
+$("data").value = hojeLocal();
+prepararServidor(() => {});
+</script>
+</body>
+</html>

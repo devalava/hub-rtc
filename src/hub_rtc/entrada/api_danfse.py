@@ -11,21 +11,11 @@ from hub_rtc.dominio.danfse import (
     PedidoDanfse,
     SituacaoNota,
 )
-from hub_rtc.dominio.erros import OperacaoInvalida
+from hub_rtc.entrada.corpo import ler_corpo
 
 
 class CasoDeUsoGerarDanfse(Protocol):
     def executar(self, pedido: PedidoDanfse) -> bytes: ...
-
-
-async def _ler_xml(request: Request) -> bytes:
-    """Lê o corpo aos poucos e para no limite, sem encher a memória com um envio gigante."""
-    corpo = bytearray()
-    async for pedaco in request.stream():
-        corpo += pedaco
-        if len(corpo) > TAMANHO_MAXIMO_XML:
-            raise OperacaoInvalida(MENSAGEM_XML_GRANDE)
-    return bytes(corpo)
 
 
 def criar_roteador_danfse(caso_de_uso: CasoDeUsoGerarDanfse) -> APIRouter:
@@ -44,7 +34,9 @@ def criar_roteador_danfse(caso_de_uso: CasoDeUsoGerarDanfse) -> APIRouter:
         canhoto: Annotated[bool, Query(description="Imprime o canhoto (recibo)")] = True,
     ) -> Response:
         """Gera o PDF do DANFSe. Corpo: o XML completo da NFS-e nacional (application/xml)."""
-        pedido = PedidoDanfse(await _ler_xml(request), situacao, canhoto)
+        pedido = PedidoDanfse(
+            await ler_corpo(request, TAMANHO_MAXIMO_XML, MENSAGEM_XML_GRANDE), situacao, canhoto
+        )
         pdf = await run_in_threadpool(caso_de_uso.executar, pedido)
         return Response(
             content=pdf,

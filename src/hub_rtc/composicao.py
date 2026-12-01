@@ -15,6 +15,7 @@ from hub_rtc.adaptadores.motor_simples_nacional import MotorSimplesNacional
 from hub_rtc.adaptadores.sessoes_hmac import SessoesHmac, segredo_do_arquivo
 from hub_rtc.adaptadores.usuarios_em_arquivo import UsuariosEmArquivo
 from hub_rtc.casos_de_uso.administrar_usuarios import AdministrarUsuarios
+from hub_rtc.casos_de_uso.calcular_lote import CalcularLote
 from hub_rtc.casos_de_uso.calcular_regime_regular import CalcularRegimeRegular
 from hub_rtc.casos_de_uso.calcular_simples_nacional import CalcularSimplesNacional
 from hub_rtc.casos_de_uso.consultar_atividades_simples import ConsultarAtividadesSimples
@@ -37,6 +38,7 @@ from hub_rtc.entrada.api_acesso import (
 )
 from hub_rtc.entrada.api_admin import criar_roteador_admin
 from hub_rtc.entrada.api_danfse import criar_roteador_danfse
+from hub_rtc.entrada.api_lote import criar_roteador_lote
 from hub_rtc.entrada.api_simples import criar_roteador_simples
 from hub_rtc.versao import versao_do_hub
 
@@ -80,6 +82,7 @@ def criar_aplicacao() -> FastAPI:
             CalcularSimplesNacional(simples_nacional),
             ConsultarAtividadesSimples(simples_nacional),
         ),
+        criar_roteador_lote(CalcularLote(regime_regular)),
         criar_roteador_danfse(GerarDanfse(gerador_danfse)),
     ]
     roteadores = _com_acesso(calculos, os.environ)

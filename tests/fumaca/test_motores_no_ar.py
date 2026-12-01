@@ -8,6 +8,7 @@ Rodar com: pytest -m fumaca
 import os
 from decimal import Decimal
 from functools import cache
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -497,6 +498,85 @@ def test_danfse_com_xml_invalido_devolve_422_com_a_mensagem_do_motor() -> None:
 def test_danfse_exige_login() -> None:
     resposta = httpx.post(
         f"{ENDERECOS.hub}/api/danfse", content=XML_DANFSE.encode(), timeout=TEMPO_LIMITE_SEGUNDOS
+    )
+
+    assert resposta.status_code == httpx.codes.UNAUTHORIZED
+
+
+MODELO_DO_LOTE = Path(__file__).resolve().parents[2] / "src/hub_rtc/entrada/web/modelo-lote.csv"
+
+
+def _lote(planilha: bytes, **parametros: object) -> httpx.Response:
+    return _hub_post(
+        f"{ENDERECOS.hub}/api/calculos/regime-regular/lote",
+        params=parametros,
+        content=planilha,
+        headers={"Content-Type": "text/csv"},
+        timeout=60,
+    )
+
+
+def test_lote_calcula_o_modelo_da_planilha_e_confere_com_o_calculo_individual() -> None:
+    resposta = _lote(MODELO_DO_LOTE.read_bytes())
+
+    assert resposta.status_code == httpx.codes.OK, resposta.text
+    corpo = resposta.json()
+    assert (corpo["total_linhas"], corpo["calculadas"], corpo["com_erro"]) == (6, 6, 0)
+    camiseta = corpo["linhas"][0]  # 49,90 x 3, tributação integral
+    direto = _hub_post(
+        f"{ENDERECOS.hub}/api/calculos/regime-regular",
+        json={
+            "fato_gerador": "2026-10-20T12:00:00-03:00",
+            "municipio": 3304557,
+            "uf": "RJ",
+            "itens": [
+                {
+                    "numero": 1,
+                    "cst": "000",
+                    "classificacao_tributaria": "000001",
+                    "base_calculo": "149.70",
+                    "ncm": "61091000",
+                }
+            ],
+        },
+        timeout=TEMPO_LIMITE_SEGUNDOS,
+    ).json()["itens"][0]
+    assert Decimal(camiseta["cbs"]) == Decimal(direto["cbs"])
+    assert Decimal(camiseta["ibs"]) == Decimal(direto["ibs"])
+    assert Decimal(camiseta["base_calculo"]) == Decimal("149.70")
+    assert Decimal(corpo["totais"]["cbs"]) == sum(
+        Decimal(linha["cbs"]) for linha in corpo["linhas"]
+    )
+
+
+def test_lote_linha_com_erro_do_motor_nao_derruba_as_outras() -> None:
+    planilha = MODELO_DO_LOTE.read_text(encoding="utf-8-sig").replace("410;410001", "999;410001")
+
+    corpo = _lote(planilha.encode("utf-8")).json()
+
+    assert (corpo["calculadas"], corpo["com_erro"]) == (5, 1)
+    ruim = next(linha for linha in corpo["linhas"] if not linha["ok"])
+    assert ruim["linha"] == 7
+    assert "999" in ruim["erro"]
+
+
+def test_lote_usa_os_valores_padrao_e_calcula_varias_linhas_em_paralelo() -> None:
+    linhas = "\n".join(f"000;000001;{n + 1},00" for n in range(300))
+
+    resposta = _lote(
+        f"CST;Classificação;Base\n{linhas}".encode(), data="2026-10-20", uf="RJ", municipio=3304557
+    )
+
+    corpo = resposta.json()
+    assert (corpo["calculadas"], corpo["com_erro"]) == (300, 0)
+    assert Decimal(corpo["totais"]["base_calculo"]) == sum(Decimal(n + 1) for n in range(300))
+
+
+def test_lote_exige_login() -> None:
+    resposta = httpx.post(
+        f"{ENDERECOS.hub}/api/calculos/regime-regular/lote",
+        content=MODELO_DO_LOTE.read_bytes(),
+        timeout=TEMPO_LIMITE_SEGUNDOS,
     )
 
     assert resposta.status_code == httpx.codes.UNAUTHORIZED

@@ -10,6 +10,22 @@ da primeira entrada abaixo.
 
 As versões 0.0.1 a 0.6.0 foram numeradas depois, em 01/12/2026, a partir do histórico do git.
 
+## [0.11.0] — 2026-12-01
+
+### Adicionado
+- **Cálculo em lote do Regime Regular** (nova aba "Lote" e `POST /api/calculos/regime-regular/lote`):
+  suba uma planilha CSV, uma linha por item, e receba tudo calculado, com o total de CBS e IBS.
+  Cada linha é calculada à parte: uma linha com erro mostra o motivo e não impede as outras.
+  Até 2.000 linhas por planilha.
+- Colunas no estilo do simulador do Conta Azul (Data, UF, Município, CST, Classificação/cClassTrib,
+  NCM, NBS, Preço e Quantidade, ou Base), com sinônimos; "Referência" opcional volta no resultado
+  para você achar a linha. Alíquotas nominais (2027 em diante) por coluna ou como valor padrão.
+- Aceita o CSV que o Excel em português salva (`;`, vírgula decimal, ANSI ou UTF-8, data
+  `DD/MM/AAAA`) e devolve os zeros à esquerda que o Excel apaga (CST `0` vira `000`).
+- Valores padrão na tela (data, UF, município, alíquotas) para o que a planilha não trouxer.
+- Modelo da planilha para baixar, "Só as linhas com erro" e **Baixar resultado (CSV)** com os
+  dados de cada linha, as alíquotas, os tributos e a situação.
+
 ## [0.10.1] — 2026-12-01
 
 ### Alterado

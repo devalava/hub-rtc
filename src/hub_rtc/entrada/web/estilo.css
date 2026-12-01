@@ -101,3 +101,10 @@ textarea { min-height:240px; resize:vertical; font:.8rem/1.4 ui-monospace, Conso
 #previa { width:100%; height:75vh; border:1px solid var(--borda); border-radius:6px; margin-top:12px; background:#fff; }
 #pdf .acoes { justify-content:flex-start; }
 .aviso a { color: inherit; text-underline-offset: 2px; }
+
+/* Lote: tabela larga que rola por dentro e linhas com erro em destaque. */
+.tabela-rolavel { overflow-x:auto; }
+.linha-erro { color:var(--erro); text-align:left; }
+#tabela td:nth-child(2), #tabela th:nth-child(2), #tabela td:nth-child(8), #tabela th:nth-child(8) { text-align:left; }
+#painel-resultado .cabecalho .acoes { align-items:center; }
+

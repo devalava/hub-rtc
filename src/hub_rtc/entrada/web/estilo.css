@@ -100,4 +100,4 @@ textarea { min-height:240px; resize:vertical; font:.8rem/1.4 ui-monospace, Conso
 .suave { color:var(--suave); }
 #previa { width:100%; height:75vh; border:1px solid var(--borda); border-radius:6px; margin-top:12px; background:#fff; }
 #pdf .acoes { justify-content:flex-start; }
-
+.aviso a { color: inherit; text-underline-offset: 2px; }

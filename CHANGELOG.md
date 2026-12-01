@@ -10,6 +10,12 @@ da primeira entrada abaixo.
 
 As versões 0.0.1 a 0.6.0 foram numeradas depois, em 01/12/2026, a partir do histórico do git.
 
+## [0.10.1] — 2026-12-01
+
+### Alterado
+- O rodapé de todas as telas traz os links dos repositórios oficiais da Receita Federal dos três
+  motores (Regime Regular, Simples Nacional e Gerador de DANFSe).
+
 ## [0.10.0] — 2026-12-01
 
 ### Adicionado

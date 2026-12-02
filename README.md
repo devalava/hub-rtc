@@ -34,6 +34,18 @@ oficial, por API e por tela web (`index.html`):
   (CST, classificação, NCM, NBS, base, alíquotas e tributos) e o total. Separador `;` e vírgula
   decimal, para abrir direto no Excel em português.
 
+**Histórico de cálculos** pela API e pela tela `historico.html` (aba "Histórico"):
+
+- Todo cálculo (Regime Regular, Simples Nacional e lote) é guardado com quem fez, quando, o pedido,
+  a resposta e a versão do motor oficial (e da base dele) naquele momento.
+- Cada pessoa vê o próprio histórico; o administrador vê o de todos. Dá para filtrar por tipo (e,
+  para administradores, por usuário) e ir abrindo os mais antigos.
+- "Recalcular agora" refaz o pedido no motor e compara com o resultado guardado: serve para auditar
+  e para ver o efeito de uma atualização do motor.
+- Os dados ficam em `historico.sqlite3`, no volume `hub-dados` (guarde esse volume nos backups).
+  Não há limpeza automática: o arquivo cresce com o uso (um lote de 2.000 linhas ocupa algumas
+  centenas de KB, comprimido).
+
 **Consulta de códigos** pela API e pela tela `consulta.html` (aba "Consulta"), com os dados abertos do
 motor do Regime Regular:
 
@@ -89,6 +101,8 @@ motor do Regime Regular:
 | `POST /api/calculos/regime-regular` | Calcula os tributos de uma operação |
 | `POST /api/calculos/regime-regular/csv` | Mesmo cálculo, como planilha CSV para baixar |
 | `POST /api/calculos/regime-regular/lote` | Recebe uma planilha CSV (várias linhas) e devolve cada linha calculada ou com o erro dela |
+| `GET /api/historico?tipo=&usuario=&antes_do_id=&limite=` | Lista os cálculos guardados (os seus; todos, para administradores) |
+| `GET /api/historico/{id}` | Um cálculo: pedido, resposta e versão do motor da época |
 | `GET /api/consulta/ncm?codigo=&data=` | Descrição da NCM e se o Imposto Seletivo incide |
 | `GET /api/consulta/nbs?codigo=&data=` | Descrição da NBS e as classificações que o motor aceita nela |
 | `GET /api/consulta/classificacao?codigo=&data=` | Tratamento tributário e reduções de uma classificação |

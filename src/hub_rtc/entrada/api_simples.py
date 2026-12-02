@@ -4,10 +4,11 @@ from datetime import date
 from decimal import Decimal
 from typing import Protocol
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from pydantic import BaseModel
 
 from hub_rtc.dominio.catalogo import AtividadeSimples
+from hub_rtc.dominio.historico import CalculoFeito, TipoDeCalculo
 from hub_rtc.dominio.resultado_simples import ResultadoSimples
 from hub_rtc.dominio.simples_nacional import (
     NFSE,
@@ -20,6 +21,7 @@ from hub_rtc.dominio.simples_nacional import (
     RegimeNfse,
 )
 from hub_rtc.entrada.api import MemoriaResposta
+from hub_rtc.entrada.registro import Registrador, anotar, reais
 
 # Compatibilidade: antes da NFS-e o CRT era sempre informado, com 1 por padrão.
 CRT_PADRAO = 1
@@ -219,14 +221,31 @@ class AtividadeResposta(BaseModel):
     tipos_de_documento: list[int]
 
 
+def _resumo_simples(resposta: RespostaSimples) -> str:
+    return (
+        f"{len(resposta.itens)} item(ns) · "
+        f"CBS {reais(resposta.totais.cbs)} · IBS {reais(resposta.totais.ibs)}"
+    )
+
+
 def criar_roteador_simples(
-    caso_de_uso: CasoDeUsoCalcularSimples, consulta_atividades: ConsultaAtividades
+    caso_de_uso: CasoDeUsoCalcularSimples,
+    consulta_atividades: ConsultaAtividades,
+    registrador: Registrador | None = None,
 ) -> APIRouter:
     roteador = APIRouter()
 
     @roteador.post("/api/calculos/simples-nacional")
-    def calcular(pedido: PedidoSimples) -> RespostaSimples:
-        return RespostaSimples.do_dominio(caso_de_uso.executar(pedido.para_dominio()))
+    def calcular(pedido: PedidoSimples, request: Request) -> RespostaSimples:
+        resposta = RespostaSimples.do_dominio(caso_de_uso.executar(pedido.para_dominio()))
+        calculo = CalculoFeito(
+            TipoDeCalculo.SIMPLES_NACIONAL,
+            _resumo_simples(resposta),
+            pedido.model_dump_json(),
+            resposta.model_dump_json(),
+        )
+        anotar(registrador, request, calculo)
+        return resposta
 
     @roteador.get("/api/atividades-simples")
     def atividades(data: date | None = None) -> list[AtividadeResposta]:

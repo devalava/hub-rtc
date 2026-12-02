@@ -43,9 +43,12 @@ def criar_exigir_login(identificar: CasoDeUsoIdentificar) -> Callable[..., Usuar
     """Dependência do FastAPI: recusa com 401 quem não manda um token válido."""
 
     def exigir_login(
+        request: Request,
         credenciais: Annotated[HTTPAuthorizationCredentials | None, Depends(_esquema)],
     ) -> Usuario:
-        return identificar.executar(credenciais.credentials if credenciais else "")
+        usuario = identificar.executar(credenciais.credentials if credenciais else "")
+        request.state.usuario = usuario.nome  # o histórico guarda quem fez o cálculo
+        return usuario
 
     return exigir_login
 

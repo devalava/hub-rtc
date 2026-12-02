@@ -10,6 +10,19 @@ da primeira entrada abaixo.
 
 As versões 0.0.1 a 0.6.0 foram numeradas depois, em 01/12/2026, a partir do histórico do git.
 
+## [0.13.0] — 2026-12-01
+
+### Adicionado
+- **Histórico de cálculos** (nova aba "Histórico" e `GET /api/historico`): cada cálculo do Regime
+  Regular, do Simples Nacional e cada lote fica guardado com **quem fez, quando e a versão do
+  motor oficial** (e da base de dados dele) usada na hora. Cálculos que o motor recusou não entram.
+- Cada pessoa vê o próprio histórico; o administrador vê o de todos e pode filtrar por usuário.
+- Ao abrir um item, o Hub mostra o pedido e a resposta exatamente como foram e oferece
+  **Recalcular agora**: refaz o mesmo pedido no motor e compara, valor a valor, com o que foi
+  guardado, avisando se o resultado mudou e se o motor foi atualizado desde então.
+- Os dados ficam em `historico.sqlite3` no volume `hub-dados` (o mesmo dos usuários). Se a gravação
+  falhar, o cálculo continua e o erro vai para o log do Hub.
+
 ## [0.12.0] — 2026-12-01
 
 ### Adicionado

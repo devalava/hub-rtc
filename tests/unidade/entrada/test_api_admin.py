@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from hub_rtc.adaptadores.historico_sqlite import HistoricoEmSqlite
 from hub_rtc.adaptadores.usuarios_em_arquivo import UsuariosEmArquivo
 from hub_rtc.composicao import _com_acesso
 from hub_rtc.entrada.api import criar_app
@@ -24,7 +25,8 @@ def repositorio(tmp_path: Path) -> UsuariosEmArquivo:
 @pytest.fixture
 def cliente(tmp_path: Path, repositorio: UsuariosEmArquivo) -> TestClient:
     ambiente = {"HUB_RTC_DIRETORIO_DADOS": str(tmp_path)}
-    return TestClient(criar_app(_com_acesso([], ambiente)))
+    historico = HistoricoEmSqlite(tmp_path / "historico.sqlite3")
+    return TestClient(criar_app(_com_acesso([], ambiente, historico)))
 
 
 def entrar(cliente: TestClient, usuario: str) -> dict[str, str]:

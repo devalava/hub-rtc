@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Histórico · Hub RTC</title>
+<link rel="stylesheet" href="estilo.css">
+<script>(function(){var t;try{t=localStorage.getItem("hubTema")}catch(e){}if(t!=="dark"&&t!=="light")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();</script>
+</head>
+<body>
+<main>
+  <header class="topo">
+    <h1>Hub RTC</h1>
+    <nav class="navegacao"><a href="index.html">Regime Regular</a><a href="lote.html">Lote</a><a href="consulta.html">Consulta</a><a href="simples.html">Simples Nacional</a><a href="danfse.html">DANFSe</a><a href="historico.html" aria-current="page">Histórico</a><a id="link-admin" href="admin.html" hidden>Usuários</a></nav>
+    <div class="conta"><span id="quem"></span><button id="sair" type="button">Sair</button></div>
+    <button id="tema" type="button" aria-label="Alternar tema claro/escuro" title="Alternar tema claro/escuro"><svg class="icone-lua" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg><svg class="icone-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+  </header>
+
+  <section id="servidor" hidden>
+    <h2>Servidor da API</h2>
+    <label for="api">Endereço do Hub (ex.: https://hub.suaempresa.com.br)</label>
+    <input id="api" type="url" placeholder="https://...">
+  </section>
+
+  <section>
+    <div class="cabecalho">
+      <h2>Histórico de cálculos</h2>
+    </div>
+    <p class="suave">Cada cálculo feito no Hub fica guardado com quem fez, quando e a versão do motor oficial usada. <span id="quem-ve">Você vê só os seus.</span> Cálculos que o motor recusou não entram.</p>
+    <div class="grade">
+      <div>
+        <label for="tipo">Tipo</label>
+        <select id="tipo">
+          <option value="">Todos</option>
+          <option value="regime-regular">Regime Regular</option>
+          <option value="lote">Lote</option>
+          <option value="simples-nacional">Simples Nacional</option>
+        </select>
+      </div>
+      <div id="campo-usuario" hidden>
+        <label for="usuario">Usuário</label>
+        <input id="usuario" autocomplete="off" placeholder="todos">
+      </div>
+    </div>
+    <div id="erro" role="alert"></div>
+    <div id="lista" class="tabela-rolavel"></div>
+    <button id="mais" type="button" hidden>Ver mais antigos</button>
+  </section>
+
+  <section id="painel-detalhe" hidden>
+    <h2>Cálculo <span id="detalhe-id"></span></h2>
+    <div id="detalhe"></div>
+    <p class="suave">Recalcular refaz o mesmo pedido agora no motor e compara com o resultado guardado. O recálculo também entra no histórico.</p>
+    <button id="recalcular" class="principal" type="button">Recalcular agora</button>
+    <div id="erro-detalhe" role="alert"></div>
+    <div id="comparacao"></div>
+    <details class="mais">
+      <summary>Pedido e resposta guardados (JSON)</summary>
+      <h3>Pedido</h3>
+      <pre id="json-pedido"></pre>
+      <h3>Resposta</h3>
+      <pre id="json-resposta"></pre>
+    </details>
+  </section>
+
+  <p class="aviso">Simulação com o motor oficial da Receita Federal. Não substitui a emissão nem a autorização de documentos fiscais.</p>
+  <p class="aviso" id="fontes">Motores oficiais da Receita Federal (código aberto): <a href="https://github.com/ReceitaFederal/calculadora-rtc-regime-regular" target="_blank" rel="noopener">Regime Regular</a> · <a href="https://github.com/ReceitaFederal/calculadora-rtc-simples-nacional" target="_blank" rel="noopener">Simples Nacional</a> · <a href="https://github.com/ReceitaFederal/calculadora-rtc-gerador-danfse" target="_blank" rel="noopener">Gerador de DANFSe</a></p>
+  <p class="aviso" id="versao"></p>
+</main>
+
+<script src="comum.js"></script>
+<script>
+const eAdmin = lembrar("hubAdmin") === "1";
+const TIPOS = { "regime-regular": "Regime Regular", lote: "Lote", "simples-nacional": "Simples Nacional" };
+const ROTULOS = { base_calculo: "Base", cbs: "CBS", ibs: "IBS", imposto_seletivo: "Imposto Seletivo", tributos: "Total de tributos" };
+const LINHAS_DA_PLANILHA_NA_TELA = 8;
+
+let proximo = null; // de onde continuar a lista
+let aberto = null; // registro aberto no detalhe
+let itens = [];
+
+const celula = (texto, props = {}) => el("td", { textContent: texto ?? "", ...props });
+const horario = (iso) => new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "medium" });
+const mostrarErro = (id, e) => { $(id).textContent = e instanceof TypeError ? MENSAGEM_SEM_HUB : e.message; };
+
+async function lerDoHub(caminho, opcoes) {
+  const resposta = await pedirAoHub(caminho, opcoes);
+  const corpo = await resposta.json().catch(() => null);
+  if (!resposta.ok) throw new Error(mensagemDeErro(corpo));
+  return corpo;
+}
+
+// ---------- lista ----------
+function desenharLista() {
+  if (!itens.length) {
+    $("lista").replaceChildren(el("p", { className: "suave", textContent: "Nenhum cálculo no histórico ainda." }));
+    return;
+  }
+  const cabecalho = ["Quando", "Quem", "Tipo", "Resumo", "Motor", ""];
+  const corpo = itens.map((i) => el("tr", {},
+    celula(horario(i.feito_em)), celula(i.usuario), celula(TIPOS[i.tipo] || i.tipo),
+    celula(i.resumo, { className: "texto" }), celula(i.versao_do_motor),
+    el("td", {}, el("button", { type: "button", textContent: "Abrir", onclick: () => abrir(i.id) }))));
+  $("lista").replaceChildren(el("table", { id: "tabela-historico" },
+    el("thead", {}, el("tr", {}, ...cabecalho.map((t) => el("th", { textContent: t })))), el("tbody", {}, ...corpo)));
+}
+
+async function carregar({ continuar = false } = {}) {
+  $("erro").textContent = "";
+  const parametros = new URLSearchParams();
+  if ($("tipo").value) parametros.set("tipo", $("tipo").value);
+  if (eAdmin && $("usuario").value.trim()) parametros.set("usuario", $("usuario").value.trim());
+  if (continuar && proximo) parametros.set("antes_do_id", proximo);
+  try {
+    const pagina = await lerDoHub(`/api/historico?${parametros}`);
+    itens = continuar ? itens.concat(pagina.itens) : pagina.itens;
+    proximo = pagina.proximo;
+    $("mais").hidden = proximo === null;
+    desenharLista();
+    if (noPages) guardar("api", $("api").value.trim());
+  } catch (e) { mostrarErro("erro", e); }
+}
+
+// ---------- detalhe ----------
+// A planilha de um lote pode ter milhares de linhas: na tela vão só as primeiras.
+function pedidoParaMostrar(registro) {
+  if (registro.tipo !== "lote") return registro.pedido;
+  const linhas = registro.pedido.csv.split(/\r?\n/);
+  const resto = linhas.length - LINHAS_DA_PLANILHA_NA_TELA;
+  const csv = linhas.slice(0, LINHAS_DA_PLANILHA_NA_TELA).join("\n") + (resto > 0 ? `\n… (mais ${resto} linhas)` : "");
+  return { ...registro.pedido, csv };
+}
+
+async function abrir(id) {
+  $("erro").textContent = "";
+  $("erro-detalhe").textContent = "";
+  $("comparacao").replaceChildren();
+  try {
+    aberto = await lerDoHub(`/api/historico/${id}`);
+  } catch (e) { mostrarErro("erro", e); return; }
+  $("detalhe-id").textContent = `#${aberto.id}`;
+  const linhas = [
+    ["Quando", horario(aberto.feito_em)], ["Quem", aberto.usuario], ["Tipo", TIPOS[aberto.tipo] || aberto.tipo],
+    ["Resumo", aberto.resumo], ["Motor na época", aberto.versao_do_motor],
+  ];
+  $("detalhe").replaceChildren(el("dl", { className: "detalhes" },
+    ...linhas.flatMap(([rotulo, valor]) => [el("dt", { textContent: rotulo }), el("dd", { textContent: valor })])));
+  $("json-pedido").textContent = JSON.stringify(pedidoParaMostrar(aberto), null, 2);
+  $("json-resposta").textContent = JSON.stringify(aberto.resposta, null, 2);
+  $("painel-detalhe").hidden = false;
+  $("painel-detalhe").scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+// ---------- recalcular ----------
+// Como cada tipo de cálculo é pedido de novo ao Hub.
+const REFAZER = {
+  "regime-regular": (p) => ({ caminho: "/api/calculos/regime-regular", headers: { "Content-Type": "application/json" }, body: JSON.stringify(p) }),
+  "simples-nacional": (p) => ({ caminho: "/api/calculos/simples-nacional", headers: { "Content-Type": "application/json" }, body: JSON.stringify(p) }),
+  lote: (p) => ({ caminho: `/api/calculos/regime-regular/lote?${new URLSearchParams(p.parametros)}`, headers: { "Content-Type": "text/csv" }, body: p.csv }),
+};
+
+function tabelaDeComparacao(antes, agora) {
+  const chaves = Object.keys({ ...antes, ...agora });
+  const diferenca = (a, b) => { const d = Number(b) - Number(a); return d === 0 ? "—" : dinheiro(d); };
+  return el("table", {},
+    el("thead", {}, el("tr", {}, ...["", "Guardado", "Agora", "Diferença"].map((t) => el("th", { textContent: t })))),
+    el("tbody", {}, ...chaves.map((k) => el("tr", {},
+      celula(ROTULOS[k] || k, { className: "texto" }), celula(dinheiro(antes[k] ?? 0)), celula(dinheiro(agora[k] ?? 0)),
+      celula(diferenca(antes[k] ?? 0, agora[k] ?? 0))))));
+}
+
+$("recalcular").onclick = async () => {
+  if (!aberto) return;
+  $("erro-detalhe").textContent = "";
+  $("comparacao").replaceChildren();
+  $("recalcular").disabled = true;
+  try {
+    const { caminho, ...envio } = REFAZER[aberto.tipo](aberto.pedido);
+    const novo = await lerDoHub(caminho, { method: "POST", ...envio });
+    // O recálculo acabou de entrar no histórico: é o mais recente do próprio usuário.
+    const recente = await lerDoHub(`/api/historico?limite=1&usuario=${encodeURIComponent(lembrar("hubUsuario"))}`);
+    const versaoAgora = recente.itens[0]?.versao_do_motor ?? "desconhecida";
+    const antes = aberto.resposta.totais, agora = novo.totais;
+    const igual = Object.keys({ ...antes, ...agora }).every((k) => Number(antes[k] ?? 0) === Number(agora[k] ?? 0));
+    const mudouMotor = versaoAgora !== aberto.versao_do_motor;
+    const veredito = igual
+      ? "Resultado idêntico ao guardado."
+      : "Resultado diferente do guardado." + (mudouMotor ? " O motor ou a base de dados dele foram atualizados desde então." : "");
+    $("comparacao").replaceChildren(
+      el("p", { className: igual ? "suave" : "avisos", textContent: veredito }),
+      el("p", { className: "suave", textContent: `Motor na época: ${aberto.versao_do_motor} · agora: ${versaoAgora}` }),
+      tabelaDeComparacao(antes, agora));
+    await carregar();
+  } catch (e) { mostrarErro("erro-detalhe", e); }
+  finally { $("recalcular").disabled = false; }
+};
+
+$("tipo").onchange = () => carregar();
+$("usuario").onchange = () => carregar();
+$("mais").onclick = () => carregar({ continuar: true });
+
+if (eAdmin) {
+  $("campo-usuario").hidden = false;
+  $("quem-ve").textContent = "Como administrador, você vê o histórico de todos.";
+}
+prepararServidor(() => carregar());
+carregar();
+</script>
+</body>
+</html>

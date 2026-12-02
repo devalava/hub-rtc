@@ -67,7 +67,7 @@ def _normalizar(texto: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", sem_acento.lower()).strip()
 
 
-def _decodificar(conteudo: bytes) -> str:
+def decodificar(conteudo: bytes) -> str:
     try:
         return conteudo.decode("utf-8-sig")
     except UnicodeDecodeError:
@@ -204,7 +204,7 @@ def _linha(numero: int, valor: Mapping[str, str], padroes: PadroesDoLote) -> Lin
 
 
 def ler_lote(conteudo: bytes, padroes: PadroesDoLote) -> tuple[LinhaDoLote, ...]:
-    texto = _decodificar(conteudo).strip()
+    texto = decodificar(conteudo).strip()
     if not texto:
         raise OperacaoInvalida("O arquivo está vazio.")
     leitor = csv.reader(StringIO(texto), delimiter=_separador(texto.splitlines()[0]))

@@ -18,8 +18,10 @@ from hub_rtc.dominio.erros import (
     ErroDoHub,
     MotorIndisponivel,
     NaoAutenticado,
+    RegistroNaoEncontrado,
     TentativasDemais,
 )
+from hub_rtc.dominio.historico import CalculoFeito, TipoDeCalculo
 from hub_rtc.dominio.operacao import (
     AliquotasNominais,
     AliquotasSeletivo,
@@ -29,18 +31,21 @@ from hub_rtc.dominio.operacao import (
 )
 from hub_rtc.dominio.resultado import ResultadoCalculo
 from hub_rtc.entrada.csv_regime_regular import nome_do_arquivo, resultado_em_csv
+from hub_rtc.entrada.registro import Registrador, anotar, reais
 
 DIRETORIO_WEB = Path(__file__).parent / "web"
 STATUS_ENTIDADE_INVALIDA = 422
 STATUS_INDISPONIVEL = 503
 STATUS_NAO_AUTENTICADO = 401
 STATUS_NEGADO = 403
+STATUS_NAO_ENCONTRADO = 404
 STATUS_TENTATIVAS_DEMAIS = 429
 STATUS_POR_ERRO: dict[type[Exception], int] = {
     MotorIndisponivel: STATUS_INDISPONIVEL,
     NaoAutenticado: STATUS_NAO_AUTENTICADO,
     TentativasDemais: STATUS_TENTATIVAS_DEMAIS,
     AcessoNegado: STATUS_NEGADO,
+    RegistroNaoEncontrado: STATUS_NAO_ENCONTRADO,
 }
 
 
@@ -212,15 +217,32 @@ def _responder_erro_do_hub(_: Request, erro: Exception) -> JSONResponse:
     return JSONResponse(status_code=status, content={"erro": str(erro)}, headers=cabecalhos)
 
 
+def _resumo_regime_regular(resposta: RespostaCalculo) -> str:
+    base = sum((item.base_calculo for item in resposta.itens), Decimal(0))
+    return (
+        f"{len(resposta.itens)} item(ns) · base {reais(base)} · "
+        f"CBS {reais(resposta.totais.cbs)} · IBS {reais(resposta.totais.ibs)}"
+    )
+
+
 def criar_roteador_regime_regular(
-    caso_de_uso: CasoDeUsoCalcular, consulta_situacoes: ConsultaSituacoes
+    caso_de_uso: CasoDeUsoCalcular,
+    consulta_situacoes: ConsultaSituacoes,
+    registrador: Registrador | None = None,
 ) -> APIRouter:
     roteador = APIRouter()
 
     @roteador.post("/api/calculos/regime-regular")
-    def calcular(pedido: PedidoCalculo) -> RespostaCalculo:
-        resultado = caso_de_uso.executar(pedido.para_dominio())
-        return RespostaCalculo.do_dominio(resultado)
+    def calcular(pedido: PedidoCalculo, request: Request) -> RespostaCalculo:
+        resposta = RespostaCalculo.do_dominio(caso_de_uso.executar(pedido.para_dominio()))
+        calculo = CalculoFeito(
+            TipoDeCalculo.REGIME_REGULAR,
+            _resumo_regime_regular(resposta),
+            pedido.model_dump_json(),
+            resposta.model_dump_json(),
+        )
+        anotar(registrador, request, calculo)
+        return resposta
 
     @roteador.post("/api/calculos/regime-regular/csv", response_class=Response)
     def calcular_em_csv(pedido: PedidoCalculo) -> Response:

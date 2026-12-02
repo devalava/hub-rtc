@@ -6,6 +6,7 @@ import pytest
 from fastapi import APIRouter
 from fastapi.testclient import TestClient
 
+from hub_rtc.adaptadores.historico_sqlite import HistoricoEmSqlite
 from hub_rtc.adaptadores.usuarios_em_arquivo import UsuariosEmArquivo
 from hub_rtc.composicao import _com_acesso
 from hub_rtc.entrada.api import criar_app
@@ -27,7 +28,8 @@ def _roteador_de_calculo() -> APIRouter:
 def cliente(tmp_path: Path) -> TestClient:
     UsuariosEmArquivo(tmp_path / "usuarios.json").criar("maria", SENHA)
     ambiente = {"HUB_RTC_DIRETORIO_DADOS": str(tmp_path)}
-    return TestClient(criar_app(_com_acesso([_roteador_de_calculo()], ambiente)))
+    historico = HistoricoEmSqlite(tmp_path / "historico.sqlite3")
+    return TestClient(criar_app(_com_acesso([_roteador_de_calculo()], ambiente, historico)))
 
 
 def entrar(cliente: TestClient, usuario: str = "maria", senha: str = SENHA) -> dict[str, str]:
@@ -115,7 +117,10 @@ def test_senha_gigante_e_recusada_antes_de_gastar_processamento(cliente: TestCli
 
 def test_cors_aceita_o_cabecalho_authorization(tmp_path: Path) -> None:
     ambiente = {"HUB_RTC_DIRETORIO_DADOS": str(tmp_path)}
-    app = criar_app(_com_acesso([_roteador_de_calculo()], ambiente), ("https://x.github.io",))
+    historico = HistoricoEmSqlite(tmp_path / "historico.sqlite3")
+    app = criar_app(
+        _com_acesso([_roteador_de_calculo()], ambiente, historico), ("https://x.github.io",)
+    )
 
     resposta = TestClient(app).options(
         "/api/calculos/exemplo",

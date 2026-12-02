@@ -1,5 +1,6 @@
 """Rota do lote: recebe a planilha em CSV e devolve cada linha calculada (ou o erro dela)."""
 
+import json
 from collections.abc import Sequence
 from datetime import date
 from decimal import Decimal
@@ -9,10 +10,12 @@ from fastapi import APIRouter, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 
+from hub_rtc.dominio.historico import CalculoFeito, TipoDeCalculo
 from hub_rtc.dominio.lote import LinhaCalculada, LinhaDoLote
 from hub_rtc.dominio.operacao import AliquotasNominais
 from hub_rtc.entrada.corpo import ler_corpo
-from hub_rtc.entrada.csv_lote import PadroesDoLote, ler_lote
+from hub_rtc.entrada.csv_lote import PadroesDoLote, decodificar, ler_lote
+from hub_rtc.entrada.registro import Registrador, anotar, reais
 
 TAMANHO_MAXIMO_CSV = 2 * 1024 * 1024
 MENSAGEM_CSV_GRANDE = "A planilha passa de 2 MB. Divida em partes menores."
@@ -137,7 +140,29 @@ def _resposta(calculadas: tuple[LinhaCalculada, ...]) -> RespostaLote:
     )
 
 
-def criar_roteador_lote(caso_de_uso: CasoDeUsoCalcularLote) -> APIRouter:
+def _calculo_do_lote(
+    padroes: PadroesQuery, conteudo: bytes, resposta: RespostaLote
+) -> CalculoFeito:
+    # O histórico guarda a planilha (como texto) e os valores padrão, para refazer o lote depois.
+    pedido = {
+        "parametros": padroes.model_dump(mode="json", exclude_none=True),
+        "csv": decodificar(conteudo),
+    }
+    resumo = (
+        f"{resposta.total_linhas} linha(s), {resposta.com_erro} com erro · "
+        f"CBS {reais(resposta.totais.cbs)} · IBS {reais(resposta.totais.ibs)}"
+    )
+    return CalculoFeito(
+        TipoDeCalculo.LOTE,
+        resumo,
+        json.dumps(pedido, ensure_ascii=False),
+        resposta.model_dump_json(),
+    )
+
+
+def criar_roteador_lote(
+    caso_de_uso: CasoDeUsoCalcularLote, registrador: Registrador | None = None
+) -> APIRouter:
     roteador = APIRouter()
 
     @roteador.post("/api/calculos/regime-regular/lote")
@@ -147,6 +172,8 @@ def criar_roteador_lote(caso_de_uso: CasoDeUsoCalcularLote) -> APIRouter:
         """Corpo: a planilha em CSV (uma linha por item). Cada linha é calculada à parte."""
         conteudo = await ler_corpo(request, TAMANHO_MAXIMO_CSV, MENSAGEM_CSV_GRANDE)
         linhas = ler_lote(conteudo, padroes.para_dominio())
-        return _resposta(await run_in_threadpool(caso_de_uso.executar, linhas))
+        resposta = _resposta(await run_in_threadpool(caso_de_uso.executar, linhas))
+        anotar(registrador, request, _calculo_do_lote(padroes, conteudo, resposta))
+        return resposta
 
     return roteador

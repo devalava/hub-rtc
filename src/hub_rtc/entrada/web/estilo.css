@@ -115,3 +115,9 @@ textarea { min-height:240px; resize:vertical; font:.8rem/1.4 ui-monospace, Conso
 .detalhes dt { color:var(--suave); }
 .detalhes dd { margin:0; }
 
+/* Histórico: lista alinhada à esquerda e JSON guardado em caixa rolável. */
+#lista th, #lista td, #comparacao th, #comparacao td:first-child { text-align:left; }
+#mais { margin-top:12px; }
+pre { overflow:auto; max-height:320px; padding:10px; border-radius:6px; background:var(--marca-fraca); font-size:.8rem; }
+
+#lista td:nth-child(1), #lista td:nth-child(2) { white-space:nowrap; }

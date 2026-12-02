@@ -29,5 +29,9 @@ class TentativasDemais(ErroDoHub):
     """Muitas tentativas de entrar erradas: o acesso fica bloqueado por um tempo."""
 
 
+class RegistroNaoEncontrado(ErroDoHub):
+    """O cálculo pedido não existe no histórico (ou não é de quem pede)."""
+
+
 class AcessoNegado(ErroDoHub):
     """O usuário entrou, mas não tem permissão para isso (ex.: não é administrador)."""

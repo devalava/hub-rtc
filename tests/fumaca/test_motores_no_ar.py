@@ -618,3 +618,54 @@ def test_consulta_de_ncm_inexistente_e_recusada_com_a_mensagem_do_motor() -> Non
 
     assert resposta.status_code == httpx.codes.UNPROCESSABLE_ENTITY
     assert "não encontrada" in resposta.json()["erro"]
+
+
+def test_historico_guarda_o_calculo_com_a_versao_do_motor_e_deixa_refazer() -> None:
+    pedido = {
+        "fato_gerador": "2026-10-20T12:00:00-03:00",
+        "municipio": 3304557,
+        "uf": "RJ",
+        "itens": [
+            {
+                "numero": 1,
+                "cst": "200",
+                "classificacao_tributaria": "200032",
+                "base_calculo": "123.45",
+            }
+        ],
+    }
+    calculo = _hub_post(
+        f"{ENDERECOS.hub}/api/calculos/regime-regular", json=pedido, timeout=TEMPO_LIMITE_SEGUNDOS
+    ).json()
+
+    lista = _hub_get(
+        f"{ENDERECOS.hub}/api/historico?limite=1&tipo=regime-regular", timeout=TEMPO_LIMITE_SEGUNDOS
+    ).json()
+    recente = lista["itens"][0]
+    detalhe = _hub_get(
+        f"{ENDERECOS.hub}/api/historico/{recente['id']}", timeout=TEMPO_LIMITE_SEGUNDOS
+    ).json()
+
+    assert "Regime Regular 1." in recente["versao_do_motor"]
+    assert "R$ 123,45" in recente["resumo"]
+    assert detalhe["resposta"] == calculo
+    refeito = _hub_post(
+        f"{ENDERECOS.hub}/api/calculos/regime-regular",
+        json=detalhe["pedido"],
+        timeout=TEMPO_LIMITE_SEGUNDOS,
+    ).json()
+    assert refeito["totais"] == calculo["totais"]
+
+
+def test_historico_do_lote_guarda_a_planilha_para_refazer() -> None:
+    corpo = _lote(MODELO_DO_LOTE.read_bytes()).json()
+
+    lista = _hub_get(
+        f"{ENDERECOS.hub}/api/historico?limite=1&tipo=lote", timeout=TEMPO_LIMITE_SEGUNDOS
+    ).json()
+    detalhe = _hub_get(
+        f"{ENDERECOS.hub}/api/historico/{lista['itens'][0]['id']}", timeout=TEMPO_LIMITE_SEGUNDOS
+    ).json()
+
+    assert detalhe["pedido"]["csv"].startswith("Referência;Data")
+    assert detalhe["resposta"]["totais"] == corpo["totais"]

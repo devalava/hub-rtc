@@ -10,6 +10,14 @@ da primeira entrada abaixo.
 
 As versões 0.0.1 a 0.6.0 foram numeradas depois, em 01/12/2026, a partir do histórico do git.
 
+## [0.14.1] — 2026-12-03
+
+### Corrigido
+- Depois de atualizar o Hub, o navegador podia continuar usando o código antigo da tela (ex.: a
+  lista de exemplos voltava a "Carregar um exemplo" em vez de mostrar "Exemplo selecionado").
+  As telas agora saem com `Cache-Control: no-cache`: o navegador confere a versão a cada carga
+  e só baixa de novo o que mudou.
+
 ## [0.14.0] — 2026-12-03
 
 ### Adicionado

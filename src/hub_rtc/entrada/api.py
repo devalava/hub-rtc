@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
-from typing import Protocol
+from typing import Any, Protocol
 
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -263,6 +263,19 @@ def criar_roteador_regime_regular(
     return roteador
 
 
+class TelaSemCache(StaticFiles):
+    """Arquivos da tela com "no-cache": o navegador confere a versão (ETag) a cada carga.
+
+    Sem isso ele reaproveita um comum.js antigo depois de uma atualização do Hub, e a tela
+    nova roda com o código velho. Quando nada mudou, a conferência custa só um 304.
+    """
+
+    def file_response(self, *args: Any, **kwargs: Any) -> Response:  # noqa: ANN401 (repasse ao Starlette)
+        resposta = super().file_response(*args, **kwargs)
+        resposta.headers["Cache-Control"] = "no-cache"
+        return resposta
+
+
 class SaudeResposta(BaseModel):
     status: str = "ok"
     versao: str = "desconhecida"
@@ -292,5 +305,5 @@ def criar_app(
         app.include_router(roteador)
 
     # Por último: as rotas /api têm prioridade sobre os arquivos da tela.
-    app.mount("/", StaticFiles(directory=DIRETORIO_WEB, html=True), name="web")
+    app.mount("/", TelaSemCache(directory=DIRETORIO_WEB, html=True), name="web")
     return app

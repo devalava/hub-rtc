@@ -71,6 +71,7 @@
       <details class="bloco" id="bloco-aliquotas">
         <summary>Alíquotas efetivas (%) <small id="resumo-aliquotas"></small></summary>
         <p class="nota">Alíquotas do contribuinte no período, por anexo. Os valores iniciais são exemplos: troque pelos seus. Anexo sem uso pode ficar em branco.</p>
+        <p class="nota" id="origem-aliquotas" hidden></p>
         <div class="anexos" id="anexos"></div>
         <div class="opcoes">
           <div><label for="fator-r">Fator &quot;r&quot; (atividade 09)</label>
@@ -122,22 +123,38 @@
 <script src="comum.js"></script>
 <script>
 const ANEXOS = ["I", "II", "III", "IV", "V"];
-// Valores de exemplo; o contribuinte informa os do próprio período.
-const ALIQUOTAS_EXEMPLO = {
-  I: ["1.1612", "0.0129"], II: ["1.2", "0.02"], III: ["2.3874", "0.0263"], IV: ["", ""], V: ["", ""],
-};
-const SEM_REDISTRIBUICAO_EXEMPLO = { III: ["2.3591", "0.0260"], IV: ["", ""], V: ["", ""] };
+// Só os anexos III a V têm o par sem redistribuição do ISS.
+const COM_PAR_SEM_ISS = ["III", "IV", "V"];
+// Alíquotas da tela inicial: as do exemplo do próprio motor. O contribuinte informa as do próprio período.
+const ALIQUOTAS_INICIAIS = { anexos: { I: ["1.1612", "0.0129"], II: ["1.2", "0.02"], III: ["2.3874", "0.0263", "2.3591", "0.0260"] } };
 
+// Cada exemplo traz as alíquotas efetivas do seu cenário: [CBS, IBS] ou [CBS, IBS, CBS sem ISS, IBS sem ISS].
+// A CBS é a parcela de PIS e Cofins da faixa da LC 123 aplicada à alíquota efetiva da faixa; o IBS e o par
+// sem redistribuição do ISS seguem a proporção do exemplo do motor. Valores ilustrativos, não oficiais.
 const EXEMPLOS = [
-  { nome: "NF-e · Revenda de mercadorias (Anexo I)", itens: [{ atividade: "01", base: "1000.00", ncm: "22030000" }] },
-  { nome: "NF-e · Com Imposto Seletivo", itens: [{ atividade: "01", base: "950.00", ncm: "22030000", seletivo: "50.00" }] },
-  { nome: "NF-e · Excesso de sublimite (CRT 2)", crt: "2", itens: [{ atividade: "01", base: "1000.00", ncm: "22030000" }] },
-  { nome: "NF-e · Dois itens, um com atividade inexistente", itens: [{ atividade: "01", base: "1000.00", ncm: "22030000" }, { atividade: "99", base: "200.00" }] },
+  { nome: "NF-e · Revenda de mercadorias (Anexo I)", itens: [{ atividade: "01", base: "1000.00", ncm: "22030000" }],
+    aliquotas: { anexos: { I: ["1.1612", "0.0129"] }, origem: "Anexo I, 3ª faixa (alíquota efetiva de 7,49%): exemplo do próprio motor." } },
+  { nome: "NF-e · Com Imposto Seletivo", itens: [{ atividade: "01", base: "950.00", ncm: "22030000", seletivo: "50.00" }],
+    aliquotas: { anexos: { I: ["0.62", "0.0069"] }, origem: "Anexo I, 1ª faixa (receita bruta de 12 meses de R$ 150 mil, alíquota efetiva de 4%)." } },
+  { nome: "NF-e · Excesso de sublimite (CRT 2)", crt: "2", itens: [{ atividade: "01", base: "1000.00", ncm: "22030000" }],
+    aliquotas: { anexos: { I: ["3.2852", ""] }, impedimento: true,
+      origem: "Anexo I, 6ª faixa (receita bruta de 12 meses de R$ 4 milhões, alíquota efetiva de 9,55%). Acima do sublimite: sem IBS no Simples." } },
+  { nome: "NF-e · Dois itens, um com atividade inexistente", itens: [{ atividade: "01", base: "1000.00", ncm: "22030000" }, { atividade: "99", base: "200.00" }],
+    aliquotas: { anexos: { I: ["0.8246", "0.0092"] }, origem: "Anexo I, 2ª faixa (receita bruta de 12 meses de R$ 300 mil, alíquota efetiva de 5,32%)." } },
   // NFS-e: um único serviço, com o ISS que decide o par de alíquotas do anexo.
-  { nome: "NFS-e · Serviço (Anexo III)", tipo: "91", itens: [{ atividade: "07", base: "1000.00", nbs: "109052100", tributacao: "1", retencao: "1" }] },
-  { nome: "NFS-e · ISS retido pelo tomador", tipo: "91", itens: [{ atividade: "07", base: "1000.00", nbs: "109052100", tributacao: "1", retencao: "2" }] },
-  { nome: "NFS-e · Opção pelo Simples pendente", tipo: "91", situacao: "4", itens: [{ atividade: "07", base: "1000.00", nbs: "109052100", tributacao: "1", retencao: "1" }] },
-  { nome: "NFS-e · IBS e CBS pelo regime regular", tipo: "91", regimeIbsCbs: "3", itens: [{ atividade: "07", base: "1000.00", nbs: "109052100", tributacao: "1", retencao: "1" }] },
+  { nome: "NFS-e · Serviço (Anexo III)", tipo: "91", itens: [{ atividade: "07", base: "1000.00", nbs: "109052100", tributacao: "1", retencao: "1" }],
+    aliquotas: { anexos: { III: ["2.3874", "0.0263", "2.3591", "0.0260"] }, origem: "Anexo III, 5ª faixa (alíquota efetiva de 15,30%): exemplo do próprio motor." } },
+  { nome: "NFS-e · ISS retido pelo tomador", tipo: "91", itens: [{ atividade: "07", base: "1000.00", nbs: "109052100", tributacao: "1", retencao: "2" }],
+    aliquotas: { anexos: { III: ["1.2750", "0.0140", "1.2599", "0.0139"] }, origem: "Anexo III, 2ª faixa (receita bruta de 12 meses de R$ 250 mil, alíquota efetiva de 7,46%)." } },
+  { nome: "NFS-e · Opção pelo Simples pendente", tipo: "91", situacao: "4", itens: [{ atividade: "07", base: "1000.00", nbs: "109052100", tributacao: "1", retencao: "1" }],
+    aliquotas: { anexos: { III: ["0.9360", "0.0103", "0.9249", "0.0102"] }, origem: "Anexo III, 1ª faixa (receita bruta de 12 meses de R$ 120 mil, alíquota efetiva de 6%)." } },
+  { nome: "NFS-e · IBS e CBS pelo regime regular", tipo: "91", regimeIbsCbs: "3", itens: [{ atividade: "07", base: "1000.00", nbs: "109052100", tributacao: "1", retencao: "1" }],
+    aliquotas: { anexos: {}, origem: "IBS e CBS pelo regime regular: o motor não usa alíquotas do Simples." } },
+  { nome: "NFS-e · Construção civil (Anexo IV)", tipo: "91", itens: [{ atividade: "13", base: "20000.00", nbs: "101011200", tributacao: "1", retencao: "1" }],
+    aliquotas: { anexos: { IV: ["1.8518", "0.0204", "1.8299", "0.0202"] }, origem: "Anexo IV, 3ª faixa (receita bruta de 12 meses de R$ 500 mil, alíquota efetiva de 7,72%)." } },
+  { nome: "NFS-e · Fator \"r\" abaixo de 28% (Anexo V)", tipo: "91", itens: [{ atividade: "09", base: "5000.00", nbs: "114011100", tributacao: "1", retencao: "1" }],
+    aliquotas: { anexos: { V: ["3.0900", "0.0340", "3.0534", "0.0337"] }, fatorR: "false",
+      origem: "Anexo V, 3ª faixa (receita bruta de 12 meses de R$ 400 mil, alíquota efetiva de 17,03%)." } },
 ];
 const NFSE = "91";
 const ehNfse = () => $("tp-doc").value === NFSE;
@@ -145,16 +162,27 @@ const ehNfse = () => $("tp-doc").value === NFSE;
 let atividades = [];
 
 // ---------- alíquotas por anexo ----------
+const CAMPOS_DO_ANEXO = ["cbs", "ibs", "scbs", "sibs"];
 function montarAnexos() {
   const cabecalho = ["", "CBS", "IBS", "CBS sem redistrib. ISS", "IBS sem redistrib. ISS"];
   $("anexos").append(...cabecalho.map((t) => el("span", { className: "cab", textContent: t })));
   for (const anexo of ANEXOS) {
-    const [cbs, ibs] = ALIQUOTAS_EXEMPLO[anexo];
-    const [scbs, sibs] = SEM_REDISTRIBUICAO_EXEMPLO[anexo] ?? [null, null];
-    const entrada = (id, valor, desligado) => el("input", { id: `al-${anexo}-${id}`, inputMode: "decimal", value: valor ?? "", disabled: desligado, title: desligado ? "Só nos anexos III a V" : "" });
-    $("anexos").append(el("b", { textContent: `Anexo ${anexo}` }), entrada("cbs", cbs), entrada("ibs", ibs),
-      entrada("scbs", scbs, scbs === null), entrada("sibs", sibs, sibs === null));
+    const desligado = (campo) => campo.startsWith("s") && !COM_PAR_SEM_ISS.includes(anexo);
+    const entrada = (campo) => el("input", { id: `al-${anexo}-${campo}`, inputMode: "decimal", disabled: desligado(campo), title: desligado(campo) ? "Só nos anexos III a V" : "" });
+    $("anexos").append(el("b", { textContent: `Anexo ${anexo}` }), ...CAMPOS_DO_ANEXO.map(entrada));
   }
+}
+// Troca todo o bloco pelas alíquotas dadas: anexo, fator "r" ou impedimento ausentes ficam em branco/desligados.
+function preencherAliquotas({ anexos = {}, fatorR = "", impedimento = false, origem = "" }) {
+  for (const anexo of ANEXOS) {
+    const valores = anexos[anexo] ?? [];
+    CAMPOS_DO_ANEXO.forEach((campo, i) => { $(`al-${anexo}-${campo}`).value = valores[i] ?? ""; });
+  }
+  $("fator-r").value = fatorR;
+  $("impedimento").checked = impedimento;
+  $("origem-aliquotas").textContent = origem ? `Valores do exemplo: ${origem}` : "";
+  $("origem-aliquotas").hidden = !origem;
+  resumirAliquotas();
 }
 const numero = (id) => { const v = $(id).value.trim().replace(",", "."); return v === "" ? null : v; };
 function lerAnexos() {
@@ -169,9 +197,12 @@ function lerAnexos() {
   return anexos;
 }
 // O bloco fica recolhido: o resumo diz o que está preenchido sem abrir a grade.
+const percentual = (v) => (v === null ? "—" : `${Number(v).toLocaleString("pt-BR", { maximumFractionDigits: 4 })}%`);
 function resumirAliquotas() {
-  const preenchidos = Object.keys(lerAnexos());
-  const partes = [preenchidos.length ? `anexos ${preenchidos.join(", ")}` : "nenhum anexo preenchido"];
+  const anexos = Object.entries(lerAnexos());
+  const partes = anexos.length
+    ? anexos.map(([anexo, { cbs, ibs }]) => `Anexo ${anexo}: CBS ${percentual(cbs)}, IBS ${percentual(ibs)}`)
+    : ["nenhum anexo preenchido"];
   if ($("fator-r").value) partes.push(`fator "r" ${$("fator-r").value === "true" ? "≥ 28%" : "< 28%"}`);
   if ($("impedimento").checked) partes.push("impedido pelo sublimite");
   $("resumo-aliquotas").textContent = partes.join(" · ");
@@ -270,10 +301,12 @@ async function aplicarExemplo(exemplo) {
   $("situacao-simples").value = exemplo.situacao ?? "3";
   $("regime-ibs-cbs").value = exemplo.regimeIbsCbs ?? "1";
   $("regime-tributos").value = "1";
+  preencherAliquotas(exemplo.aliquotas ?? {});
   $("itens").replaceChildren();
   for (const item of exemplo.itens) novoItem(item);
   ajustarAoDocumento();
   $("erro").textContent = "";
+  calcularAgora();
 }
 
 // ---------- cálculo ----------
@@ -387,10 +420,11 @@ $("tp-doc").onchange = () => {
   for (const s of document.querySelectorAll(".atividade")) preencherAtividades(s, s.value);
   ajustarAoDocumento();
 };
-$("bloco-aliquotas").oninput = resumirAliquotas;
+// Mexeu nas alíquotas: deixam de ser as do exemplo.
+$("bloco-aliquotas").oninput = () => { $("origem-aliquotas").hidden = true; resumirAliquotas(); };
 prepararServidor(carregarCatalogos);
 montarAnexos();
-resumirAliquotas();
+preencherAliquotas(ALIQUOTAS_INICIAIS);
 novoItem({ atividade: "01", base: "1000.00", ncm: "22030000" });
 carregarCatalogos();
 </script>

@@ -108,16 +108,24 @@ async function mostrarVersoes() {
   $("versao").textContent = partes.join(" · ");
 }
 
-// Lista suspensa de exemplos prontos: escolher um preenche a tela e a lista volta ao rótulo.
+// Lista suspensa de exemplos prontos: escolher um preenche a tela e o rótulo passa a dizer
+// qual exemplo está carregado. A lista volta ao rótulo para o mesmo exemplo poder ser recarregado.
 function prepararExemplos(exemplos, aplicar) {
   const lista = $("exemplo");
+  const rotulo = lista.options[0];
   lista.append(...exemplos.map((exemplo, i) => el("option", { value: String(i), textContent: exemplo.nome })));
   lista.onchange = () => {
     const exemplo = exemplos[Number(lista.value)];
     lista.value = "";
-    if (exemplo) aplicar(exemplo);
+    if (!exemplo) return;
+    rotulo.textContent = `Exemplo selecionado: ${exemplo.nome}`;
+    lista.title = rotulo.textContent;
+    aplicar(exemplo);
   };
 }
+
+// Depois de carregar um exemplo, calcula na hora: as alíquotas efetivas já aparecem no resultado.
+const calcularAgora = () => $("formulario").requestSubmit();
 
 // Campos opcionais de um item, recolhidos; o resumo mostra o que está preenchido.
 function camposOpcionais(...campos) {

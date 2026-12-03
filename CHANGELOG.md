@@ -10,6 +10,27 @@ da primeira entrada abaixo.
 
 As versões 0.0.1 a 0.6.0 foram numeradas depois, em 01/12/2026, a partir do histórico do git.
 
+## [0.14.0] — 2026-12-03
+
+### Adicionado
+- Regime Regular: novos exemplos de **profissão regulamentada** (advocacia, redução de 30%,
+  classificação 200052), **serviços de construção civil** e **cessão de mão de obra para
+  construção civil** (redução de 50%). A tabela oficial não tem classificação própria para
+  construção civil: as duas usam a 200046 ("Operações com bens imóveis", art. 261 da LC 214) e se
+  diferenciam pelo NBS (101011200 e 118012100).
+- Regime Regular: **NFS-e (91)** na lista de documentos. A classificação 200052 só é aceita em NFS-e.
+- Simples Nacional: exemplos de **construção civil (Anexo IV)** e **fator "r" abaixo de 28% (Anexo V)**.
+
+### Corrigido
+- Simples Nacional: as **alíquotas efetivas** eram as mesmas em todos os exemplos. Agora cada
+  exemplo carrega as do seu cenário (anexo, faixa de receita, fator "r", impedimento pelo
+  sublimite), mostradas no resumo do bloco e com a origem dos valores. São ilustrativas: a CBS é a
+  parcela de PIS e Cofins da faixa da LC 123; o IBS e o par sem redistribuição do ISS seguem a
+  proporção do exemplo do motor.
+- Ao carregar um exemplo (Regime Regular e Simples Nacional), a tela configura tudo o que muda nele
+  (documento, local, NBS/NCM, alíquotas) e volta ao padrão o que o exemplo não usa, **calcula na
+  hora** e a lista passa a mostrar "Exemplo selecionado: …" em vez de voltar a "Carregar um exemplo".
+
 ## [0.13.0] — 2026-12-01
 
 ### Adicionado

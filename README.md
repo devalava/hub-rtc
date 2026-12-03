@@ -21,12 +21,15 @@ oficial, por API e por tela web (`index.html`):
 - Resultado por item e em total, com a alíquota efetiva (já com a redução) e a memória de
   cálculo do motor.
 - Exemplos prontos: tributação integral, medicamento (redução de 60%), bares e restaurantes
-  (40%), isenção, imunidade, obras e bens imóveis (50%), oficina automotiva e vários itens.
+  (40%), profissão regulamentada (30%), serviços de construção civil, cessão de mão de obra para
+  construção civil e operações com bens imóveis (50%), isenção, imunidade, oficina automotiva,
+  operações em 2027 e vários itens. Cada exemplo configura documento, NBS/NCM e alíquotas, calcula
+  na hora e fica indicado na lista ("Exemplo selecionado: …").
 - Fatos geradores a partir de 01/01/2027: a tela pede as alíquotas nominais (CBS, IBS estadual e
   municipal) e avisa que o cálculo é uma simulação com os valores informados.
 - Imposto Seletivo por item (ad valorem e ad rem), a partir de 2027: com ele, o motor calcula a
   base de CBS e IBS (base do IS + imposto) e a tela deixa de pedir essa base.
-- NBS por item (serviços) e tipo de documento (NF-e, NFC-e, CT-e) opcionais. Com tipo de documento,
+- NBS por item (serviços) e tipo de documento (NF-e, NFC-e, CT-e, NFS-e) opcionais. Com tipo de documento,
   o motor confere se NCM ou NBS são permitidos para a classificação (ex.: NF-e com a classificação
   000001 não aceita NBS) e a tela mostra a mensagem dele.
 - Erros do motor traduzidos: 422 para recusa (ex.: CST inexistente), 503 para motor fora do ar.
@@ -88,7 +91,8 @@ motor do Regime Regular:
 - Opção pelo Simples pendente: o motor zera o valor devido e calcula o pendente/suspenso, que o
   Hub devolve em `cbs_pendente`/`ibs_pendente` por item e em `totais_pendentes`.
 - Alíquotas efetivas do período informadas por anexo (I a V, com o par sem redistribuição do
-  ISS nos anexos III a V), fator "r" e impedimento pelo sublimite.
+  ISS nos anexos III a V), fator "r" e impedimento pelo sublimite. Cada exemplo pronto traz as
+  alíquotas do seu cenário (anexo e faixa de receita), mostradas no resumo do bloco.
 - Atividade do Simples Nacional escolhida numa lista vinda do motor, filtrada pelo tipo de documento.
 - Item que o motor não consegue calcular (atividade inexistente, alíquota do anexo ausente,
   classificação incompatível) aparece com a mensagem dele, sem derrubar os demais itens.
@@ -139,7 +143,7 @@ sem rebuild). Tudo o que muda está no [CHANGELOG](CHANGELOG.md).
 
 ### Limitações conhecidas
 
-- Regime Regular: o tipo de documento da tela lista só NF-e, NFC-e e CT-e (NFS-e e outros ficam para depois). O CST e a
+- Regime Regular: o tipo de documento da tela lista só NF-e, NFC-e, CT-e e NFS-e (os demais ficam para depois). O CST e a
   classificação do Imposto Seletivo são digitados (padrão 000 / 000001), sem lista de seleção.
 - Só foram testados tributação integral, reduções, isenção e imunidade. Crédito presumido,
   monofasia, diferimento e compra governamental não foram exercitados.

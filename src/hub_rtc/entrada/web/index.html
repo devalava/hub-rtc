@@ -39,6 +39,7 @@
               <option value="55">NF-e (55)</option>
               <option value="65">NFC-e (65)</option>
               <option value="57">CT-e (57)</option>
+              <option value="91">NFS-e (91)</option>
             </select></div>
         </div>
       </section>
@@ -97,18 +98,33 @@
 
 <script src="comum.js"></script>
 <script>
+// Cada exemplo traz o que muda nele: documento, local, NBS/NCM e alíquotas nominais (2027 em diante).
+// O que o exemplo não diz volta ao padrão, para nada de um exemplo anterior ficar na tela.
+const ITEM = (cst, classificacao, base, extra = {}) => ({ cst, classificacao, base, ...extra });
 const EXEMPLOS = [
-  { nome: "Tributação integral", itens: [["000", "000001", "100.00"]] },
-  { nome: "Medicamento (redução de 60%)", itens: [["200", "200032", "100.00"]] },
-  { nome: "Bares e restaurantes (redução de 40%)", itens: [["200", "200047", "100.00"]] },
-  { nome: "Isenção", itens: [["400", "400001", "100.00"]] },
-  { nome: "Imunidade", itens: [["410", "410001", "100.00"]] },
-  { nome: "Obras e bens imóveis (redução de 50%)", itens: [["200", "200046", "50000.00"]] },
-  { nome: "Oficina / reparo automotivo (sem redução)", itens: [["000", "000001", "800.00"], ["000", "000001", "350.00"]] },
-  { nome: "Operação em 2027 (alíquotas nominais)", data: "2027-01-05", itens: [["000", "000001", "100.00"]] },
-  { nome: "Imposto Seletivo (2027)", data: "2027-01-05", itens: [["000", "000001", "", { base: "188.00", quantidade: "1", unidade: "UN" }]] },
-  { nome: "Vários itens", itens: [["000", "000001", "250.55"], ["200", "200032", "80.00"], ["400", "400001", "40.00"]] },
+  { nome: "Tributação integral", itens: [ITEM("000", "000001", "100.00")] },
+  { nome: "Medicamento (redução de 60%)", documento: "55", itens: [ITEM("200", "200032", "100.00", { ncm: "30049099" })] },
+  { nome: "Bares e restaurantes (redução de 40%)", documento: "65", itens: [ITEM("200", "200047", "100.00")] },
+  { nome: "Profissão regulamentada · advocacia (redução de 30%)", documento: "91",
+    itens: [ITEM("200", "200052", "5000.00", { nbs: "113012000" })] },
+  { nome: "Serviços de construção civil (redução de 50%)", documento: "91",
+    itens: [ITEM("200", "200046", "50000.00", { nbs: "101011200" })] },
+  { nome: "Cessão de mão de obra para construção civil (redução de 50%)", documento: "91",
+    itens: [ITEM("200", "200046", "20000.00", { nbs: "118012100" })] },
+  { nome: "Operações com bens imóveis (redução de 50%)", itens: [ITEM("200", "200046", "50000.00")] },
+  { nome: "Isenção", itens: [ITEM("400", "400001", "100.00")] },
+  { nome: "Imunidade", itens: [ITEM("410", "410001", "100.00")] },
+  { nome: "Oficina / reparo automotivo (sem redução)", itens: [ITEM("000", "000001", "800.00"), ITEM("000", "000001", "350.00")] },
+  { nome: "Operação em 2027 (alíquotas nominais)", data: "2027-01-05", itens: [ITEM("000", "000001", "100.00")] },
+  { nome: "Medicamento em 2027 (alíquotas nominais, redução de 60%)", data: "2027-01-05", documento: "55",
+    itens: [ITEM("200", "200032", "100.00", { ncm: "30049099" })] },
+  { nome: "Imposto Seletivo (2027)", data: "2027-01-05",
+    itens: [ITEM("000", "000001", "", { seletivo: { base: "188.00", quantidade: "1", unidade: "UN" } })] },
+  { nome: "Vários itens", itens: [ITEM("000", "000001", "250.55"), ITEM("200", "200032", "80.00"), ITEM("400", "400001", "40.00")] },
 ];
+// Alíquotas nominais do exemplo do próprio motor; um exemplo pode trocar qualquer uma (chave = id do campo).
+const ALIQUOTAS_PADRAO = { "aliq-cbs": "8.8", "aliq-ibs-uf": "8.85", "aliq-ibs-mun": "8.85", "aliq-is-valorem": "10", "aliq-is-rem": "0.5" };
+const LOCAL_PADRAO = { uf: "RJ", municipio: "3304557" };
 
 let catalogo = [];
 // Pedido do último cálculo mostrado: o CSV sai igual ao resultado na tela.
@@ -146,12 +162,12 @@ async function carregarCatalogo() {
 }
 
 // ---------- itens ----------
-function novoItem({ cst = "", classificacao = "", base = "", seletivo = null } = {}) {
+function novoItem({ cst = "", classificacao = "", base = "", ncm: ncmInicial = "", nbs: nbsInicial = "", seletivo = null } = {}) {
   const selCst = el("select", { className: "cst", required: true });
   const selClass = el("select", { className: "classificacao", required: true });
   const campoBase = el("input", { className: "base", inputMode: "decimal", placeholder: "100.00", value: base });
-  const ncm = el("input", { className: "ncm", maxLength: 8 });
-  const nbs = el("input", { className: "nbs", maxLength: 9, inputMode: "numeric", placeholder: "109052100" });
+  const ncm = el("input", { className: "ncm", maxLength: 8, value: ncmInicial });
+  const nbs = el("input", { className: "nbs", maxLength: 9, inputMode: "numeric", placeholder: "109052100", value: nbsInicial });
   const remover = el("button", { type: "button", className: "remover", title: "Remover item", textContent: "×" });
   const campoIs = (classe, rotulo, valor, extra = {}) => campo(rotulo, el("input", { className: classe, value: valor, ...extra }));
   const blocoIs = el("details", { className: "mais seletivo", open: Boolean(seletivo) },
@@ -179,12 +195,16 @@ function novoItem({ cst = "", classificacao = "", base = "", seletivo = null } =
 
 async function aplicarExemplo(exemplo) {
   $("data").value = exemplo.data ?? hojeLocal();
-  atualizarAliquotas();
+  $("uf").value = exemplo.uf ?? LOCAL_PADRAO.uf;
+  $("municipio").value = exemplo.municipio ?? LOCAL_PADRAO.municipio;
+  $("tp-doc").value = exemplo.documento ?? "";
+  for (const [id, valor] of Object.entries({ ...ALIQUOTAS_PADRAO, ...exemplo.aliquotas })) $(id).value = valor;
   await carregarCatalogo();
   $("itens").replaceChildren();
-  for (const [cst, classificacao, base, seletivo] of exemplo.itens) novoItem({ cst, classificacao, base, seletivo });
+  for (const item of exemplo.itens) novoItem(item);
   atualizarAliquotas();
   $("erro").textContent = "";
+  calcularAgora();
 }
 
 // ---------- cálculo ----------

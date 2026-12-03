@@ -21,6 +21,7 @@ from hub_rtc.casos_de_uso.administrar_usuarios import AdministrarUsuarios
 from hub_rtc.casos_de_uso.calcular_lote import CalcularLote
 from hub_rtc.casos_de_uso.calcular_regime_regular import CalcularRegimeRegular
 from hub_rtc.casos_de_uso.calcular_simples_nacional import CalcularSimplesNacional
+from hub_rtc.casos_de_uso.comparar_regimes import CompararRegimes
 from hub_rtc.casos_de_uso.consultar_atividades_simples import ConsultarAtividadesSimples
 from hub_rtc.casos_de_uso.consultar_codigos import ConsultarCodigos
 from hub_rtc.casos_de_uso.consultar_situacoes_tributarias import ConsultarSituacoesTributarias
@@ -43,6 +44,7 @@ from hub_rtc.entrada.api_acesso import (
     criar_roteador_acesso,
 )
 from hub_rtc.entrada.api_admin import criar_roteador_admin
+from hub_rtc.entrada.api_comparativo import criar_roteador_comparativo
 from hub_rtc.entrada.api_consulta import criar_roteador_consulta
 from hub_rtc.entrada.api_danfse import criar_roteador_danfse
 from hub_rtc.entrada.api_historico import criar_roteador_historico
@@ -115,6 +117,7 @@ def criar_aplicacao() -> FastAPI:
             registrar,
         ),
         criar_roteador_lote(CalcularLote(regime_regular), registrar),
+        criar_roteador_comparativo(CompararRegimes(regime_regular)),
         criar_roteador_consulta(
             ConsultarCodigos(ConsultaRegimeRegular(cliente_regime_regular), regime_regular)
         ),

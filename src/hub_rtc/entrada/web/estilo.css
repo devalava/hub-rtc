@@ -66,7 +66,7 @@ summary { cursor:pointer; font-weight:600; }
 .nota { color:var(--suave); font-size:.85rem; margin:0 0 10px; }
 #nota-simulado { background:var(--marca-fraca); border-radius:6px; padding:8px 10px; font-size:.85rem; margin:0 0 10px; }
 [hidden] { display:none !important; }
-.navegacao { display:flex; gap:8px; }
+.navegacao { display:flex; gap:8px; flex-wrap:wrap; }
 .navegacao a { padding:6px 12px; border-radius:6px; border:1px solid var(--borda); color:var(--texto); text-decoration:none; font-size:.9rem; }
 .navegacao a[aria-current="page"] { background:var(--marca); border-color:var(--marca); color:var(--sobre-marca); font-weight:600; }
 .anexos { display:grid; grid-template-columns: auto 1fr 1fr 1fr 1fr; gap:6px 8px; align-items:center; font-size:.85rem; }
@@ -121,3 +121,31 @@ textarea { min-height:240px; resize:vertical; font:.8rem/1.4 ui-monospace, Conso
 pre { overflow:auto; max-height:320px; padding:10px; border-radius:6px; background:var(--marca-fraca); font-size:.8rem; }
 
 #lista td:nth-child(1), #lista td:nth-child(2) { white-space:nowrap; }
+
+/* Comparativo: receitas e compras numeradas, grade das alíquotas por ano e cenários. */
+#receitas, #compras { counter-reset: item; }
+#receitas .item::before { content: "Receita " counter(item); }
+#compras .item::before { content: "Compra " counter(item); }
+.item .marcar { margin:0; font-size:.85rem; }
+.anos { display:grid; grid-template-columns: 70px repeat(5, minmax(0, 1fr)); gap:6px 8px; align-items:end; font-size:.85rem; }
+.anos .cab { color:var(--suave); font-size:.72rem; line-height:1.2; }
+.anos input { padding:6px; min-width:0; }
+.ano { margin:0 0 18px; }
+.ano h3 { font-size:.95rem; margin:0 0 8px; }
+.ano td:first-child small { color:var(--marca); }
+tr.forte td, td.forte { font-weight:700; }
+td.melhor { color:#067647; }
+td.pior { color:var(--erro); }
+[data-theme=dark] td.melhor { color:#75e0a7; }
+.premissas { margin:8px 0 0; padding-left:18px; font-size:.85rem; }
+.premissas li { margin-bottom:4px; }
+
+/* Impressão: só o resultado, como relatório. */
+@media print {
+  .topo, #servidor, form, #imprimir, #fontes, #versao { display:none !important; }
+  body { background:#fff; color:#000; }
+  .colunas { display:block; }
+  section { border:0; padding:0; }
+  details { border:0; padding:0; }
+  details > summary { list-style:none; }
+}

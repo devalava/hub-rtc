@@ -98,6 +98,23 @@ motor do Regime Regular:
   classificação incompatível) aparece com a mensagem dele, sem derrubar os demais itens.
 - Mostra o regime de apuração, os avisos e a memória de cálculo. O cálculo vale a partir de 2027.
 
+**Comparativo regime atual x reforma** do optante do Simples, por API e pela tela
+`comparativo.html` (aba "Comparativo"):
+
+- Um mês da empresa: receita dos últimos 12 meses, receitas do mês por anexo (com a classificação
+  que teriam no regime regular), compras do mês (de fornecedor do regime regular ou do Simples) e
+  ISS/ICMS pago fora do DAS (ex.: ISS fixo).
+- O DAS de hoje sai das tabelas da LC 123 (faixa, alíquota efetiva, partilha por tributo e teto de
+  5% do ISS), conferidas por testes, inclusive contra um relatório real do Domínio.
+- Três cenários em 2027/2028 e em 2033: **hoje**, **reforma com tudo no Simples** (a CBS ocupa a
+  parte de PIS e Cofins; em 2033 o IBS ocupa a de ICMS e ISS, e o ISS fixo acaba) e **reforma com
+  IBS e CBS por fora** (LC 214, art. 41, § 3º: débito e crédito pelo motor oficial do Regime Regular,
+  crédito de fornecedor do Simples limitado ao que ele pagou no DAS).
+- Total, diferença em R$ e % e o cenário de menor custo no mês; DAS por tributo; débito, crédito,
+  valor a recolher e saldo credor de CBS e IBS. Botão **Imprimir** para guardar como relatório.
+- Alíquotas de 2027 e 2033 editáveis (as oficiais ainda não existem; os valores iniciais são
+  estimativas).
+
 ### API do Hub
 
 | Rota | O que faz |
@@ -114,6 +131,7 @@ motor do Regime Regular:
 | `GET /api/situacoes-tributarias?data=AAAA-MM-DD` | Lista CSTs e classificações vigentes na data |
 | `POST /api/calculos/simples-nacional` | Calcula CBS e IBS de uma operação do Simples Nacional |
 | `GET /api/atividades-simples?data=AAAA-MM-DD` | Lista as atividades do Simples Nacional vigentes na data |
+| `POST /api/comparativos/simples-reforma` | Compara um mês do optante do Simples: hoje x reforma (tudo no Simples ou IBS e CBS por fora), em 2027/2028 e 2033+ |
 | `POST /api/entrar` | Entra com usuário e senha e devolve o token da sessão |
 | `GET /api/eu` | Diz quem está logado e se é administrador |
 | `/api/admin/usuarios` | Lista, cria, troca senha, muda papel e remove usuários (só administrador, só pelo próprio Hub) |
@@ -154,6 +172,8 @@ sem rebuild). Tudo o que muda está no [CHANGELOG](CHANGELOG.md).
 - Simples Nacional: a compra governamental (`tpEnteGov`) ainda não existe. MEI e não optante
   são recusados pelo próprio motor (fora do escopo do cálculo do Simples). As alíquotas efetivas
   são digitadas pelo usuário: o Hub não as calcula a partir da receita acumulada.
+- Comparativo: só 2027/2028 e 2033 em diante (a transição de 2029 a 2032 não é simulada); o IBS
+  de teste dentro do DAS em 2027 e 2028 não entra; IPI mantido como hoje; não fica no histórico.
 - DANFSe: o Hub não emite nem autoriza a NFS-e. Ele só desenha o PDF a partir do XML de uma nota já
   emitida (o gerador exige o XML completo, com a raiz `NFSe`). O limite do XML é 5 MB.
 

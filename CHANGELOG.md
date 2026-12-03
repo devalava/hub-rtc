@@ -10,6 +10,28 @@ da primeira entrada abaixo.
 
 As versões 0.0.1 a 0.6.0 foram numeradas depois, em 01/12/2026, a partir do histórico do git.
 
+## [0.15.0] — 2026-12-03
+
+### Adicionado
+- **Comparativo regime atual x reforma** (nova aba "Comparativo" e
+  `POST /api/comparativos/simples-reforma`), para o optante do Simples Nacional. A partir de um mês
+  da empresa (receita dos últimos 12 meses, receitas por anexo, compras e ISS/ICMS pago fora do DAS),
+  compara três cenários em 2027/2028 e em 2033:
+  - **hoje**: o DAS pelas tabelas da LC 123 (faixa, alíquota efetiva e partilha por tributo);
+  - **reforma, tudo no Simples**: a CBS ocupa a parte de PIS e Cofins e, em 2033, o IBS a de ICMS
+    e ISS (o ISS fixo deixa de existir);
+  - **reforma, IBS e CBS por fora** (LC 214, art. 41, § 3º): débito das vendas e crédito das compras
+    calculados pelo motor oficial do Regime Regular; crédito de fornecedor do Simples limitado ao
+    que ele pagou no DAS (art. 47, § 9º, II).
+- Mostra total, diferença (R$ e %), cenário de menor custo, DAS por tributo, débito, crédito, valor a
+  recolher e saldo credor de CBS e IBS, enquadramento (faixa e alíquota efetiva) e as premissas.
+  Botão "Imprimir" para guardar como relatório.
+- Exemplos prontos, entre eles o escritório de contabilidade do relatório do Domínio: o Hub
+  reproduz o DAS dele centavo a centavo (R$ 889,50) e o DAS sem PIS e Cofins (R$ 665,81).
+
+### Corrigido
+- O menu do topo quebra linha em telas estreitas, em vez de alargar a página no celular.
+
 ## [0.14.2] — 2026-12-03
 
 ### Alterado

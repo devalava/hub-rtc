@@ -10,6 +10,13 @@ da primeira entrada abaixo.
 
 As versões 0.0.1 a 0.6.0 foram numeradas depois, em 01/12/2026, a partir do histórico do git.
 
+## [0.14.2] — 2026-12-03
+
+### Alterado
+- Regime Regular: o exemplo "Profissão regulamentada · advocacia" passa a se chamar
+  "Profissão regulamentada (redução de 30%)", porque a redução do art. 127 vale para qualquer
+  profissão regulamentada. O exemplo continua com o NBS de serviços jurídicos (113012000).
+
 ## [0.14.1] — 2026-12-03
 
 ### Corrigido

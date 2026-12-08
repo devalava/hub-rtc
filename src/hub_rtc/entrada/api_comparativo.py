@@ -35,6 +35,7 @@ class ReceitaPedido(BaseModel):
     valor: Decimal
     classificacao_tributaria: str = "000001"
     tributo_local_fora_do_das: bool = False
+    descricao: str = ""
 
     def para_dominio(self) -> Receita:
         return Receita(
@@ -42,16 +43,27 @@ class ReceitaPedido(BaseModel):
             self.valor,
             self.classificacao_tributaria,
             self.tributo_local_fora_do_das,
+            self.descricao.strip(),
         )
 
 
 class CompraPedido(BaseModel):
+    """Compra ou serviço tomado. gera_credito falso: uso ou consumo pessoal (sem crédito)."""
+
     valor: Decimal
     fornecedor_do_simples: bool = False
     classificacao_tributaria: str = "000001"
+    descricao: str = ""
+    gera_credito: bool = True
 
     def para_dominio(self) -> Compra:
-        return Compra(self.valor, self.fornecedor_do_simples, self.classificacao_tributaria)
+        return Compra(
+            self.valor,
+            self.fornecedor_do_simples,
+            self.classificacao_tributaria,
+            self.descricao.strip(),
+            self.gera_credito,
+        )
 
 
 class AnoPedido(BaseModel):

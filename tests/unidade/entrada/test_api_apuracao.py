@@ -1,0 +1,92 @@
+from decimal import Decimal
+from typing import Any
+
+from fastapi.testclient import TestClient
+
+from hub_rtc.casos_de_uso.apurar_ibs_cbs import ApurarIbsCbs
+from hub_rtc.dominio.operacao import Operacao
+from hub_rtc.dominio.resultado import ResultadoCalculo, TributosDoItem
+from hub_rtc.entrada.api import criar_app
+from hub_rtc.entrada.api_apuracao import criar_roteador_apuracao
+
+D = Decimal
+
+PEDIDO: dict[str, Any] = {
+    "lancamentos": [
+        {
+            "tipo": "prestado",
+            "descricao": "Honorários contábeis",
+            "valor": "20000",
+            "classificacao_tributaria": "200052",
+        },
+        {"tipo": "tomado", "descricao": "Advogado", "valor": "4000"},
+        {"tipo": "compra", "descricao": "Material", "valor": "1000", "fornecedor_do_simples": True},
+        {"tipo": "tomado", "descricao": "Despesa pessoal", "valor": "500", "gera_credito": False},
+    ],
+    "anos": [
+        {
+            "ano": 2027,
+            "cbs": "8.8",
+            "ibs_estadual": "0.05",
+            "ibs_municipal": "0.05",
+            "fornecedor_simples_cbs": "1.1612",
+            "fornecedor_simples_ibs": "0.0129",
+        }
+    ],
+}
+
+
+class MotorFalso:
+    """10% de CBS e nada de IBS sobre a base de cada item."""
+
+    def calcular(self, operacao: Operacao) -> ResultadoCalculo:
+        return ResultadoCalculo(
+            tuple(
+                TributosDoItem(i.numero, D(0), (i.base_calculo or D(0)) / 10, D(0), D(0), D(0))
+                for i in operacao.itens
+            )
+        )
+
+
+def cliente() -> TestClient:
+    return TestClient(criar_app([criar_roteador_apuracao(ApurarIbsCbs(MotorFalso()))]))
+
+
+def test_apura_debito_credito_e_lista_cada_lancamento() -> None:
+    resposta = cliente().post("/api/apuracoes/ibs-cbs", json=PEDIDO)
+
+    assert resposta.status_code == 200
+    corpo = resposta.json()
+    ano = corpo["anos"][0]
+    assert ano["ano"] == 2027
+    assert ano["valor_por_tipo"] == {"prestado": "20000", "tomado": "4500", "compra": "1000"}
+    assert ano["iva"]["debito"]["cbs"] == "2000"
+    assert D(ano["iva"]["credito_fornecedor_regular"]["cbs"]) == D(400)
+    assert D(ano["iva"]["credito_fornecedor_simples"]["cbs"]) == D("11.61")
+    assert D(ano["iva"]["a_recolher"]["cbs"]) == D("1588.39")
+    assert [x["efeito"] for x in ano["lancamentos"]] == [
+        "debito",
+        "credito",
+        "credito_simples",
+        "sem_credito",
+    ]
+    assert ano["lancamentos"][0]["descricao"] == "Honorários contábeis"
+    assert len(corpo["avisos"]) == 1
+
+
+def test_tipo_desconhecido_e_recusado() -> None:
+    pedido = {**PEDIDO, "lancamentos": [{"tipo": "outro", "valor": "1"}]}
+
+    assert cliente().post("/api/apuracoes/ibs-cbs", json=pedido).status_code == 422
+
+
+def test_prestado_com_fornecedor_do_simples_e_recusado_com_mensagem() -> None:
+    pedido = {
+        **PEDIDO,
+        "lancamentos": [{"tipo": "prestado", "valor": "1", "fornecedor_do_simples": True}],
+    }
+
+    resposta = cliente().post("/api/apuracoes/ibs-cbs", json=pedido)
+
+    assert resposta.status_code == 422
+    assert "tomados e compras" in resposta.json()["erro"]

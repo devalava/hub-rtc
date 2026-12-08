@@ -50,6 +50,14 @@ FEDERAIS_EXTINTOS = (PIS, COFINS)
 LOCAIS_EXTINTOS = (ICMS, ISS)
 
 
+TAMANHO_DA_DESCRICAO = 120
+
+
+def exigir_descricao(descricao: str) -> None:
+    if len(descricao) > TAMANHO_DA_DESCRICAO:
+        raise OperacaoInvalida(f"descrição deve ter até {TAMANHO_DA_DESCRICAO} caracteres")
+
+
 def centavos(valor: Decimal) -> Decimal:
     return valor.quantize(CENTAVO, rounding=ROUND_HALF_EVEN)
 
@@ -94,10 +102,12 @@ class Receita:
     classificacao_tributaria: str = "000001"
     # Hoje o ICMS ou o ISS desta receita não entra no DAS (ex.: ISS fixo, ICMS por substituição).
     tributo_local_fora_do_das: bool = False
+    descricao: str = ""
 
     def __post_init__(self) -> None:
         if self.valor < 0:
             raise OperacaoInvalida("valor da receita não pode ser negativo")
+        exigir_descricao(self.descricao)
         exigir_digitos(
             self.classificacao_tributaria, TAMANHO_CLASSIFICACAO, "classificação tributária"
         )
@@ -110,15 +120,19 @@ class Receita:
 
 @dataclass(frozen=True)
 class Compra:
-    """Compra do mês. De optante do Simples, o crédito é o que o fornecedor pagou no DAS."""
+    """Compra ou serviço tomado do mês. De optante do Simples, o crédito é o que o fornecedor
+    pagou no DAS. Gasto de uso ou consumo pessoal não dá crédito (LC 214, art. 57)."""
 
     valor: Decimal
     fornecedor_do_simples: bool = False
     classificacao_tributaria: str = "000001"
+    descricao: str = ""
+    gera_credito: bool = True
 
     def __post_init__(self) -> None:
         if self.valor < 0:
             raise OperacaoInvalida("valor da compra não pode ser negativo")
+        exigir_descricao(self.descricao)
         exigir_digitos(
             self.classificacao_tributaria, TAMANHO_CLASSIFICACAO, "classificação tributária"
         )
@@ -236,7 +250,7 @@ def operacao_do_mes(pedido: PedidoComparativo, aliquotas: AliquotasDoAno) -> Ope
         ItemOperacao(n, r.cst, r.classificacao_tributaria, r.valor)
         for n, r in enumerate(pedido.receitas, start=1)
     ]
-    regulares = [c for c in pedido.compras if not c.fornecedor_do_simples]
+    regulares = [c for c in pedido.compras if c.gera_credito and not c.fornecedor_do_simples]
     compras = [
         ItemOperacao(
             len(vendas) + n, c.classificacao_tributaria[:3], c.classificacao_tributaria, c.valor
@@ -303,7 +317,9 @@ def apurar_iva(
 
     debito = somar([ParDeTributos(i.cbs, i.ibs) for i in calculado.itens if i.numero <= vendas])
     credito = somar([ParDeTributos(i.cbs, i.ibs) for i in calculado.itens if i.numero > vendas])
-    do_simples = sum((c.valor for c in pedido.compras if c.fornecedor_do_simples), ZERO)
+    do_simples = sum(
+        (c.valor for c in pedido.compras if c.gera_credito and c.fornecedor_do_simples), ZERO
+    )
     credito_simples = ParDeTributos(
         centavos(do_simples * aliquotas.fornecedor_simples_cbs / CEM),
         centavos(do_simples * aliquotas.fornecedor_simples_ibs / CEM),

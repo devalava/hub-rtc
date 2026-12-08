@@ -10,6 +10,25 @@ da primeira entrada abaixo.
 
 As versões 0.0.1 a 0.6.0 foram numeradas depois, em 01/12/2026, a partir do histórico do git.
 
+## [0.16.0] — 2026-12-03
+
+### Adicionado
+- **Apuração do mês de IBS e CBS por lançamentos** (nova aba "Apuração" e
+  `POST /api/apuracoes/ibs-cbs`), para empresa do Lucro Presumido ou Real e para o optante do
+  Simples que recolhe IBS e CBS por fora. Cada evento do mês é um lançamento: **serviço prestado ou
+  venda** (débito), **serviço tomado** ou **compra** (crédito), com descrição e valor.
+  - A redução de alíquota é só de quem presta (ex.: profissão regulamentada, 30%): o tomado entra
+    com tributação integral, salvo se a nota do fornecedor veio com redução.
+  - Fornecedor do Simples dá só o crédito que pagou no DAS; gasto de uso ou consumo pessoal pode
+    ser marcado "sem crédito" (aparece na lista, mas não abate o débito).
+  - Resultado por ano: débito, crédito, valor a recolher e saldo credor de CBS e IBS, e o efeito de
+    cada lançamento, pelo motor oficial. Exemplos prontos e botão "Imprimir".
+
+### Alterado
+- Comparativo: as compras passam a ser "compras e serviços tomados", com descrição e a marcação
+  "uso ou consumo pessoal" (sem crédito no cenário com IBS e CBS por fora). Receitas também
+  ganham descrição.
+
 ## [0.15.0] — 2026-12-03
 
 ### Adicionado

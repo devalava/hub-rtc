@@ -82,3 +82,28 @@ def test_devolve_o_enquadramento_de_cada_anexo() -> None:
 
     assert [(e.anexo, e.faixa) for e in resultado.enquadramentos] == [("I", 1)]
     assert resultado.avisos == ()
+
+
+def test_compra_sem_credito_nao_abate_o_debito_do_hibrido() -> None:
+    motor = MotorFalso()
+    base = pedido()
+    com_pessoal = PedidoComparativo(
+        receita_bruta_12_meses=base.receita_bruta_12_meses,
+        uf=base.uf,
+        municipio=base.municipio,
+        receitas=base.receitas,
+        anos=base.anos,
+        compras=(
+            Compra(D(400), descricao="Advogado"),
+            Compra(D(300), descricao="Despesa pessoal", gera_credito=False),
+            Compra(D(200), fornecedor_do_simples=True, gera_credito=False),
+        ),
+    )
+
+    resultado = CompararRegimes(motor).executar(com_pessoal)
+
+    assert len(motor.recebidas[0].itens) == 2  # a venda e só a compra com crédito
+    iva = resultado.anos[0].cenarios[2].iva
+    assert iva is not None
+    assert iva.credito_fornecedor_regular.cbs == D(40)
+    assert iva.credito_fornecedor_simples.total == D(0)

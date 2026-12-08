@@ -102,7 +102,8 @@ motor do Regime Regular:
 `comparativo.html` (aba "Comparativo"):
 
 - Um mês da empresa: receita dos últimos 12 meses, receitas do mês por anexo (com a classificação
-  que teriam no regime regular), compras do mês (de fornecedor do regime regular ou do Simples) e
+  que teriam no regime regular), compras e serviços tomados do mês (de fornecedor do regime regular
+  ou do Simples, com descrição e a marcação "uso ou consumo pessoal", que não dá crédito) e
   ISS/ICMS pago fora do DAS (ex.: ISS fixo).
 - O DAS de hoje sai das tabelas da LC 123 (faixa, alíquota efetiva, partilha por tributo e teto de
   5% do ISS), conferidas por testes, inclusive contra um relatório real do Domínio.
@@ -114,6 +115,21 @@ motor do Regime Regular:
   valor a recolher e saldo credor de CBS e IBS. Botão **Imprimir** para guardar como relatório.
 - Alíquotas de 2027 e 2033 editáveis (as oficiais ainda não existem; os valores iniciais são
   estimativas).
+
+**Apuração do mês de IBS e CBS por lançamentos**, por API e pela tela `apuracao.html` (aba
+"Apuração"), para empresa do Lucro Presumido ou Real e para o optante do Simples que recolhe IBS e
+CBS por fora:
+
+- Cada evento do mês é um lançamento: **serviço prestado ou venda** (nota emitida, gera débito),
+  **serviço tomado** (advogado, contador, oficina, médico… gera crédito) ou **compra** (mercadoria,
+  bem ou nota fiscal-fatura, como cartão de benefícios; gera crédito), com descrição e valor.
+- A redução de alíquota é de quem presta: o prestado usa a classificação dele (ex.: 200052,
+  profissões intelectuais, 30%) e o tomado entra com tributação integral (000001), a menos que a nota
+  do fornecedor tenha vindo com redução. Crédito de fornecedor do Simples: só o que ele pagou no DAS.
+  Gasto de uso ou consumo pessoal pode ser marcado "sem crédito" (LC 214, art. 57).
+- Débito e crédito pelo motor oficial do Regime Regular, um ou mais anos (2027 em diante, com as
+  alíquotas informadas): débito, crédito de fornecedor regular e do Simples, valor a recolher e saldo
+  credor de CBS e IBS, e o efeito de cada lançamento. Botão **Imprimir** para guardar como relatório.
 
 ### API do Hub
 
@@ -132,6 +148,7 @@ motor do Regime Regular:
 | `POST /api/calculos/simples-nacional` | Calcula CBS e IBS de uma operação do Simples Nacional |
 | `GET /api/atividades-simples?data=AAAA-MM-DD` | Lista as atividades do Simples Nacional vigentes na data |
 | `POST /api/comparativos/simples-reforma` | Compara um mês do optante do Simples: hoje x reforma (tudo no Simples ou IBS e CBS por fora), em 2027/2028 e 2033+ |
+| `POST /api/apuracoes/ibs-cbs` | Apura IBS e CBS do mês por lançamentos: débito dos serviços prestados menos crédito dos tomados e compras |
 | `POST /api/entrar` | Entra com usuário e senha e devolve o token da sessão |
 | `GET /api/eu` | Diz quem está logado e se é administrador |
 | `/api/admin/usuarios` | Lista, cria, troca senha, muda papel e remove usuários (só administrador, só pelo próprio Hub) |
@@ -174,6 +191,8 @@ sem rebuild). Tudo o que muda está no [CHANGELOG](CHANGELOG.md).
   são digitadas pelo usuário: o Hub não as calcula a partir da receita acumulada.
 - Comparativo: só 2027/2028 e 2033 em diante (a transição de 2029 a 2032 não é simulada); o IBS
   de teste dentro do DAS em 2027 e 2028 não entra; IPI mantido como hoje; não fica no histórico.
+- Apuração: só IBS e CBS (não calcula IRPJ, CSLL, nem PIS, Cofins e ISS de hoje); lançamentos
+  digitados na tela (até 500), sem importação de planilha; não fica no histórico.
 - DANFSe: o Hub não emite nem autoriza a NFS-e. Ele só desenha o PDF a partir do XML de uma nota já
   emitida (o gerador exige o XML completo, com a raiz `NFSe`). O limite do XML é 5 MB.
 

@@ -125,7 +125,7 @@ pre { overflow:auto; max-height:320px; padding:10px; border-radius:6px; backgrou
 /* Comparativo: receitas e compras numeradas, grade das alíquotas por ano e cenários. */
 #receitas, #compras { counter-reset: item; }
 #receitas .item::before { content: "Receita " counter(item); }
-#compras .item::before { content: "Compra " counter(item); }
+#compras .item::before { content: "Compra ou serviço tomado " counter(item); }
 .item .marcar { margin:0; font-size:.85rem; }
 .anos { display:grid; grid-template-columns: 70px repeat(5, minmax(0, 1fr)); gap:6px 8px; align-items:end; font-size:.85rem; }
 .anos .cab { color:var(--suave); font-size:.72rem; line-height:1.2; }
@@ -139,6 +139,16 @@ td.pior { color:var(--erro); }
 [data-theme=dark] td.melhor { color:#75e0a7; }
 .premissas { margin:8px 0 0; padding-left:18px; font-size:.85rem; }
 .premissas li { margin-bottom:4px; }
+
+/* Apuração: lançamentos numerados, um botão por tipo e o efeito de cada um no resultado. */
+#lancamentos { counter-reset: item; }
+#lancamentos .item::before { content: "Lançamento " counter(item); }
+#lancamentos .item[data-tipo="prestado"] { background:var(--marca-fraca); }
+.grade .larga { grid-column: 1 / -1; }
+.acoes-lancamento { display:flex; gap:8px; flex-wrap:wrap; }
+table.lancamentos td:nth-child(2), table.lancamentos th:nth-child(2) { text-align:left; min-width:170px; }
+table.lancamentos td:nth-child(4), table.lancamentos th:nth-child(4) { text-align:left; white-space:nowrap; }
+tr.efeito-sem_credito td { color:var(--suave); }
 
 /* Impressão: só o resultado, como relatório. */
 @media print {

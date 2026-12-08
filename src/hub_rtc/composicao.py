@@ -18,6 +18,7 @@ from hub_rtc.adaptadores.sessoes_hmac import SessoesHmac, segredo_do_arquivo
 from hub_rtc.adaptadores.usuarios_em_arquivo import UsuariosEmArquivo
 from hub_rtc.adaptadores.versao_do_motor_http import FonteDaVersao, VersaoDoMotorHttp
 from hub_rtc.casos_de_uso.administrar_usuarios import AdministrarUsuarios
+from hub_rtc.casos_de_uso.apurar_ibs_cbs import ApurarIbsCbs
 from hub_rtc.casos_de_uso.calcular_lote import CalcularLote
 from hub_rtc.casos_de_uso.calcular_regime_regular import CalcularRegimeRegular
 from hub_rtc.casos_de_uso.calcular_simples_nacional import CalcularSimplesNacional
@@ -44,6 +45,7 @@ from hub_rtc.entrada.api_acesso import (
     criar_roteador_acesso,
 )
 from hub_rtc.entrada.api_admin import criar_roteador_admin
+from hub_rtc.entrada.api_apuracao import criar_roteador_apuracao
 from hub_rtc.entrada.api_comparativo import criar_roteador_comparativo
 from hub_rtc.entrada.api_consulta import criar_roteador_consulta
 from hub_rtc.entrada.api_danfse import criar_roteador_danfse
@@ -118,6 +120,7 @@ def criar_aplicacao() -> FastAPI:
         ),
         criar_roteador_lote(CalcularLote(regime_regular), registrar),
         criar_roteador_comparativo(CompararRegimes(regime_regular)),
+        criar_roteador_apuracao(ApurarIbsCbs(regime_regular)),
         criar_roteador_consulta(
             ConsultarCodigos(ConsultaRegimeRegular(cliente_regime_regular), regime_regular)
         ),

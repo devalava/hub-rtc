@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hub RTC · Apuração</title>
+<link rel="stylesheet" href="estilo.css">
+<script>(function(){var t;try{t=localStorage.getItem("hubTema")}catch(e){}if(t!=="dark"&&t!=="light")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();</script>
+</head>
+<body>
+<main>
+  <header class="topo">
+    <h1>Hub RTC</h1>
+    <nav class="navegacao"><a href="index.html">Regime Regular</a><a href="lote.html">Lote</a><a href="consulta.html">Consulta</a><a href="simples.html">Simples Nacional</a><a href="comparativo.html">Comparativo</a><a href="apuracao.html" aria-current="page">Apuração</a><a href="danfse.html">DANFSe</a><a href="historico.html">Histórico</a><a id="link-admin" href="admin.html" hidden>Usuários</a></nav>
+    <div class="conta"><span id="quem"></span><button id="sair" type="button">Sair</button></div>
+    <button id="tema" type="button" aria-label="Alternar tema claro/escuro" title="Alternar tema claro/escuro"><svg class="icone-lua" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg><svg class="icone-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+  </header>
+
+  <section id="servidor" hidden>
+    <h2>Servidor da API</h2>
+    <label for="api">Endereço do Hub (ex.: https://hub.suaempresa.com.br)</label>
+    <input id="api" type="url" placeholder="https://...">
+  </section>
+
+  <div class="colunas">
+    <form id="formulario">
+      <section>
+        <div class="cabecalho">
+          <h2>Empresa</h2>
+          <select id="exemplo" aria-label="Exemplos prontos"><option value="">Carregar um exemplo…</option></select>
+        </div>
+        <p class="nota">Lucro Presumido ou Real, ou optante do Simples que recolhe IBS e CBS por fora. Para o optante que fica todo no Simples, use a aba Comparativo.</p>
+        <div class="grade">
+          <div class="larga"><label for="empresa">Nome da empresa (só para o relatório)</label><input id="empresa" maxlength="120" placeholder="Opcional"></div>
+          <div><label for="uf">UF</label><input id="uf" maxlength="2" value="RJ" required></div>
+          <div><label for="municipio">Município (IBGE)</label><input id="municipio" inputmode="numeric" value="3304557" required></div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Lançamentos do mês</h2>
+        <p class="nota"><b>Serviço prestado ou venda</b> (nota emitida) gera débito; a redução vem da classificação (ex.: 200052, profissões intelectuais, 30%). <b>Serviço tomado</b> e <b>compra</b> geram crédito e entram sem redução (000001): troque a classificação só se a nota do fornecedor veio com redução.</p>
+        <datalist id="classificacoes"></datalist>
+        <div id="lancamentos"></div>
+        <div class="acoes-lancamento">
+          <button type="button" id="novo-prestado">+ Serviço prestado</button>
+          <button type="button" id="novo-tomado">+ Serviço tomado</button>
+          <button type="button" id="nova-compra">+ Compra</button>
+        </div>
+        <p id="totais-lancamentos" class="nota"></p>
+      </section>
+
+      <details class="bloco" id="bloco-anos">
+        <summary>Alíquotas por ano (%) <small id="resumo-anos"></small></summary>
+        <p class="nota">As alíquotas de 2027 em diante ainda não foram fixadas: os valores iniciais são estimativas (CBS de 8,8%, IBS de teste de 0,1% em 2027 e de 17,7% em 2033). Troque pelas oficiais quando saírem. As do fornecedor do Simples são as efetivas dele no DAS (exemplo: Anexo I, 3ª faixa).</p>
+        <div class="anos" id="anos"></div>
+      </details>
+
+      <button class="principal" id="calcular" type="submit">Apurar</button>
+      <div id="erro" role="alert"></div>
+    </form>
+
+    <div id="painel-resultado">
+      <section>
+        <div class="cabecalho">
+          <h2>Apuração do mês</h2>
+          <button type="button" id="imprimir" hidden>Imprimir</button>
+        </div>
+        <div id="vazio" class="vazio">Lance os serviços prestados, tomados e as compras do mês, ou carregue um exemplo, e clique em Apurar.</div>
+        <div id="resultado" hidden>
+          <p id="resumo" class="nota"></p>
+          <div id="avisos" class="avisos" hidden></div>
+          <div id="por-ano"></div>
+          <details>
+            <summary>Premissas do cálculo</summary>
+            <ul class="premissas">
+              <li>Débito e crédito de cada lançamento vêm do motor oficial do Regime Regular, com a classificação tributária informada. A base é o valor da nota, sem os tributos de hoje.</li>
+              <li>A redução de alíquota é de quem presta o serviço: o tomado entra com tributação integral, salvo se você informar outra classificação. O crédito é o imposto da nota do fornecedor (LC 214, art. 47).</li>
+              <li>Fornecedor do Simples: o crédito é só o que ele pagou no DAS (art. 47, § 9º, II), pela alíquota efetiva informada no ano.</li>
+              <li>Uso ou consumo pessoal não dá crédito (art. 57): o lançamento aparece, mas não abate o débito.</li>
+              <li>Crédito de CBS só abate CBS, e de IBS só IBS. O saldo credor não vira dinheiro na hora: fica para compensar nos meses seguintes ou pedir ressarcimento.</li>
+              <li>Não calcula IRPJ, CSLL, nem PIS, Cofins e ISS de hoje. Imposto Seletivo fora.</li>
+            </ul>
+          </details>
+        </div>
+      </section>
+    </div>
+  </div>
+  <p class="aviso">Simulação com o motor oficial da Receita Federal. Não substitui a apuração nem o planejamento tributário.</p>
+  <p class="aviso" id="fontes">Motores oficiais da Receita Federal (código aberto): <a href="https://github.com/ReceitaFederal/calculadora-rtc-regime-regular" target="_blank" rel="noopener">Regime Regular</a> · <a href="https://github.com/ReceitaFederal/calculadora-rtc-simples-nacional" target="_blank" rel="noopener">Simples Nacional</a> · <a href="https://github.com/ReceitaFederal/calculadora-rtc-gerador-danfse" target="_blank" rel="noopener">Gerador de DANFSe</a></p>
+  <p class="aviso" id="versao"></p>
+</main>
+
+<script src="comum.js"></script>
+<script>
+// Estimativas: as alíquotas oficiais de 2027 e 2033 ainda não existem (o motor não tem nenhuma).
+// Fornecedor do Simples: Anexo I, 3ª faixa (exemplo do motor); em 2033 o IBS ocupa a parte do ICMS.
+const ANOS_PADRAO = [
+  { ano: "2027", cbs: "8.8", ibs_estadual: "0.05", ibs_municipal: "0.05", fornecedor_simples_cbs: "1.1612", fornecedor_simples_ibs: "0.0129" },
+  { ano: "2033", cbs: "8.8", ibs_estadual: "8.85", ibs_municipal: "8.85", fornecedor_simples_cbs: "1.1612", fornecedor_simples_ibs: "2.5097" },
+];
+const CAMPOS_DO_ANO = [["ano", "Ano"], ["cbs", "CBS"], ["ibs_estadual", "IBS estadual"], ["ibs_municipal", "IBS municipal"],
+  ["fornecedor_simples_cbs", "CBS do fornecedor do Simples"], ["fornecedor_simples_ibs", "IBS do fornecedor do Simples"]];
+
+const TIPOS = { prestado: "Serviço prestado ou venda", tomado: "Serviço tomado", compra: "Compra ou nota fiscal-fatura" };
+const EFEITOS = { debito: "Débito", credito: "Crédito", credito_simples: "Crédito (DAS do fornecedor)", sem_credito: "Sem crédito" };
+
+const EXEMPLOS = [
+  { nome: "Escritório de contabilidade · mais tomados e compras que receita", empresa: "Escritório de contabilidade (exemplo)",
+    lancamentos: [
+      { tipo: "prestado", descricao: "Honorários contábeis", valor: "20000.00", classificacao: "200052" },
+      { tipo: "tomado", descricao: "Advogado", valor: "4000.00" },
+      { tipo: "tomado", descricao: "Serviço médico", valor: "2500.00" },
+      { tipo: "tomado", descricao: "Manutenção do carro da empresa", valor: "1800.00" },
+      { tipo: "tomado", descricao: "Sistemas e software", valor: "3500.00" },
+      { tipo: "compra", descricao: "Cartão de benefícios (nota fiscal-fatura)", valor: "22000.00" },
+      { tipo: "compra", descricao: "Material de escritório", valor: "1200.00", simples: true },
+      { tipo: "tomado", descricao: "Despesa pessoal do sócio", valor: "2000.00", semCredito: true },
+    ] },
+  { nome: "Comércio · vendas, mercadorias e frete", empresa: "Comércio (exemplo)",
+    lancamentos: [
+      { tipo: "prestado", descricao: "Vendas do mês", valor: "50000.00" },
+      { tipo: "compra", descricao: "Mercadorias para revenda", valor: "30000.00" },
+      { tipo: "compra", descricao: "Mercadorias de fornecedor do Simples", valor: "5000.00", simples: true },
+      { tipo: "tomado", descricao: "Frete", valor: "2000.00" },
+    ] },
+  { nome: "Profissão regulamentada · só serviços", empresa: "Prestador de serviços (exemplo)",
+    lancamentos: [
+      { tipo: "prestado", descricao: "Serviços prestados", valor: "35000.00", classificacao: "200052" },
+      { tipo: "tomado", descricao: "Contador", valor: "1500.00" },
+      { tipo: "tomado", descricao: "Aluguel do escritório", valor: "4000.00" },
+    ] },
+];
+
+// Aceita "19.012,73" e "19012.73".
+function decimal(texto) {
+  const v = String(texto ?? "").trim();
+  return v.includes(",") ? v.replace(/\./g, "").replace(",", ".") : v;
+}
+const percentual = (v, casas = 2) => `${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas })}%`;
+const real = (v) => dinheiro(v);
+
+// ---------- alíquotas por ano ----------
+function montarAnos(anos) {
+  $("anos").replaceChildren(...CAMPOS_DO_ANO.map(([, rotulo]) => el("span", { className: "cab", textContent: rotulo })));
+  for (const ano of anos) {
+    $("anos").append(...CAMPOS_DO_ANO.map(([campo, rotulo]) =>
+      el("input", { className: `ano-${campo}`, value: ano[campo], inputMode: campo === "ano" ? "numeric" : "decimal", title: rotulo, required: true })));
+  }
+  resumirAnos();
+}
+function lerAnos() {
+  const anos = [...$("anos").querySelectorAll(".ano-ano")];
+  return anos.map((_, i) => {
+    const valor = (campo) => decimal($("anos").querySelectorAll(`.ano-${campo}`)[i].value);
+    return Object.fromEntries(CAMPOS_DO_ANO.map(([campo]) => [campo, campo === "ano" ? Number(valor(campo)) : valor(campo)]));
+  });
+}
+function resumirAnos() {
+  $("resumo-anos").textContent = lerAnos().map((a) =>
+    `${a.ano}: CBS ${percentual(a.cbs)}, IBS ${percentual(Number(a.ibs_estadual) + Number(a.ibs_municipal))}`).join(" · ");
+}
+
+// ---------- lançamentos ----------
+function novoLancamento({ tipo = "prestado", descricao = "", valor = "", classificacao = "000001", simples = false, semCredito = false } = {}) {
+  const selTipo = el("select", { className: "tipo" }, ...Object.entries(TIPOS).map(([v, t]) => el("option", { value: v, textContent: t })));
+  selTipo.value = tipo;
+  const classif = el("input", { className: "classificacao", value: classificacao, maxLength: 6, required: true });
+  classif.setAttribute("list", "classificacoes");
+  const fornecedor = el("select", { className: "fornecedor" },
+    el("option", { value: "regular", textContent: "Regime regular" }), el("option", { value: "simples", textContent: "Simples Nacional" }));
+  fornecedor.value = simples ? "simples" : "regular";
+  const campoFornecedor = campo("Fornecedor", fornecedor);
+  const marcaPessoal = el("label", { className: "marcar larga" }, el("input", { type: "checkbox", className: "sem-credito", checked: semCredito }),
+    " Uso ou consumo pessoal: não gera crédito");
+  const item = el("div", { className: "item" },
+    campo("Tipo", selTipo),
+    campo("Valor (R$)", el("input", { className: "valor", value: valor, inputMode: "decimal", required: true, placeholder: "1.000,00" })),
+    campo("Descrição", el("input", { className: "descricao", value: descricao, maxLength: 120, placeholder: "Ex.: advogado, manutenção do carro" }), { classe: "larga" }),
+    campo("Classificação tributária", classif),
+    campoFornecedor, marcaPessoal);
+  const mostrarCredito = () => {
+    const prestado = selTipo.value === "prestado";
+    campoFornecedor.hidden = prestado;
+    marcaPessoal.hidden = prestado;
+    item.dataset.tipo = selTipo.value;
+  };
+  selTipo.onchange = mostrarCredito;
+  mostrarCredito();
+  item.append(el("button", { type: "button", className: "remover", title: "Remover", textContent: "×",
+    onclick: () => { if ($("lancamentos").children.length > 1) { item.remove(); somarLancamentos(); } } }));
+  $("lancamentos").append(item);
+  somarLancamentos();
+  return item;
+}
+function lerLancamentos() {
+  return [...$("lancamentos").children].map((x) => {
+    const prestado = x.querySelector(".tipo").value === "prestado";
+    return {
+      tipo: x.querySelector(".tipo").value,
+      descricao: x.querySelector(".descricao").value.trim(),
+      valor: decimal(x.querySelector(".valor").value),
+      classificacao_tributaria: x.querySelector(".classificacao").value.trim(),
+      fornecedor_do_simples: !prestado && x.querySelector(".fornecedor").value === "simples",
+      gera_credito: prestado || !x.querySelector(".sem-credito").checked,
+    };
+  });
+}
+function somarLancamentos() {
+  const soma = { prestado: 0, tomado: 0, compra: 0 };
+  for (const l of lerLancamentos()) soma[l.tipo] += Number(l.valor) || 0;
+  const entradas = soma.tomado + soma.compra;
+  const diferenca = entradas - soma.prestado;
+  $("totais-lancamentos").textContent = `Prestados R$ ${real(soma.prestado)} · tomados R$ ${real(soma.tomado)} · compras R$ ${real(soma.compra)}` +
+    (diferenca > 0 ? ` · R$ ${real(diferenca)} a mais de entradas que de receita` : "");
+}
+
+async function carregarClassificacoes() {
+  try {
+    const resposta = await pedirAoHub("/api/situacoes-tributarias?data=2027-01-15");
+    if (!resposta.ok) return;
+    const situacoes = await resposta.json();
+    $("classificacoes").replaceChildren(...situacoes.flatMap((s) => s.classificacoes).map((c) =>
+      el("option", { value: c.codigo, textContent: c.descricao })));
+  } catch { /* a lista é só uma ajuda: sem ela, o código é digitado */ }
+}
+
+function aplicarExemplo(exemplo) {
+  $("empresa").value = exemplo.empresa ?? "";
+  $("uf").value = "RJ";
+  $("municipio").value = "3304557";
+  $("lancamentos").replaceChildren();
+  for (const l of exemplo.lancamentos) novoLancamento(l);
+  montarAnos(ANOS_PADRAO);
+  $("erro").textContent = "";
+  calcularAgora();
+}
+
+// ---------- pedido e resultado ----------
+function montarPedido() {
+  return {
+    uf: $("uf").value.trim().toUpperCase(),
+    municipio: Number($("municipio").value.trim()),
+    lancamentos: lerLancamentos(),
+    anos: lerAnos(),
+  };
+}
+
+const td = (texto, props = {}) => el("td", { textContent: texto, ...props });
+function tabelaIva(ano) {
+  const iva = ano.iva;
+  const linhas = [["Débito dos serviços prestados e vendas", iva.debito], ["Crédito de fornecedor do regime regular", iva.credito_fornecedor_regular],
+    ["Crédito de fornecedor do Simples", iva.credito_fornecedor_simples], ["A recolher", iva.a_recolher], ["Saldo credor", iva.saldo_credor]];
+  return el("div", { className: "tabela" }, el("table", {},
+    el("thead", {}, el("tr", {}, ...["", "CBS", "IBS", "Total"].map((t) => el("th", { textContent: t })))),
+    el("tbody", {}, ...linhas.map(([nome, par]) => el("tr", { className: nome === "A recolher" || nome === "Saldo credor" ? "forte" : "" },
+      td(nome), td(real(par.cbs)), td(real(par.ibs)), td(real(par.total)))))));
+}
+function tabelaLancamentos(ano) {
+  const linhas = ano.lancamentos.map((l, i) => {
+    const descricao = td(l.descricao || "—");
+    descricao.append(el("small", { textContent: `${TIPOS[l.tipo]} · ${l.classificacao_tributaria}` }));
+    return el("tr", { className: `efeito-${l.efeito}` }, td(String(i + 1)), descricao, td(real(l.valor)),
+      td(EFEITOS[l.efeito]), td(real(l.cbs)), td(real(l.ibs)), td(real(l.total)));
+  });
+  return el("details", { open: true }, el("summary", { textContent: `Lançamentos (${ano.lancamentos.length})` }),
+    el("div", { className: "tabela" }, el("table", { className: "lancamentos" },
+      el("thead", {}, el("tr", {}, ...["#", "Descrição", "Valor", "Efeito", "CBS", "IBS", "Total"].map((t) => el("th", { textContent: t })))),
+      el("tbody", {}, ...linhas))));
+}
+function blocoDoAno(ano) {
+  const v = ano.valor_por_tipo;
+  return el("div", { className: "ano" },
+    el("h3", { textContent: String(ano.ano) }),
+    el("p", { className: "nota", textContent: `Prestados R$ ${real(v.prestado)} · tomados R$ ${real(v.tomado)} · compras R$ ${real(v.compra)}` }),
+    tabelaIva(ano), tabelaLancamentos(ano));
+}
+
+function mostrarResultado(corpo) {
+  const empresa = $("empresa").value.trim();
+  $("resumo").textContent = `${empresa ? `${empresa} · ` : ""}${$("uf").value.trim().toUpperCase()}, município ${$("municipio").value.trim()}`;
+  $("avisos").replaceChildren(...corpo.avisos.map((a) => el("div", { textContent: a })));
+  $("avisos").hidden = !corpo.avisos.length;
+  $("por-ano").replaceChildren(...corpo.anos.map(blocoDoAno));
+  $("vazio").hidden = true;
+  $("resultado").hidden = false;
+  $("imprimir").hidden = false;
+}
+
+$("formulario").onsubmit = async (evento) => {
+  evento.preventDefault();
+  const botao = $("calcular");
+  $("erro").textContent = "";
+  botao.disabled = true;
+  try {
+    if (noPages) guardar("api", $("api").value.trim());
+    mostrarResultado(await enviarAoHub("/api/apuracoes/ibs-cbs", montarPedido()));
+  } catch (e) {
+    $("erro").textContent = e instanceof TypeError ? MENSAGEM_SEM_HUB : e.message;
+    $("resultado").hidden = true;
+    $("imprimir").hidden = true;
+    $("vazio").hidden = false;
+  } finally {
+    botao.disabled = false;
+  }
+};
+
+// ---------- início ----------
+prepararExemplos(EXEMPLOS, aplicarExemplo);
+$("novo-prestado").onclick = () => novoLancamento({ tipo: "prestado" }).querySelector(".valor").focus();
+$("novo-tomado").onclick = () => novoLancamento({ tipo: "tomado" }).querySelector(".valor").focus();
+$("nova-compra").onclick = () => novoLancamento({ tipo: "compra" }).querySelector(".valor").focus();
+$("lancamentos").oninput = somarLancamentos;
+$("lancamentos").onchange = somarLancamentos;
+$("bloco-anos").oninput = resumirAnos;
+$("imprimir").onclick = () => window.print();
+prepararServidor(carregarClassificacoes);
+montarAnos(ANOS_PADRAO);
+novoLancamento();
+carregarClassificacoes();
+</script>
+</body>
+</html>

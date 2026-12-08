@@ -90,3 +90,27 @@ def test_prestado_com_fornecedor_do_simples_e_recusado_com_mensagem() -> None:
 
     assert resposta.status_code == 422
     assert "tomados e compras" in resposta.json()["erro"]
+
+
+def test_com_regime_de_hoje_compara_hoje_x_reforma() -> None:
+    pedido = {**PEDIDO, "hoje": {"regime": "presumido", "aliquota_iss": "5"}}
+
+    corpo = cliente().post("/api/apuracoes/ibs-cbs", json=pedido).json()
+
+    comparacao = corpo["anos"][0]["comparacao"]
+    assert comparacao["hoje"] == {
+        "pis": "130.00",
+        "cofins": "600.00",
+        "iss": "1000.00",
+        "icms": "0.00",
+        "total": "1730.00",
+    }
+    assert comparacao["restantes"]["iss"] == "1000.00"
+    assert D(comparacao["reforma_total"]) == D("2588.39")  # 1.588,39 de CBS + 1.000 de ISS
+    assert D(comparacao["diferenca"]) == D("858.39")
+
+
+def test_sem_regime_de_hoje_nao_ha_comparacao() -> None:
+    corpo = cliente().post("/api/apuracoes/ibs-cbs", json=PEDIDO).json()
+
+    assert corpo["anos"][0]["comparacao"] is None

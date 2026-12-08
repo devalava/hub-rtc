@@ -38,6 +38,17 @@
       </section>
 
       <section>
+        <h2>Tributos de hoje (para comparar)</h2>
+        <p class="nota">Com o regime de hoje, cada ano mostra hoje × reforma: PIS e Cofins dão lugar à CBS em 2027; ISS e ICMS caem um décimo por ano de 2029 a 2032 e acabam em 2033.</p>
+        <div class="grade">
+          <div><label for="regime-hoje">Regime de hoje</label><select id="regime-hoje"><option value="">Não comparar</option><option value="presumido">Lucro Presumido</option><option value="real">Lucro Real</option></select></div>
+          <div class="campo-hoje"><label for="aliquota-iss">ISS (%)</label><input id="aliquota-iss" inputmode="decimal" placeholder="5,00"></div>
+          <div class="campo-hoje"><label for="iss-fixo">ISS fixo no mês (R$)</label><input id="iss-fixo" inputmode="decimal" placeholder="Opcional" title="Sociedade profissional: substitui a alíquota de ISS"></div>
+          <div class="campo-hoje"><label for="aliquota-icms">ICMS efetivo (%)</label><input id="aliquota-icms" inputmode="decimal" placeholder="0,00" title="Sobre as vendas de mercadoria, já descontado o crédito das entradas"></div>
+        </div>
+      </section>
+
+      <section>
         <h2>Lançamentos do mês</h2>
         <p class="nota"><b>Serviço prestado ou venda</b> (nota emitida) gera débito; a redução vem da classificação (ex.: 200052, profissões intelectuais, 30%). <b>Serviço tomado</b> e <b>compra</b> geram crédito e entram sem redução (000001): troque a classificação só se a nota do fornecedor veio com redução.</p>
         <datalist id="classificacoes"></datalist>
@@ -52,7 +63,7 @@
 
       <details class="bloco" id="bloco-anos">
         <summary>Alíquotas por ano (%) <small id="resumo-anos"></small></summary>
-        <p class="nota">As alíquotas de 2027 em diante ainda não foram fixadas: os valores iniciais são estimativas (CBS de 8,8%, IBS de teste de 0,1% em 2027 e de 17,7% em 2033). Troque pelas oficiais quando saírem. As do fornecedor do Simples são as efetivas dele no DAS (exemplo: Anexo I, 3ª faixa).</p>
+        <p class="nota">As alíquotas de 2027 em diante ainda não foram fixadas: os valores iniciais são estimativas (CBS de 8,8%; IBS de teste de 0,1% em 2027, 20% do cheio em 2030 e 17,7% em 2033). Troque pelas oficiais quando saírem. O ano pode ser qualquer um a partir de 2027. As do fornecedor do Simples são as efetivas dele no DAS (exemplo: Anexo I, 3ª faixa).</p>
         <div class="anos" id="anos"></div>
       </details>
 
@@ -79,7 +90,9 @@
               <li>Fornecedor do Simples: o crédito é só o que ele pagou no DAS (art. 47, § 9º, II), pela alíquota efetiva informada no ano.</li>
               <li>Uso ou consumo pessoal não dá crédito (art. 57): o lançamento aparece, mas não abate o débito.</li>
               <li>Crédito de CBS só abate CBS, e de IBS só IBS. O saldo credor não vira dinheiro na hora: fica para compensar nos meses seguintes ou pedir ressarcimento.</li>
-              <li>Não calcula IRPJ, CSLL, nem PIS, Cofins e ISS de hoje. Imposto Seletivo fora.</li>
+              <li><b>Hoje:</b> Lucro Presumido com PIS e Cofins cumulativos (0,65% + 3% da receita); Lucro Real não cumulativo (1,65% + 7,6% da receita menos o das compras e serviços tomados com crédito, sem passar de zero). ISS pela alíquota ou o fixo do mês; ICMS pela alíquota efetiva informada, só nas vendas de mercadoria.</li>
+              <li><b>Transição:</b> PIS e Cofins acabam em 2027. ISS e ICMS seguem cheios em 2027 e 2028, caem para 90%, 80%, 70% e 60% de 2029 a 2032 e acabam em 2033. O total da reforma usa só o IBS e CBS a recolher: saldo credor não reduz o custo do mês.</li>
+              <li>IRPJ e CSLL ficam de fora (não mudam com a reforma do consumo). Imposto Seletivo fora.</li>
             </ul>
           </details>
         </div>
@@ -97,6 +110,7 @@
 // Fornecedor do Simples: Anexo I, 3ª faixa (exemplo do motor); em 2033 o IBS ocupa a parte do ICMS.
 const ANOS_PADRAO = [
   { ano: "2027", cbs: "8.8", ibs_estadual: "0.05", ibs_municipal: "0.05", fornecedor_simples_cbs: "1.1612", fornecedor_simples_ibs: "0.0129" },
+  { ano: "2030", cbs: "8.8", ibs_estadual: "1.77", ibs_municipal: "1.77", fornecedor_simples_cbs: "1.1612", fornecedor_simples_ibs: "0.5019" },
   { ano: "2033", cbs: "8.8", ibs_estadual: "8.85", ibs_municipal: "8.85", fornecedor_simples_cbs: "1.1612", fornecedor_simples_ibs: "2.5097" },
 ];
 const CAMPOS_DO_ANO = [["ano", "Ano"], ["cbs", "CBS"], ["ibs_estadual", "IBS estadual"], ["ibs_municipal", "IBS municipal"],
@@ -106,7 +120,8 @@ const TIPOS = { prestado: "Serviço prestado ou venda", tomado: "Serviço tomado
 const EFEITOS = { debito: "Débito", credito: "Crédito", credito_simples: "Crédito (DAS do fornecedor)", sem_credito: "Sem crédito" };
 
 const EXEMPLOS = [
-  { nome: "Escritório de contabilidade · mais tomados e compras que receita", empresa: "Escritório de contabilidade (exemplo)",
+  { nome: "Escritório de contabilidade · Lucro Presumido, mais tomados e compras que receita", empresa: "Escritório de contabilidade (exemplo)",
+    hoje: { regime: "presumido", iss: "5" },
     lancamentos: [
       { tipo: "prestado", descricao: "Honorários contábeis", valor: "20000.00", classificacao: "200052" },
       { tipo: "tomado", descricao: "Advogado", valor: "4000.00" },
@@ -117,14 +132,16 @@ const EXEMPLOS = [
       { tipo: "compra", descricao: "Material de escritório", valor: "1200.00", simples: true },
       { tipo: "tomado", descricao: "Despesa pessoal do sócio", valor: "2000.00", semCredito: true },
     ] },
-  { nome: "Comércio · vendas, mercadorias e frete", empresa: "Comércio (exemplo)",
+  { nome: "Comércio · Lucro Real, vendas, mercadorias e frete", empresa: "Comércio (exemplo)",
+    hoje: { regime: "real", icms: "4" },
     lancamentos: [
-      { tipo: "prestado", descricao: "Vendas do mês", valor: "50000.00" },
+      { tipo: "prestado", descricao: "Vendas do mês", valor: "50000.00", mercadoria: true },
       { tipo: "compra", descricao: "Mercadorias para revenda", valor: "30000.00" },
       { tipo: "compra", descricao: "Mercadorias de fornecedor do Simples", valor: "5000.00", simples: true },
       { tipo: "tomado", descricao: "Frete", valor: "2000.00" },
     ] },
-  { nome: "Profissão regulamentada · só serviços", empresa: "Prestador de serviços (exemplo)",
+  { nome: "Profissão regulamentada · Lucro Presumido com ISS fixo", empresa: "Prestador de serviços (exemplo)",
+    hoje: { regime: "presumido", issFixo: "300" },
     lancamentos: [
       { tipo: "prestado", descricao: "Serviços prestados", valor: "35000.00", classificacao: "200052" },
       { tipo: "tomado", descricao: "Contador", valor: "1500.00" },
@@ -162,7 +179,7 @@ function resumirAnos() {
 }
 
 // ---------- lançamentos ----------
-function novoLancamento({ tipo = "prestado", descricao = "", valor = "", classificacao = "000001", simples = false, semCredito = false } = {}) {
+function novoLancamento({ tipo = "prestado", descricao = "", valor = "", classificacao = "000001", simples = false, semCredito = false, mercadoria = false } = {}) {
   const selTipo = el("select", { className: "tipo" }, ...Object.entries(TIPOS).map(([v, t]) => el("option", { value: v, textContent: t })));
   selTipo.value = tipo;
   const classif = el("input", { className: "classificacao", value: classificacao, maxLength: 6, required: true });
@@ -173,16 +190,19 @@ function novoLancamento({ tipo = "prestado", descricao = "", valor = "", classif
   const campoFornecedor = campo("Fornecedor", fornecedor);
   const marcaPessoal = el("label", { className: "marcar larga" }, el("input", { type: "checkbox", className: "sem-credito", checked: semCredito }),
     " Uso ou consumo pessoal: não gera crédito");
+  const marcaMercadoria = el("label", { className: "marcar larga" }, el("input", { type: "checkbox", className: "mercadoria", checked: mercadoria }),
+    " Venda de mercadoria (hoje paga ICMS, não ISS)");
   const item = el("div", { className: "item" },
     campo("Tipo", selTipo),
     campo("Valor (R$)", el("input", { className: "valor", value: valor, inputMode: "decimal", required: true, placeholder: "1.000,00" })),
     campo("Descrição", el("input", { className: "descricao", value: descricao, maxLength: 120, placeholder: "Ex.: advogado, manutenção do carro" }), { classe: "larga" }),
     campo("Classificação tributária", classif),
-    campoFornecedor, marcaPessoal);
+    campoFornecedor, marcaPessoal, marcaMercadoria);
   const mostrarCredito = () => {
     const prestado = selTipo.value === "prestado";
     campoFornecedor.hidden = prestado;
     marcaPessoal.hidden = prestado;
+    marcaMercadoria.hidden = !prestado;
     item.dataset.tipo = selTipo.value;
   };
   selTipo.onchange = mostrarCredito;
@@ -203,6 +223,7 @@ function lerLancamentos() {
       classificacao_tributaria: x.querySelector(".classificacao").value.trim(),
       fornecedor_do_simples: !prestado && x.querySelector(".fornecedor").value === "simples",
       gera_credito: prestado || !x.querySelector(".sem-credito").checked,
+      mercadoria: prestado && x.querySelector(".mercadoria").checked,
     };
   });
 }
@@ -225,8 +246,28 @@ async function carregarClassificacoes() {
   } catch { /* a lista é só uma ajuda: sem ela, o código é digitado */ }
 }
 
+// ---------- tributos de hoje ----------
+function mostrarCamposHoje() {
+  for (const c of document.querySelectorAll(".campo-hoje")) c.hidden = !$("regime-hoje").value;
+}
+function lerHoje() {
+  const regime = $("regime-hoje").value;
+  if (!regime) return null;
+  const fixo = decimal($("iss-fixo").value);
+  return { regime, aliquota_iss: decimal($("aliquota-iss").value) || "0", iss_fixo_mensal: fixo || null,
+    aliquota_icms: decimal($("aliquota-icms").value) || "0" };
+}
+function aplicarHoje({ regime = "", iss = "", issFixo = "", icms = "" } = {}) {
+  $("regime-hoje").value = regime;
+  $("aliquota-iss").value = iss;
+  $("iss-fixo").value = issFixo;
+  $("aliquota-icms").value = icms;
+  mostrarCamposHoje();
+}
+
 function aplicarExemplo(exemplo) {
   $("empresa").value = exemplo.empresa ?? "";
+  aplicarHoje(exemplo.hoje);
   $("uf").value = "RJ";
   $("municipio").value = "3304557";
   $("lancamentos").replaceChildren();
@@ -243,6 +284,7 @@ function montarPedido() {
     municipio: Number($("municipio").value.trim()),
     lancamentos: lerLancamentos(),
     anos: lerAnos(),
+    hoje: lerHoje(),
   };
 }
 
@@ -268,12 +310,35 @@ function tabelaLancamentos(ano) {
       el("thead", {}, el("tr", {}, ...["#", "Descrição", "Valor", "Efeito", "CBS", "IBS", "Total"].map((t) => el("th", { textContent: t })))),
       el("tbody", {}, ...linhas))));
 }
+const NOMES_DE_HOJE = { presumido: "Lucro Presumido", real: "Lucro Real" };
+function celulaDiferenca(c) {
+  if (Math.abs(Number(c.diferenca)) < 0.01) return td("sem diferença");
+  const sinal = Number(c.diferenca) > 0 ? "+" : "";
+  const celula = td(`${sinal}${real(c.diferenca)}`, { className: `forte ${Number(c.diferenca) > 0 ? "pior" : "melhor"}` });
+  if (c.diferenca_percentual !== null) celula.append(el("small", { textContent: `${sinal}${percentual(c.diferenca_percentual)}` }));
+  return celula;
+}
+function tabelaHoje(ano) {
+  const c = ano.comparacao;
+  const linha = (nome, hoje, reforma, props = {}) => el("tr", props, td(nome), td(hoje === null ? "—" : real(hoje)), td(reforma === null ? "—" : real(reforma)));
+  return el("div", { className: "tabela" }, el("table", { className: "hoje-reforma" },
+    el("thead", {}, el("tr", {}, el("th", { textContent: "Tributos do mês" }), el("th", { textContent: "Hoje" }), el("th", { textContent: `Reforma em ${ano.ano}` }))),
+    el("tbody", {},
+      linha("PIS", c.hoje.pis, c.restantes.pis), linha("Cofins", c.hoje.cofins, c.restantes.cofins),
+      linha("ISS", c.hoje.iss, c.restantes.iss), linha("ICMS", c.hoje.icms, c.restantes.icms),
+      linha("IBS e CBS a recolher", null, c.ibs_cbs_a_recolher),
+      linha("Total", c.hoje.total, c.reforma_total, { className: "forte" }),
+      el("tr", {}, td("Diferença"), td(""), celulaDiferenca(c)))));
+}
 function blocoDoAno(ano) {
   const v = ano.valor_por_tipo;
+  const regime = $("regime-hoje").value;
+  const comparacao = ano.comparacao ? [el("h4", { textContent: `Hoje (${NOMES_DE_HOJE[regime] ?? ""}) × reforma` }), tabelaHoje(ano),
+    el("h4", { textContent: "IBS e CBS: débito e crédito" })] : [];
   return el("div", { className: "ano" },
     el("h3", { textContent: String(ano.ano) }),
     el("p", { className: "nota", textContent: `Prestados R$ ${real(v.prestado)} · tomados R$ ${real(v.tomado)} · compras R$ ${real(v.compra)}` }),
-    tabelaIva(ano), tabelaLancamentos(ano));
+    ...comparacao, tabelaIva(ano), tabelaLancamentos(ano));
 }
 
 function mostrarResultado(corpo) {
@@ -313,6 +378,8 @@ $("nova-compra").onclick = () => novoLancamento({ tipo: "compra" }).querySelecto
 $("lancamentos").oninput = somarLancamentos;
 $("lancamentos").onchange = somarLancamentos;
 $("bloco-anos").oninput = resumirAnos;
+$("regime-hoje").onchange = mostrarCamposHoje;
+mostrarCamposHoje();
 $("imprimir").onclick = () => window.print();
 prepararServidor(carregarClassificacoes);
 montarAnos(ANOS_PADRAO);

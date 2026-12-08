@@ -149,6 +149,7 @@ td.pior { color:var(--erro); }
 table.lancamentos td:nth-child(2), table.lancamentos th:nth-child(2) { text-align:left; min-width:170px; }
 table.lancamentos td:nth-child(4), table.lancamentos th:nth-child(4) { text-align:left; white-space:nowrap; }
 tr.efeito-sem_credito td { color:var(--suave); }
+.ano h4 { font-size:.85rem; margin:12px 0 6px; color:var(--suave); font-weight:600; }
 
 /* Impressão: só o resultado, como relatório. */
 @media print {

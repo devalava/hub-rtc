@@ -17,6 +17,12 @@ from hub_rtc.dominio.apuracao import (
     TipoDeLancamento,
 )
 from hub_rtc.dominio.operacao import AliquotasNominais
+from hub_rtc.dominio.regime_atual import (
+    ComparacaoComHoje,
+    RegimeAtual,
+    RegimeDeHoje,
+    TributosDeHoje,
+)
 from hub_rtc.entrada.api_comparativo import IvaResposta
 
 
@@ -33,6 +39,7 @@ class LancamentoPedido(BaseModel):
     classificacao_tributaria: str = CLASSIFICACAO_INTEGRAL
     fornecedor_do_simples: bool = False
     gera_credito: bool = True
+    mercadoria: bool = False
 
     def para_dominio(self) -> Lancamento:
         return Lancamento(
@@ -42,6 +49,22 @@ class LancamentoPedido(BaseModel):
             classificacao_tributaria=self.classificacao_tributaria.strip(),
             fornecedor_do_simples=self.fornecedor_do_simples,
             gera_credito=self.gera_credito,
+            mercadoria=self.mercadoria,
+        )
+
+
+class HojePedido(BaseModel):
+    """Regime de hoje, para comparar: alíquotas em %; ISS fixo em R$ no mês (substitui a
+    alíquota); ICMS efetivo, já descontado o crédito das entradas."""
+
+    regime: RegimeAtual
+    aliquota_iss: Decimal = Decimal(0)
+    iss_fixo_mensal: Decimal | None = None
+    aliquota_icms: Decimal = Decimal(0)
+
+    def para_dominio(self) -> RegimeDeHoje:
+        return RegimeDeHoje(
+            self.regime, self.aliquota_iss, self.iss_fixo_mensal, self.aliquota_icms
         )
 
 
@@ -69,6 +92,7 @@ class PedidoApuracaoCorpo(BaseModel):
     municipio: int = 3304557
     lancamentos: list[LancamentoPedido]
     anos: list[AnoApuracaoPedido]
+    hoje: HojePedido | None = None
 
     def para_dominio(self) -> PedidoApuracao:
         return PedidoApuracao(
@@ -76,6 +100,7 @@ class PedidoApuracaoCorpo(BaseModel):
             municipio=self.municipio,
             lancamentos=tuple(x.para_dominio() for x in self.lancamentos),
             anos=tuple(a.para_dominio() for a in self.anos),
+            hoje=self.hoje.para_dominio() if self.hoje else None,
         )
 
 
@@ -107,11 +132,47 @@ class LancamentoResposta(BaseModel):
         )
 
 
+class TributosDeHojeResposta(BaseModel):
+    pis: Decimal
+    cofins: Decimal
+    iss: Decimal
+    icms: Decimal
+    total: Decimal
+
+    @classmethod
+    def do_dominio(cls, t: TributosDeHoje) -> "TributosDeHojeResposta":
+        return cls(pis=t.pis, cofins=t.cofins, iss=t.iss, icms=t.icms, total=t.total)
+
+
+class ComparacaoResposta(BaseModel):
+    """hoje: tributos de hoje no mês · restantes: o ISS e o ICMS que ainda se pagam no ano ·
+    reforma_total: restantes mais IBS e CBS a recolher."""
+
+    hoje: TributosDeHojeResposta
+    restantes: TributosDeHojeResposta
+    ibs_cbs_a_recolher: Decimal
+    reforma_total: Decimal
+    diferenca: Decimal
+    diferenca_percentual: Decimal | None
+
+    @classmethod
+    def do_dominio(cls, c: ComparacaoComHoje) -> "ComparacaoResposta":
+        return cls(
+            hoje=TributosDeHojeResposta.do_dominio(c.hoje),
+            restantes=TributosDeHojeResposta.do_dominio(c.restantes),
+            ibs_cbs_a_recolher=c.ibs_cbs_a_recolher,
+            reforma_total=c.reforma_total,
+            diferenca=c.diferenca,
+            diferenca_percentual=c.diferenca_percentual,
+        )
+
+
 class AnoApuracaoResposta(BaseModel):
     ano: int
     valor_por_tipo: dict[str, Decimal]
     iva: IvaResposta
     lancamentos: list[LancamentoResposta]
+    comparacao: ComparacaoResposta | None
 
     @classmethod
     def do_dominio(cls, ano: ApuracaoDoAno) -> "AnoApuracaoResposta":
@@ -120,6 +181,7 @@ class AnoApuracaoResposta(BaseModel):
             valor_por_tipo={t.value: ano.valor_por_tipo(t) for t in TipoDeLancamento},
             iva=IvaResposta.do_dominio(ano.iva),
             lancamentos=[LancamentoResposta.do_dominio(x) for x in ano.lancamentos],
+            comparacao=ComparacaoResposta.do_dominio(ano.comparacao) if ano.comparacao else None,
         )
 
 
@@ -140,7 +202,8 @@ def criar_roteador_apuracao(caso_de_uso: CasoDeUsoApurar) -> APIRouter:
 
     @roteador.post("/api/apuracoes/ibs-cbs")
     def apurar(pedido: PedidoApuracaoCorpo) -> RespostaApuracao:
-        """Apuração do mês: débito dos serviços prestados menos crédito dos tomados e compras."""
+        """Apuração do mês: débito dos serviços prestados menos crédito dos tomados e compras.
+        Com "hoje" (Lucro Presumido ou Real), compara cada ano com os tributos de hoje."""
         return RespostaApuracao.do_dominio(caso_de_uso.executar(pedido.para_dominio()))
 
     return roteador

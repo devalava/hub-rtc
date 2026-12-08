@@ -14,6 +14,7 @@ from hub_rtc.dominio.apuracao import (
 )
 from hub_rtc.dominio.erros import MotorRejeitouOperacao, OperacaoInvalida
 from hub_rtc.dominio.operacao import AliquotasNominais
+from hub_rtc.dominio.regime_atual import RegimeAtual, RegimeDeHoje
 from hub_rtc.dominio.resultado import ResultadoCalculo, TributosDoItem
 
 D = Decimal
@@ -172,3 +173,36 @@ def test_avisos() -> None:
     assert "em 2027:" in avisos[1]
     assert avisos[2].startswith("1 lançamento(s)")
     assert avisos_do_pedido(pedido(Lancamento(PRESTADO, D(1)))) == ()
+
+
+def test_bases_do_mes_separam_servico_mercadoria_e_entradas_com_credito() -> None:
+    p = pedido(
+        Lancamento(PRESTADO, D(1000)),
+        Lancamento(PRESTADO, D(300), mercadoria=True),
+        Lancamento(TOMADO, D(200)),
+        Lancamento(COMPRA, D(100), fornecedor_do_simples=True),
+        Lancamento(TOMADO, D(50), gera_credito=False),
+    )
+
+    bases = p.bases_do_mes()
+
+    assert (bases.servicos, bases.mercadorias, bases.entradas_com_credito) == (
+        D(1000),
+        D(300),
+        D(300),
+    )
+
+
+def test_sem_regime_de_hoje_nao_compara_e_com_ele_compara_cada_ano() -> None:
+    lancamentos = (Lancamento(PRESTADO, D(1000)),)
+    sem = PedidoApuracao("RJ", 1, lancamentos, (ano(),))
+    com = PedidoApuracao(
+        "RJ", 1, lancamentos, (ano(),), RegimeDeHoje(RegimeAtual.PRESUMIDO, aliquota_iss=D(5))
+    )
+
+    assert apurar_ano(sem, ano(), motor(1)).comparacao is None
+    comparacao = apurar_ano(com, ano(), motor(1)).comparacao
+    assert comparacao is not None
+    assert comparacao.hoje.total == D("86.50")  # 0,65% + 3% + 5% de 1.000
+    assert comparacao.ibs_cbs_a_recolher == D(11)  # 10 de CBS + 1 de IBS do motor falso
+    assert comparacao.reforma_total == D("61.00")  # mais o ISS, que segue cheio em 2027

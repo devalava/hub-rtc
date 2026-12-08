@@ -130,6 +130,11 @@ CBS por fora:
 - Débito e crédito pelo motor oficial do Regime Regular, um ou mais anos (2027 em diante, com as
   alíquotas informadas): débito, crédito de fornecedor regular e do Simples, valor a recolher e saldo
   credor de CBS e IBS, e o efeito de cada lançamento. Botão **Imprimir** para guardar como relatório.
+- **Hoje × reforma** (opcional): com o regime de hoje (Lucro Presumido ou Real), ISS (alíquota ou
+  fixo do mês) e ICMS efetivo, cada ano compara os tributos de hoje com os da reforma. PIS e Cofins:
+  cumulativos no Presumido (0,65% + 3%), não cumulativos no Real (1,65% + 7,6%, menos o crédito das
+  entradas). Na reforma, PIS e Cofins dão lugar à CBS em 2027 e o ISS e o ICMS caem um décimo por ano
+  de 2029 a 2032 (acabam em 2033). Prestado marcado "venda de mercadoria" paga ICMS hoje, não ISS.
 
 ### API do Hub
 
@@ -191,8 +196,10 @@ sem rebuild). Tudo o que muda está no [CHANGELOG](CHANGELOG.md).
   são digitadas pelo usuário: o Hub não as calcula a partir da receita acumulada.
 - Comparativo: só 2027/2028 e 2033 em diante (a transição de 2029 a 2032 não é simulada); o IBS
   de teste dentro do DAS em 2027 e 2028 não entra; IPI mantido como hoje; não fica no histórico.
-- Apuração: só IBS e CBS (não calcula IRPJ, CSLL, nem PIS, Cofins e ISS de hoje); lançamentos
-  digitados na tela (até 500), sem importação de planilha; não fica no histórico.
+- Apuração: IRPJ e CSLL fora (não mudam com a reforma); no Lucro Real, todo tomado e compra com
+  crédito dá crédito de PIS e Cofins (sem as regras de insumo); o ICMS de hoje é uma alíquota efetiva
+  informada, não apurado nota a nota; lançamentos digitados na tela (até 500), sem importação de
+  planilha; não fica no histórico.
 - DANFSe: o Hub não emite nem autoriza a NFS-e. Ele só desenha o PDF a partir do XML de uma nota já
   emitida (o gerador exige o XML completo, com a raiz `NFSe`). O limite do XML é 5 MB.
 

@@ -16,6 +16,7 @@ Vale para a empresa do Lucro Presumido ou Real e para o optante do Simples que r
 CBS por fora (art. 41, § 3º); o restante do DAS deste fica na aba Comparativo.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
@@ -39,6 +40,13 @@ from hub_rtc.dominio.operacao import (
     Operacao,
     exigir_digitos,
 )
+from hub_rtc.dominio.regime_atual import (
+    BasesDoMes,
+    ComparacaoComHoje,
+    RegimeDeHoje,
+    comparar_com_hoje,
+    tributos_de_hoje,
+)
 from hub_rtc.dominio.resultado import ResultadoCalculo
 
 PRIMEIRO_ANO = 2027
@@ -61,6 +69,9 @@ class Efeito(StrEnum):
     SEM_CREDITO = "sem_credito"
 
 
+CREDITOS = (Efeito.CREDITO, Efeito.CREDITO_SIMPLES)
+
+
 @dataclass(frozen=True)
 class Lancamento:
     tipo: TipoDeLancamento
@@ -70,6 +81,8 @@ class Lancamento:
     fornecedor_do_simples: bool = False
     # Falso para gasto de uso ou consumo pessoal (LC 214, art. 57): não abate o débito.
     gera_credito: bool = True
+    # Venda de mercadoria: hoje paga ICMS em vez de ISS (só para o comparativo com hoje).
+    mercadoria: bool = False
 
     def __post_init__(self) -> None:
         if self.valor < 0:
@@ -128,6 +141,8 @@ class PedidoApuracao:
     municipio: int
     lancamentos: tuple[Lancamento, ...]
     anos: tuple[AnoDaApuracao, ...]
+    # Regime de hoje (Lucro Presumido ou Real): com ele, cada ano compara hoje x reforma.
+    hoje: RegimeDeHoje | None = None
 
     def __post_init__(self) -> None:
         if not self.lancamentos:
@@ -140,6 +155,16 @@ class PedidoApuracao:
             raise OperacaoInvalida(f"no máximo {MAXIMO_DE_ANOS} anos por apuração")
         if len({a.ano for a in self.anos}) != len(self.anos):
             raise OperacaoInvalida("ano repetido na apuração")
+
+    def bases_do_mes(self) -> BasesDoMes:
+        def somar(incluir: Callable[[Lancamento], bool]) -> Decimal:
+            return sum((x.valor for x in self.lancamentos if incluir(x)), ZERO)
+
+        return BasesDoMes(
+            servicos=somar(lambda x: x.efeito is Efeito.DEBITO and not x.mercadoria),
+            mercadorias=somar(lambda x: x.efeito is Efeito.DEBITO and x.mercadoria),
+            entradas_com_credito=somar(lambda x: x.efeito in CREDITOS),
+        )
 
 
 def operacao_do_ano(pedido: PedidoApuracao, ano: AnoDaApuracao) -> Operacao | None:
@@ -176,6 +201,7 @@ class LancamentoApurado:
 class ApuracaoDoAno:
     ano: int
     lancamentos: tuple[LancamentoApurado, ...]
+    comparacao: ComparacaoComHoje | None = None
 
     def _somar(self, efeito: Efeito) -> ParDeTributos:
         return sum((x.tributos for x in self.lancamentos if x.efeito is efeito), ParDeTributos())
@@ -224,7 +250,12 @@ def apurar_ano(
         elif lancamento.efeito is Efeito.CREDITO_SIMPLES:
             tributos = _do_simples(lancamento, ano)
         apurados.append(LancamentoApurado(lancamento, tributos))
-    return ApuracaoDoAno(ano.ano, tuple(apurados))
+    apuracao = ApuracaoDoAno(ano.ano, tuple(apurados))
+    if pedido.hoje is None:
+        return apuracao
+    hoje = tributos_de_hoje(pedido.hoje, pedido.bases_do_mes())
+    comparacao = comparar_com_hoje(hoje, ano.ano, apuracao.iva.a_recolher.total)
+    return ApuracaoDoAno(ano.ano, apuracao.lancamentos, comparacao)
 
 
 def avisos_do_pedido(pedido: PedidoApuracao) -> tuple[str, ...]:

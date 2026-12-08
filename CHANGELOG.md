@@ -10,6 +10,21 @@ da primeira entrada abaixo.
 
 As versões 0.0.1 a 0.6.0 foram numeradas depois, em 01/12/2026, a partir do histórico do git.
 
+## [0.17.0] — 2026-12-08
+
+### Adicionado
+- **Apuração: hoje × reforma para o Lucro Presumido e o Real.** Novo bloco "Tributos de hoje"
+  (regime, ISS em % ou fixo do mês, ICMS efetivo). Com ele, cada ano mostra PIS, Cofins, ISS e ICMS
+  de hoje ao lado do que se paga na reforma (IBS e CBS a recolher mais o ISS e o ICMS que restam),
+  com a diferença em R$ e %.
+  - Presumido: PIS e Cofins cumulativos (0,65% + 3% da receita). Real: não cumulativos (1,65% +
+    7,6% da receita menos o das compras e serviços tomados com crédito).
+  - Transição: PIS e Cofins acabam em 2027; ISS e ICMS cheios até 2028, depois 90%, 80%, 70% e 60%
+    de 2029 a 2032, e zero em 2033.
+  - Serviço prestado pode ser marcado "venda de mercadoria" (hoje paga ICMS, não ISS).
+  - Exemplos com Lucro Presumido (ISS de 5% e ISS fixo) e Lucro Real (comércio com ICMS).
+- Alíquotas por ano da Apuração com 2030 (meio da transição) além de 2027 e 2033.
+
 ## [0.16.0] — 2026-12-03
 
 ### Adicionado

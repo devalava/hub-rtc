@@ -45,6 +45,12 @@ function el(tag, props = {}, ...filhos) {
   return e;
 }
 
+// Número digitado em português ou com ponto decimal: "19.012,73" e "19012.73" viram "19012.73".
+function decimal(texto) {
+  const v = String(texto ?? "").trim();
+  return v.includes(",") ? v.replace(/\./g, "").replace(",", ".") : v;
+}
+
 const dinheiro = (v) => Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const hojeLocal = () => new Date().toLocaleDateString("sv-SE");

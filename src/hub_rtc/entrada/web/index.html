@@ -216,7 +216,7 @@ function montarPedido() {
       cst: l.querySelector(".cst").value,
       classificacao_tributaria: l.querySelector(".classificacao").value,
     };
-    const base = l.querySelector(".base").value.trim().replace(",", ".");
+    const base = decimal(l.querySelector(".base").value);
     if (base && !usaSeletivo(l)) item.base_calculo = base;
     if (usaSeletivo(l)) item.imposto_seletivo = lerSeletivo(l);
     const ncm = l.querySelector(".ncm").value.trim();
@@ -233,7 +233,7 @@ function montarPedido() {
   };
   if ($("tp-doc").value) pedido.tipo_documento = Number($("tp-doc").value);
   if (exigeAliquotas()) {
-    const lerAliquota = (id) => $(id).value.trim().replace(",", ".");
+    const lerAliquota = (id) => decimal($(id).value);
     pedido.aliquotas_nominais = { cbs: lerAliquota("aliq-cbs"), ibs_estadual: lerAliquota("aliq-ibs-uf"), ibs_municipal: lerAliquota("aliq-ibs-mun") };
     if (algumItemComSeletivo()) pedido.aliquotas_nominais.imposto_seletivo = { ad_valorem: lerAliquota("aliq-is-valorem"), ad_rem: lerAliquota("aliq-is-rem") };
   }
@@ -248,7 +248,7 @@ function atualizarAliquotas() {
   $("aliquotas-seletivo").hidden = !algumItemComSeletivo();
 }
 function lerSeletivo(item) {
-  const valor = (classe) => item.querySelector(classe).value.trim().replace(",", ".");
+  const valor = (classe) => decimal(item.querySelector(classe).value);
   const seletivo = { cst: valor(".is-cst"), classificacao_tributaria: valor(".is-class"), base_calculo: valor(".is-base") };
   if (valor(".is-qtd")) seletivo.quantidade = valor(".is-qtd");
   if (valor(".is-un")) seletivo.unidade = valor(".is-un");

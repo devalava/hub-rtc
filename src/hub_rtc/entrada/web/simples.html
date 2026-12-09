@@ -184,7 +184,7 @@ function preencherAliquotas({ anexos = {}, fatorR = "", impedimento = false, ori
   $("origem-aliquotas").hidden = !origem;
   resumirAliquotas();
 }
-const numero = (id) => { const v = $(id).value.trim().replace(",", "."); return v === "" ? null : v; };
+const numero = (id) => { const v = decimal($(id).value); return v === "" ? null : v; };
 function lerAnexos() {
   const anexos = {};
   for (const anexo of ANEXOS) {
@@ -323,7 +323,7 @@ function montarPedido() {
   const fatorR = $("fator-r").value;
   // O número do item é a posição na tela.
   const itens = [...$("itens").children].map((l, posicao) => {
-    const valor = (classe) => l.querySelector(classe).value.trim().replace(",", ".");
+    const valor = (classe) => decimal(l.querySelector(classe).value);
     const item = {
       numero: posicao + 1,
       atividade: valor(".atividade"),

@@ -10,6 +10,19 @@ da primeira entrada abaixo.
 
 As versões 0.0.1 a 0.6.0 foram numeradas depois, em 01/12/2026, a partir do histórico do git.
 
+## [0.17.1] — 2026-12-09
+
+### Corrigido
+- Campos de valor do Regime Regular, do Lote e do Simples Nacional aceitam ponto de milhar
+  (`50.000,00`), como a Apuração e o Comparativo já faziam; antes davam erro.
+- Apuração: o ano do meio da transição passa a ser **2029** (IBS a 10% do cheio, 1,77%) em vez de
+  2030.
+- Apuração: a tabela hoje × reforma mostra também o débito das vendas e o crédito das entradas de
+  IBS e CBS, e a lista de lançamentos cabe na tela sem rolagem lateral.
+
+### Adicionado
+- Exemplo "Construção civil · Lucro Presumido, redução de 50%" na Apuração.
+
 ## [0.17.0] — 2026-12-08
 
 ### Adicionado

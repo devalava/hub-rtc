@@ -141,7 +141,7 @@ $("formulario").onsubmit = async (evento) => {
   $("erro").textContent = "";
   const parametros = new URLSearchParams();
   for (const [chave, id] of PADROES) {
-    const valor = $(id).value.trim().replace(",", ".");
+    const valor = decimal($(id).value);
     if (valor) parametros.set(chave, valor);
   }
   $("calcular").disabled = true;

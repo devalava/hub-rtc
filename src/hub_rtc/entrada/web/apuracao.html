@@ -63,7 +63,7 @@
 
       <details class="bloco" id="bloco-anos">
         <summary>Alíquotas por ano (%) <small id="resumo-anos"></small></summary>
-        <p class="nota">As alíquotas de 2027 em diante ainda não foram fixadas: os valores iniciais são estimativas (CBS de 8,8%; IBS de teste de 0,1% em 2027, 20% do cheio em 2030 e 17,7% em 2033). Troque pelas oficiais quando saírem. O ano pode ser qualquer um a partir de 2027. As do fornecedor do Simples são as efetivas dele no DAS (exemplo: Anexo I, 3ª faixa).</p>
+        <p class="nota">As alíquotas de 2027 em diante ainda não foram fixadas: os valores iniciais são estimativas (CBS de 8,8%; IBS de teste de 0,1% em 2027, 10% do cheio (1,77%) em 2029 e 17,7% em 2033). Troque pelas oficiais quando saírem. O ano pode ser qualquer um a partir de 2027. As do fornecedor do Simples são as efetivas dele no DAS (exemplo: Anexo I, 3ª faixa).</p>
         <div class="anos" id="anos"></div>
       </details>
 
@@ -110,7 +110,7 @@
 // Fornecedor do Simples: Anexo I, 3ª faixa (exemplo do motor); em 2033 o IBS ocupa a parte do ICMS.
 const ANOS_PADRAO = [
   { ano: "2027", cbs: "8.8", ibs_estadual: "0.05", ibs_municipal: "0.05", fornecedor_simples_cbs: "1.1612", fornecedor_simples_ibs: "0.0129" },
-  { ano: "2030", cbs: "8.8", ibs_estadual: "1.77", ibs_municipal: "1.77", fornecedor_simples_cbs: "1.1612", fornecedor_simples_ibs: "0.5019" },
+  { ano: "2029", cbs: "8.8", ibs_estadual: "0.885", ibs_municipal: "0.885", fornecedor_simples_cbs: "1.1612", fornecedor_simples_ibs: "0.251" },
   { ano: "2033", cbs: "8.8", ibs_estadual: "8.85", ibs_municipal: "8.85", fornecedor_simples_cbs: "1.1612", fornecedor_simples_ibs: "2.5097" },
 ];
 const CAMPOS_DO_ANO = [["ano", "Ano"], ["cbs", "CBS"], ["ibs_estadual", "IBS estadual"], ["ibs_municipal", "IBS municipal"],
@@ -147,13 +147,16 @@ const EXEMPLOS = [
       { tipo: "tomado", descricao: "Contador", valor: "1500.00" },
       { tipo: "tomado", descricao: "Aluguel do escritório", valor: "4000.00" },
     ] },
+  { nome: "Construção civil · Lucro Presumido, redução de 50%", empresa: "Construtora (exemplo)",
+    hoje: { regime: "presumido", iss: "5" },
+    lancamentos: [
+      { tipo: "prestado", descricao: "Serviços de construção civil", valor: "50000.00", classificacao: "200046" },
+      { tipo: "compra", descricao: "Materiais de construção", valor: "18000.00" },
+      { tipo: "tomado", descricao: "Subempreitada", valor: "8000.00" },
+      { tipo: "tomado", descricao: "Aluguel de equipamentos", valor: "3000.00" },
+    ] },
 ];
 
-// Aceita "19.012,73" e "19012.73".
-function decimal(texto) {
-  const v = String(texto ?? "").trim();
-  return v.includes(",") ? v.replace(/\./g, "").replace(",", ".") : v;
-}
 const percentual = (v, casas = 2) => `${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas })}%`;
 const real = (v) => dinheiro(v);
 
@@ -326,6 +329,8 @@ function tabelaHoje(ano) {
     el("tbody", {},
       linha("PIS", c.hoje.pis, c.restantes.pis), linha("Cofins", c.hoje.cofins, c.restantes.cofins),
       linha("ISS", c.hoje.iss, c.restantes.iss), linha("ICMS", c.hoje.icms, c.restantes.icms),
+      linha("IBS e CBS: débito das vendas", null, ano.iva.debito.total, { className: "suave" }),
+      linha("IBS e CBS: (−) crédito das entradas", null, ano.iva.credito.total, { className: "suave" }),
       linha("IBS e CBS a recolher", null, c.ibs_cbs_a_recolher),
       linha("Total", c.hoje.total, c.reforma_total, { className: "forte" }),
       el("tr", {}, td("Diferença"), td(""), celulaDiferenca(c)))));

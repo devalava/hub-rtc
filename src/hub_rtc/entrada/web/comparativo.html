@@ -124,11 +124,6 @@ const NOMES_DO_CENARIO = { atual: "Hoje", simples: "Reforma · tudo no Simples",
 const NOMES_DO_TRIBUTO = { irpj: "IRPJ", csll: "CSLL", cpp: "CPP", ipi: "IPI", pis: "PIS", cofins: "Cofins", icms: "ICMS", iss: "ISS", cbs: "CBS", ibs: "IBS" };
 const FASES = { teste: "CBS cheia; ICMS e ISS como hoje; IBS de teste", final: "ICMS e ISS extintos; IBS cheio" };
 
-// Aceita "19.012,73" e "19012.73".
-function decimal(texto) {
-  const v = String(texto ?? "").trim();
-  return v.includes(",") ? v.replace(/\./g, "").replace(",", ".") : v;
-}
 const percentual = (v, casas = 2) => `${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas })}%`;
 
 // ---------- alíquotas por ano ----------

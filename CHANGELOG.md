@@ -10,6 +10,23 @@ da primeira entrada abaixo.
 
 As versões 0.0.1 a 0.6.0 foram numeradas depois, em 01/12/2026, a partir do histórico do git.
 
+## [0.19.0] — 2026-12-09
+
+### Adicionado
+- **Importar XML na Apuração** (campo "Importar notas" e `POST /api/documentos/xml`): escolha um ou
+  vários XML de **NF-e** (modelo 55) ou **NFS-e nacional**; o Hub lê cada nota, monta os lançamentos
+  e já apura. Os valores ficam editáveis.
+  - O CNPJ da empresa diz de que lado ela está: NF-e que ela emite de saída é venda de mercadoria
+    (débito); NF-e destinada a ela é compra; NFS-e em que presta é serviço prestado; em que toma é
+    serviço tomado. Nota em que a empresa não aparece é recusada, com a mensagem.
+  - Do próprio XML vêm o valor, a classificação tributária (quando a nota traz `cClassTrib`; senão
+    000001) e se o fornecedor é do Simples (CRT da NF-e, `opSimpNac` da NFS-e), sem consultar ninguém.
+    Os itens de uma NF-e são somados por classificação.
+  - Notas repetidas (mesma chave) são ignoradas; avisa quando as notas são de mais de um mês, NF-e sem
+    protocolo de autorização, CFOP de remessa e entrada emitida pela própria empresa.
+  - Recusa NF-e de devolução e não autorizada, NFS-e de layout municipal (ABRASF), XML em UTF-16 e
+    XML com DOCTYPE ou ENTITY. O XML vai ao Hub em base64, byte a byte, e não é guardado.
+
 ## [0.18.0] — 2026-12-09
 
 ### Adicionado

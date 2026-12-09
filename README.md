@@ -123,6 +123,13 @@ O regime de Presumido e Real vem da última escrituração entregue, então pode
 faltar: a tela só sugere e o usuário confirma. Aceita o CNPJ alfanumérico de 2026. Para trocar o
 endereço da BrasilAPI (por exemplo, um espelho interno), use `URL_BRASILAPI`.
 
+**Importar XML na Apuração** (`POST /api/documentos/xml`): NF-e (modelo 55) e NFS-e nacional, uma ou
+várias de uma vez. Pelo CNPJ da empresa, o Hub decide se a nota é serviço prestado, venda, compra ou
+serviço tomado; o valor, a classificação (`cClassTrib`, quando a nota traz) e o fornecedor do Simples
+(CRT ou `opSimpNac`) vêm do próprio XML. Itens de uma NF-e são somados por classificação, notas
+repetidas são ignoradas e NF-e de devolução, não autorizada ou NFS-e de layout municipal são
+recusadas com a explicação. O XML não é guardado.
+
 **Apuração do mês de IBS e CBS por lançamentos**, por API e pela tela `apuracao.html` (aba
 "Apuração"), para empresa do Lucro Presumido ou Real e para o optante do Simples que recolhe IBS e
 CBS por fora:
@@ -203,6 +210,9 @@ sem rebuild). Tudo o que muda está no [CHANGELOG](CHANGELOG.md).
   são digitadas pelo usuário: o Hub não as calcula a partir da receita acumulada.
 - Comparativo: só 2027/2028 e 2033 em diante (a transição de 2029 a 2032 não é simulada); o IBS
   de teste dentro do DAS em 2027 e 2028 não entra; IPI mantido como hoje; não fica no histórico.
+- Importar XML: NFS-e só no layout nacional (a de prefeitura, ABRASF, não é lida); o valor da NF-e é
+  produto + frete + seguro + outras despesas − desconto de cada item, sem separar IPI e ICMS; NF-e de
+  devolução não é lida (lance à mão); só `cClassTrib` indica a redução (sem ele, 000001).
 - Apuração: IRPJ e CSLL fora (não mudam com a reforma); no Lucro Real, todo tomado e compra com
   crédito dá crédito de PIS e Cofins (sem as regras de insumo); o ICMS de hoje é uma alíquota efetiva
   informada, não apurado nota a nota; lançamentos digitados na tela (até 500), sem importação de

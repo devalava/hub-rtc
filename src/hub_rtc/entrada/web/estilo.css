@@ -145,6 +145,8 @@ td.pior { color:var(--erro); }
 #lancamentos .item::before { content: "Lançamento " counter(item); }
 #lancamentos .item[data-tipo="prestado"] { background:var(--marca-fraca); }
 .grade .larga { grid-column: 1 / -1; }
+.importar-xml { margin:0 0 12px; }
+.importar-xml .avisos { margin-top:8px; }
 .linha-cnpj { display:flex; gap:8px; }
 .linha-cnpj input { flex:1; }
 .linha-cnpj button { white-space:nowrap; }

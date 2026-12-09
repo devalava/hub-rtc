@@ -32,6 +32,7 @@ from hub_rtc.casos_de_uso.entrar import Entrar
 from hub_rtc.casos_de_uso.gerar_danfse import GerarDanfse
 from hub_rtc.casos_de_uso.historico import ConsultarHistorico, RegistrarNoHistorico
 from hub_rtc.casos_de_uso.identificar import Identificar
+from hub_rtc.casos_de_uso.ler_documento_fiscal import LerDocumentoFiscal
 from hub_rtc.configuracao import (
     EnderecosMotores,
     diretorio_de_dados,
@@ -51,6 +52,7 @@ from hub_rtc.entrada.api_apuracao import criar_roteador_apuracao
 from hub_rtc.entrada.api_comparativo import criar_roteador_comparativo
 from hub_rtc.entrada.api_consulta import criar_roteador_consulta
 from hub_rtc.entrada.api_danfse import criar_roteador_danfse
+from hub_rtc.entrada.api_documento import criar_roteador_documento
 from hub_rtc.entrada.api_empresa import criar_roteador_empresa
 from hub_rtc.entrada.api_historico import criar_roteador_historico
 from hub_rtc.entrada.api_lote import criar_roteador_lote
@@ -139,6 +141,7 @@ def criar_aplicacao() -> FastAPI:
             ConsultarCodigos(ConsultaRegimeRegular(cliente_regime_regular), regime_regular)
         ),
         criar_roteador_danfse(GerarDanfse(gerador_danfse)),
+        criar_roteador_documento(LerDocumentoFiscal()),
         criar_roteador_empresa(ConsultarEmpresa(_consulta_de_cnpj(os.environ))),
     ]
     roteadores = _com_acesso(calculos, os.environ, historico)

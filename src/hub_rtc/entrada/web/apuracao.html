@@ -56,6 +56,12 @@
         <h2>Lançamentos do mês</h2>
         <p class="nota"><b>Serviço prestado ou venda</b> (nota emitida) gera débito; a redução vem da classificação (ex.: 200052, profissões intelectuais, 30%). <b>Serviço tomado</b> e <b>compra</b> geram crédito e entram sem redução (000001): troque a classificação só se a nota do fornecedor veio com redução.</p>
         <datalist id="classificacoes"></datalist>
+        <div class="importar-xml">
+          <label for="arquivos-xml">Importar notas (XML de NF-e ou NFS-e nacional)</label>
+          <input id="arquivos-xml" type="file" accept=".xml,text/xml,application/xml" multiple>
+          <p class="nota">Escolha um ou vários XML: o Hub lê cada nota, usa o CNPJ da empresa para saber se é prestado, venda, compra ou tomado, e já apura. Os valores ficam editáveis. NFS-e de prefeitura (layout municipal) ainda não é lida.</p>
+          <div id="resultado-xml" class="avisos" hidden></div>
+        </div>
         <div id="lancamentos"></div>
         <div class="acoes-lancamento">
           <button type="button" id="novo-prestado">+ Serviço prestado</button>
@@ -253,6 +259,55 @@ async function carregarClassificacoes() {
   } catch { /* a lista é só uma ajuda: sem ela, o código é digitado */ }
 }
 
+// ---------- importar XML ----------
+function paraBase64(buffer) {
+  const bytes = new Uint8Array(buffer);
+  let texto = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) texto += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(texto);
+}
+const lancamentoEmBranco = (item) => !item.querySelector(".valor").value.trim() && !item.querySelector(".descricao").value.trim();
+function mostrarResultadoXml(linhas, erro = false) {
+  $("resultado-xml").replaceChildren(...linhas.map((l) => el("div", { textContent: l })));
+  $("resultado-xml").style.color = erro ? "var(--erro)" : "";
+  $("resultado-xml").hidden = !linhas.length;
+}
+function incluirDocumento(doc) {
+  for (const item of [...$("lancamentos").children].filter(lancamentoEmBranco)) item.remove();
+  for (const l of doc.lancamentos) {
+    novoLancamento({ tipo: l.tipo, descricao: l.descricao, valor: l.valor, classificacao: l.classificacao_tributaria,
+      simples: l.fornecedor_do_simples, mercadoria: l.mercadoria }).dataset.chave = doc.chave;
+  }
+}
+async function importarXml() {
+  const arquivos = [...$("arquivos-xml").files];
+  $("arquivos-xml").value = "";
+  if (!arquivos.length) return;
+  const cnpj = soCnpj($("cnpj").value);
+  if (!cnpj) return mostrarResultadoXml(["Informe o CNPJ da empresa antes de importar: é por ele que o Hub sabe de que lado ela está em cada nota."], true);
+  const conhecidas = new Set([...$("lancamentos").children].map((i) => i.dataset.chave).filter(Boolean));
+  const avisos = [], ignorados = [], competencias = new Set();
+  let notas = 0, lancamentos = 0;
+  for (const arquivo of arquivos) {
+    try {
+      const doc = await enviarAoHub("/api/documentos/xml", { cnpj, xml_base64: paraBase64(await arquivo.arrayBuffer()) });
+      if (conhecidas.has(doc.chave)) { ignorados.push(`${arquivo.name}: nota já importada`); continue; }
+      conhecidas.add(doc.chave);
+      incluirDocumento(doc);
+      notas += 1;
+      lancamentos += doc.lancamentos.length;
+      if (doc.competencia) competencias.add(doc.competencia);
+      avisos.push(...doc.avisos.map((a) => `${arquivo.name}: ${a}`));
+    } catch (e) {
+      ignorados.push(`${arquivo.name}: ${e instanceof TypeError ? MENSAGEM_SEM_HUB : e.message}`);
+    }
+  }
+  if (competencias.size > 1) avisos.push(`As notas são de mais de um mês (${[...competencias].sort().join(", ")}): a apuração soma tudo.`);
+  mostrarResultadoXml([`${notas} nota(s) importada(s), ${lancamentos} lançamento(s).`, ...avisos,
+    ...ignorados.map((i) => `Ignorada · ${i}`)], notas === 0);
+  if (notas) calcularAgora();
+}
+
 // ---------- consulta de CNPJ ----------
 const soCnpj = (texto) => texto.replace(/[.\-/\s]/g, "").toUpperCase();
 function mostrarInfoCnpj(texto, erro = false) {
@@ -419,6 +474,7 @@ $("lancamentos").oninput = somarLancamentos;
 $("lancamentos").onchange = somarLancamentos;
 $("bloco-anos").oninput = resumirAnos;
 $("regime-hoje").onchange = mostrarCamposHoje;
+$("arquivos-xml").onchange = importarXml;
 $("consultar-cnpj").onclick = consultarCnpj;
 $("cnpj").onkeydown = (evento) => { if (evento.key === "Enter") { evento.preventDefault(); consultarCnpj(); } };
 mostrarCamposHoje();

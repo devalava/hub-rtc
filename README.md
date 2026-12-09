@@ -116,6 +116,13 @@ motor do Regime Regular:
 - Alíquotas de 2027 e 2033 editáveis (as oficiais ainda não existem; os valores iniciais são
   estimativas).
 
+**Consulta de CNPJ** na aba Apuração e `GET /api/empresas/{cnpj}`: nome, UF, município, atividade,
+situação e o regime informado à Receita (Simples, MEI, Presumido, Real ou "não informado"), pela
+[BrasilAPI](https://brasilapi.com.br). **Só o CNPJ digitado sai do Hub** (dado público da Receita).
+O regime de Presumido e Real vem da última escrituração entregue, então pode estar desatualizado ou
+faltar: a tela só sugere e o usuário confirma. Aceita o CNPJ alfanumérico de 2026. Para trocar o
+endereço da BrasilAPI (por exemplo, um espelho interno), use `URL_BRASILAPI`.
+
 **Apuração do mês de IBS e CBS por lançamentos**, por API e pela tela `apuracao.html` (aba
 "Apuração"), para empresa do Lucro Presumido ou Real e para o optante do Simples que recolhe IBS e
 CBS por fora:

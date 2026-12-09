@@ -9,6 +9,7 @@ from collections.abc import Mapping
 import httpx
 from fastapi import APIRouter, Depends, FastAPI
 
+from hub_rtc.adaptadores.cnpj_brasilapi import CnpjBrasilApi
 from hub_rtc.adaptadores.consulta_regime_regular import ConsultaRegimeRegular
 from hub_rtc.adaptadores.gerador_danfse_http import GeradorDanfseHttp
 from hub_rtc.adaptadores.historico_sqlite import HistoricoEmSqlite
@@ -25,6 +26,7 @@ from hub_rtc.casos_de_uso.calcular_simples_nacional import CalcularSimplesNacion
 from hub_rtc.casos_de_uso.comparar_regimes import CompararRegimes
 from hub_rtc.casos_de_uso.consultar_atividades_simples import ConsultarAtividadesSimples
 from hub_rtc.casos_de_uso.consultar_codigos import ConsultarCodigos
+from hub_rtc.casos_de_uso.consultar_empresa import ConsultarEmpresa
 from hub_rtc.casos_de_uso.consultar_situacoes_tributarias import ConsultarSituacoesTributarias
 from hub_rtc.casos_de_uso.entrar import Entrar
 from hub_rtc.casos_de_uso.gerar_danfse import GerarDanfse
@@ -49,18 +51,30 @@ from hub_rtc.entrada.api_apuracao import criar_roteador_apuracao
 from hub_rtc.entrada.api_comparativo import criar_roteador_comparativo
 from hub_rtc.entrada.api_consulta import criar_roteador_consulta
 from hub_rtc.entrada.api_danfse import criar_roteador_danfse
+from hub_rtc.entrada.api_empresa import criar_roteador_empresa
 from hub_rtc.entrada.api_historico import criar_roteador_historico
 from hub_rtc.entrada.api_lote import criar_roteador_lote
 from hub_rtc.entrada.api_simples import criar_roteador_simples
 from hub_rtc.versao import versao_do_hub
 
 TEMPO_LIMITE_MOTOR_SEGUNDOS = 30
+TEMPO_LIMITE_BRASILAPI_SEGUNDOS = 10
+URL_PADRAO_BRASILAPI = "https://brasilapi.com.br"
 CAMINHO_VERSAO_REGIME_REGULAR = "/api/calculadora/dados-abertos/versao"
 CAMINHO_VERSAO_SIMPLES_NACIONAL = "/api/versao"
 
 
 def _cliente(endereco: str) -> httpx.Client:
     return httpx.Client(base_url=endereco, timeout=TEMPO_LIMITE_MOTOR_SEGUNDOS)
+
+
+def _consulta_de_cnpj(ambiente: Mapping[str, str]) -> CnpjBrasilApi:
+    cliente = httpx.Client(
+        base_url=ambiente.get("URL_BRASILAPI", URL_PADRAO_BRASILAPI),
+        timeout=TEMPO_LIMITE_BRASILAPI_SEGUNDOS,
+        headers={"User-Agent": "hub-rtc"},
+    )
+    return CnpjBrasilApi(cliente)
 
 
 def _com_acesso(
@@ -125,6 +139,7 @@ def criar_aplicacao() -> FastAPI:
             ConsultarCodigos(ConsultaRegimeRegular(cliente_regime_regular), regime_regular)
         ),
         criar_roteador_danfse(GerarDanfse(gerador_danfse)),
+        criar_roteador_empresa(ConsultarEmpresa(_consulta_de_cnpj(os.environ))),
     ]
     roteadores = _com_acesso(calculos, os.environ, historico)
     versao = versao_do_hub()

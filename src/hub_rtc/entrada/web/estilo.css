@@ -145,6 +145,9 @@ td.pior { color:var(--erro); }
 #lancamentos .item::before { content: "Lançamento " counter(item); }
 #lancamentos .item[data-tipo="prestado"] { background:var(--marca-fraca); }
 .grade .larga { grid-column: 1 / -1; }
+.linha-cnpj { display:flex; gap:8px; }
+.linha-cnpj input { flex:1; }
+.linha-cnpj button { white-space:nowrap; }
 .acoes-lancamento { display:flex; gap:8px; flex-wrap:wrap; }
 table.lancamentos td:nth-child(2), table.lancamentos th:nth-child(2) { text-align:left; min-width:130px; }
 table.lancamentos th, table.lancamentos td { padding:8px 5px; }

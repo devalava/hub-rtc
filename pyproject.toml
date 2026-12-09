@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "hub-rtc"
-version = "0.17.1"
+version = "0.18.0"
 description = "Hub interno que integra as calculadoras da Reforma Tributária da Receita Federal"
 requires-python = ">=3.12"
 dependencies = [

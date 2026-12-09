@@ -10,6 +10,18 @@ da primeira entrada abaixo.
 
 As versões 0.0.1 a 0.6.0 foram numeradas depois, em 01/12/2026, a partir do histórico do git.
 
+## [0.18.0] — 2026-12-09
+
+### Adicionado
+- **Consulta de CNPJ** na aba Apuração (botão "Consultar CNPJ") e `GET /api/empresas/{cnpj}`. Pela
+  BrasilAPI (dados públicos da Receita), preenche nome, UF, município e o regime informado:
+  - Simples ou MEI: avisa para usar o Comparativo (o MEI o Hub não calcula);
+  - Presumido ou Real: vem da forma de tributação do último ano com escrituração entregue, e a tela
+    escolhe o "Regime de hoje" (o aviso lembra de confirmar, pois o regime pode ter mudado);
+  - sem informação, arbitrado, imune ou isenta: a tela pede para escolher o regime à mão.
+- O CNPJ é conferido pelo dígito verificador antes de sair do Hub, inclusive o **CNPJ alfanumérico**
+  de 2026 (12 letras ou números mais 2 dígitos). Só o CNPJ digitado vai à BrasilAPI.
+
 ## [0.17.1] — 2026-12-09
 
 ### Corrigido

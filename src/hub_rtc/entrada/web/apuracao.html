@@ -29,8 +29,12 @@
           <h2>Empresa</h2>
           <select id="exemplo" aria-label="Exemplos prontos"><option value="">Carregar um exemplo…</option></select>
         </div>
-        <p class="nota">Lucro Presumido ou Real, ou optante do Simples que recolhe IBS e CBS por fora. Para o optante que fica todo no Simples, use a aba Comparativo.</p>
+        <p class="nota">Lucro Presumido ou Real, ou optante do Simples que recolhe IBS e CBS por fora. Para o optante que fica todo no Simples, use a aba Comparativo. "Consultar CNPJ" preenche nome, UF, município e o regime informado à Receita; só o CNPJ vai à BrasilAPI (dados públicos).</p>
         <div class="grade">
+          <div class="larga"><label for="cnpj">CNPJ da empresa</label>
+            <div class="linha-cnpj"><input id="cnpj" maxlength="18" autocomplete="off" placeholder="00.000.000/0001-00"><button type="button" id="consultar-cnpj">Consultar CNPJ</button></div>
+            <p class="nota" id="info-cnpj" hidden></p>
+          </div>
           <div class="larga"><label for="empresa">Nome da empresa (só para o relatório)</label><input id="empresa" maxlength="120" placeholder="Opcional"></div>
           <div><label for="uf">UF</label><input id="uf" maxlength="2" value="RJ" required></div>
           <div><label for="municipio">Município (IBGE)</label><input id="municipio" inputmode="numeric" value="3304557" required></div>
@@ -249,6 +253,37 @@ async function carregarClassificacoes() {
   } catch { /* a lista é só uma ajuda: sem ela, o código é digitado */ }
 }
 
+// ---------- consulta de CNPJ ----------
+const soCnpj = (texto) => texto.replace(/[.\-/\s]/g, "").toUpperCase();
+function mostrarInfoCnpj(texto, erro = false) {
+  $("info-cnpj").textContent = texto;
+  $("info-cnpj").style.color = erro ? "var(--erro)" : "";
+  $("info-cnpj").hidden = !texto;
+}
+async function consultarCnpj() {
+  const botao = $("consultar-cnpj");
+  mostrarInfoCnpj("");
+  botao.disabled = true;
+  try {
+    const resposta = await pedirAoHub(`/api/empresas/${encodeURIComponent(soCnpj($("cnpj").value))}`);
+    const empresa = await resposta.json().catch(() => null);
+    if (!resposta.ok) throw new Error(mensagemDeErro(empresa));
+    $("empresa").value = empresa.razao_social;
+    if (empresa.uf) $("uf").value = empresa.uf;
+    if (empresa.municipio_ibge) $("municipio").value = empresa.municipio_ibge;
+    if (["presumido", "real"].includes(empresa.regime)) {
+      $("regime-hoje").value = empresa.regime;
+      mostrarCamposHoje();
+    }
+    const detalhes = [empresa.cnae_descricao && `Atividade: ${empresa.cnae_descricao}`, empresa.situacao && `Situação: ${empresa.situacao}`].filter(Boolean);
+    mostrarInfoCnpj([empresa.orientacao, ...detalhes].join(" · "));
+  } catch (e) {
+    mostrarInfoCnpj(e instanceof TypeError ? MENSAGEM_SEM_HUB : e.message, true);
+  } finally {
+    botao.disabled = false;
+  }
+}
+
 // ---------- tributos de hoje ----------
 function mostrarCamposHoje() {
   for (const c of document.querySelectorAll(".campo-hoje")) c.hidden = !$("regime-hoje").value;
@@ -384,6 +419,8 @@ $("lancamentos").oninput = somarLancamentos;
 $("lancamentos").onchange = somarLancamentos;
 $("bloco-anos").oninput = resumirAnos;
 $("regime-hoje").onchange = mostrarCamposHoje;
+$("consultar-cnpj").onclick = consultarCnpj;
+$("cnpj").onkeydown = (evento) => { if (evento.key === "Enter") { evento.preventDefault(); consultarCnpj(); } };
 mostrarCamposHoje();
 $("imprimir").onclick = () => window.print();
 prepararServidor(carregarClassificacoes);

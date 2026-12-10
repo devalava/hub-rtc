@@ -128,7 +128,9 @@ várias de uma vez. Pelo CNPJ da empresa, o Hub decide se a nota é serviço pre
 serviço tomado; o valor, a classificação (`cClassTrib`, quando a nota traz) e o fornecedor do Simples
 (CRT ou `opSimpNac`) vêm do próprio XML. Itens de uma NF-e são somados por classificação, notas
 repetidas são ignoradas e NF-e de devolução, não autorizada ou NFS-e de layout municipal são
-recusadas com a explicação. O XML não é guardado.
+recusadas com a explicação. A NFS-e de prefeitura no padrão ABRASF (1.x e 2.x) também é lida, e o
+XML pode trazer várias notas (as canceladas e as de terceiros ficam como ignoradas); como o ABRASF
+não traz a classificação do IBS e da CBS, a nota entra como 000001, com aviso. O XML não é guardado.
 
 **Apuração do mês de IBS e CBS por lançamentos**, por API e pela tela `apuracao.html` (aba
 "Apuração"), para empresa do Lucro Presumido ou Real e para o optante do Simples que recolhe IBS e
@@ -210,8 +212,9 @@ sem rebuild). Tudo o que muda está no [CHANGELOG](CHANGELOG.md).
   são digitadas pelo usuário: o Hub não as calcula a partir da receita acumulada.
 - Comparativo: só 2027/2028 e 2033 em diante (a transição de 2029 a 2032 não é simulada); o IBS
   de teste dentro do DAS em 2027 e 2028 não entra; IPI mantido como hoje; não fica no histórico.
-- Importar XML: NFS-e só no layout nacional (a de prefeitura, ABRASF, não é lida); o valor da NF-e é
-  produto + frete + seguro + outras despesas − desconto de cada item, sem separar IPI e ICMS; NF-e de
+- Importar XML: NFS-e no layout nacional ou ABRASF (layouts próprios de prefeitura, como o de São
+  Paulo, não são lidos); a NFS-e ABRASF não traz `cClassTrib`, então entra como 000001; o valor da
+  NF-e é produto + frete + seguro + outras despesas − desconto de cada item, sem separar IPI e ICMS; NF-e de
   devolução não é lida (lance à mão); só `cClassTrib` indica a redução (sem ele, 000001).
 - Apuração: IRPJ e CSLL fora (não mudam com a reforma); no Lucro Real, todo tomado e compra com
   crédito dá crédito de PIS e Cofins (sem as regras de insumo); o ICMS de hoje é uma alíquota efetiva

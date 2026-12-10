@@ -10,6 +10,21 @@ da primeira entrada abaixo.
 
 As versões 0.0.1 a 0.6.0 foram numeradas depois, em 01/12/2026, a partir do histórico do git.
 
+## [0.20.0] — 2026-12-10
+
+### Adicionado
+- **Importar NFS-e de prefeitura (padrão ABRASF)**, versões 1.x e 2.x (`CompNfse`/`InfNfse`), pelo
+  mesmo campo "Importar notas" da Apuração. O XML pode trazer **várias notas** (lista exportada do
+  portal da prefeitura): as legíveis entram, e as canceladas, de terceiros ou sem valor aparecem como
+  ignoradas, cada uma com o motivo. Fornecedor do Simples vem de `OptanteSimplesNacional`.
+  - O padrão ABRASF não traz a classificação do IBS e da CBS: a nota entra como 000001, com um aviso
+    (uma linha só, mesmo com muitas notas) para ajustar se o serviço tiver redução.
+  - Layouts próprios de prefeitura (como o de São Paulo) continuam sem suporte.
+
+### Alterado
+- `POST /api/documentos/xml` agora devolve `documentos` (lista) e `recusadas`, porque um XML pode
+  trazer várias notas.
+
 ## [0.19.0] — 2026-12-09
 
 ### Adicionado

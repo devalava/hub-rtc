@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 
 from hub_rtc.dominio.documento_fiscal import (
     TAMANHO_MAXIMO_XML,
+    ArquivoLido,
     DocumentoLido,
     LancamentoLido,
 )
@@ -20,7 +21,7 @@ TAMANHO_MAXIMO_BASE64 = TAMANHO_MAXIMO_XML * 4 // 3 + 4
 
 
 class CasoDeUsoLerDocumento(Protocol):
-    def executar(self, cnpj_da_empresa: str, xml: bytes) -> DocumentoLido: ...
+    def executar(self, cnpj_da_empresa: str, xml: bytes) -> ArquivoLido: ...
 
 
 class DocumentoPedido(BaseModel):
@@ -82,12 +83,26 @@ class DocumentoResposta(BaseModel):
         )
 
 
+class ArquivoResposta(BaseModel):
+    """Notas do arquivo (um XML pode trazer várias NFS-e) e as que foram recusadas, com o motivo."""
+
+    documentos: list[DocumentoResposta]
+    recusadas: list[str]
+
+    @classmethod
+    def do_dominio(cls, arquivo: ArquivoLido) -> "ArquivoResposta":
+        return cls(
+            documentos=[DocumentoResposta.do_dominio(d) for d in arquivo.documentos],
+            recusadas=list(arquivo.recusadas),
+        )
+
+
 def criar_roteador_documento(caso_de_uso: CasoDeUsoLerDocumento) -> APIRouter:
     roteador = APIRouter()
 
     @roteador.post("/api/documentos/xml")
-    def ler(pedido: DocumentoPedido) -> DocumentoResposta:
-        """Lê uma NF-e (modelo 55) ou NFS-e nacional e propõe os lançamentos da Apuração."""
-        return DocumentoResposta.do_dominio(caso_de_uso.executar(pedido.cnpj, pedido.xml()))
+    def ler(pedido: DocumentoPedido) -> ArquivoResposta:
+        """Lê um XML de NF-e (modelo 55), NFS-e nacional ou NFS-e ABRASF e propõe os lançamentos."""
+        return ArquivoResposta.do_dominio(caso_de_uso.executar(pedido.cnpj, pedido.xml()))
 
     return roteador

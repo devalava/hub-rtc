@@ -7,8 +7,10 @@ O CNPJ da empresa diz de que lado ela está na nota:
 
 Do próprio XML saem o valor, a classificação tributária (quando a nota traz `cClassTrib`) e se o
 fornecedor é do Simples (CRT da NF-e; `opSimpNac` da NFS-e), sem consulta a ninguém. NFS-e de
-layout municipal (ABRASF) não é lida: cada prefeitura é um layout. O XML é recusado se tiver
-DOCTYPE ou ENTITY (ataque de expansão de entidades), então o leitor padrão é seguro.
+padrão ABRASF (versões 1.x e 2.x, `CompNfse`/`InfNfse`, com lista de várias notas) também é lida;
+layouts próprios de prefeitura (ex.: São Paulo) não. O ABRASF não traz a classificação do IBS e da
+CBS, então a nota entra como 000001, com aviso. O XML é recusado se tiver DOCTYPE ou ENTITY (ataque
+de expansão de entidades), então o leitor padrão é seguro.
 """
 
 import re
@@ -25,19 +27,12 @@ TAMANHO_DA_DESCRICAO = 120
 PROIBIDO_NO_XML = re.compile(rb"<!\s*(DOCTYPE|ENTITY)", re.IGNORECASE)
 INICIOS_DE_UTF16 = (b"\xff\xfe", b"\xfe\xff")
 RAIZES_DA_NFE = ("nfeProc", "NFe")
-RAIZES_MUNICIPAIS = (
-    "CompNfse",
-    "Nfse",
-    "ListaNfse",
-    "GerarNfseResposta",
-    "ConsultarNfseResposta",
-    "ConsultarNfseRpsResposta",
-    "EnviarLoteRpsSincronoResposta",
-)
 STATUS_AUTORIZADOS = ("100", "150")
 CRT_DO_SIMPLES = ("1", "4")
 CRT_DO_SIMPLES_COM_EXCESSO = "2"
 OPCOES_DE_SIMPLES_NA_NFSE = ("2", "3")  # 2 = MEI, 3 = ME ou EPP optante do Simples
+OPTANTE_DO_SIMPLES_NO_ABRASF = "1"  # 1 = sim, 2 = não
+MAXIMO_DE_NOTAS_POR_ARQUIVO = 500
 TIPO_DE_ENTRADA = "0"
 FINALIDADE_DE_DEVOLUCAO = "4"
 FORMATO_DA_CLASSIFICACAO = re.compile(r"\d{6}")
@@ -62,6 +57,14 @@ class DocumentoLido:
     competencia: str
     lancamentos: tuple[LancamentoLido, ...]
     avisos: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class ArquivoLido:
+    """O que um arquivo deu: as notas lidas e, de arquivo com várias, as que foram recusadas."""
+
+    documentos: tuple[DocumentoLido, ...]
+    recusadas: tuple[str, ...] = ()
 
 
 # ---------- navegação no XML, sem depender do namespace ----------
@@ -294,19 +297,123 @@ def _exigir_valor(lancamentos: tuple[LancamentoLido, ...]) -> None:
         raise OperacaoInvalida("a nota não tem valor a lançar")
 
 
-def ler_documento(xml: bytes, cnpj_da_empresa: str) -> DocumentoLido:
+# ---------- NFS-e municipal (padrão ABRASF) ----------
+
+AVISO_SEM_CLASSIFICACAO = (
+    "NFS-e municipal não traz a classificação do IBS e da CBS (entrou como 000001): "
+    "ajuste se o serviço tiver redução"
+)
+
+
+def _achado(no: ET.Element | None, *nomes: str) -> ET.Element | None:
+    for nome in nomes:
+        achado = _procurar(no, nome) if no is not None else None
+        if achado is not None:
+            return achado
+    return None
+
+
+def _cnpj_abrasf(inf: ET.Element, *grupos: str) -> str:
+    cnpj = _achado(_achado(inf, *grupos), "Cnpj")
+    return (cnpj.text or "").strip().upper() if cnpj is not None else ""
+
+
+def _razao_abrasf(inf: ET.Element, *grupos: str) -> str:
+    razao = _achado(_achado(inf, *grupos), "RazaoSocial")
+    return (razao.text or "").strip() if razao is not None else ""
+
+
+def _ler_nfse_abrasf(inf: ET.Element, empresa: str) -> DocumentoLido:
+    prestador = _cnpj_abrasf(inf, "PrestadorServico", "Prestador", "IdentificacaoPrestador")
+    tomador = _cnpj_abrasf(inf, "TomadorServico", "Tomador", "IdentificacaoTomador")
+    numero = _texto(inf, "Numero")
+    servico = " ".join(
+        _texto(
+            _achado(inf, "Discriminacao"),
+        ).split()
+    )
+    valor = _valor(_texto(_achado(inf, "ValorServicos")))
+    if prestador == empresa:
+        papel = _Papel(
+            TipoDeLancamento.PRESTADO,
+            _razao_abrasf(inf, "TomadorServico", "Tomador"),
+            avisos=(AVISO_SEM_CLASSIFICACAO,),
+        )
+    elif tomador == empresa:
+        optante = _texto(_achado(inf, "OptanteSimplesNacional"))
+        papel = _Papel(
+            TipoDeLancamento.TOMADO,
+            _razao_abrasf(inf, "PrestadorServico", "Prestador"),
+            fornecedor_do_simples=optante == OPTANTE_DO_SIMPLES_NO_ABRASF,
+        )
+    else:
+        raise OperacaoInvalida(
+            "a empresa (CNPJ informado) não é prestadora nem tomadora desta NFS-e"
+        )
+    lancamentos = (
+        (
+            LancamentoLido(
+                papel.tipo,
+                valor,
+                _descricao("NFS-e", numero, papel.outra_parte, servico),
+                CLASSIFICACAO_INTEGRAL,
+                papel.fornecedor_do_simples,
+            ),
+        )
+        if valor > 0
+        else ()
+    )
+    _exigir_valor(lancamentos)
+    emissao = _texto(_achado(inf, "Competencia")) or _texto(_achado(inf, "DataEmissao"))
+    chave = inf.get("Id", "") or f"{prestador}-{numero}"
+    return DocumentoLido("NFS-e", chave, numero, emissao[:7], lancamentos, papel.avisos)
+
+
+def _ler_unidade_abrasf(unidade: ET.Element, empresa: str) -> DocumentoLido:
+    inf = _procurar(unidade, "InfNfse")
+    if inf is None:
+        raise OperacaoInvalida("NFS-e sem o grupo InfNfse")
+    if _procurar(unidade, "NfseCancelamento") is not None:
+        raise OperacaoInvalida("NFS-e cancelada: não entra na apuração")
+    return _ler_nfse_abrasf(inf, empresa)
+
+
+def _ler_lista_abrasf(raiz: ET.Element, empresa: str) -> ArquivoLido:
+    unidades = [e for e in raiz.iter() if _nome(e) == "CompNfse"] or [
+        e for e in raiz.iter() if _nome(e) == "Nfse"
+    ]
+    if len(unidades) > MAXIMO_DE_NOTAS_POR_ARQUIVO:
+        raise OperacaoInvalida(f"no máximo {MAXIMO_DE_NOTAS_POR_ARQUIVO} notas por arquivo")
+    lidas: list[DocumentoLido] = []
+    recusadas: list[str] = []
+    for unidade in unidades:
+        try:
+            lidas.append(_ler_unidade_abrasf(unidade, empresa))
+        except OperacaoInvalida as erro:
+            numero = _texto(_procurar(unidade, "InfNfse"), "Numero") or "?"
+            recusadas.append(f"NFS-e nº {numero}: {erro}")
+    if not lidas:
+        primeira = recusadas[0]
+        raise OperacaoInvalida(
+            primeira
+            if len(recusadas) == 1
+            else f"nenhuma das {len(recusadas)} notas pôde ser lida; a primeira: {primeira}"
+        )
+    return ArquivoLido(tuple(lidas), tuple(recusadas))
+
+
+def ler_arquivo(xml: bytes, cnpj_da_empresa: str) -> ArquivoLido:
+    """Notas de um XML de NF-e, NFS-e nacional ou NFS-e ABRASF (que pode trazer várias)."""
     empresa = normalizar_cnpj(cnpj_da_empresa)
     raiz = _raiz(xml)
     nome = _nome(raiz)
     if nome in RAIZES_DA_NFE:
-        return _ler_nfe(raiz, empresa)
+        return ArquivoLido((_ler_nfe(raiz, empresa),))
     if nome == "NFSe":
-        return _ler_nfse(raiz, empresa)
-    if nome in RAIZES_MUNICIPAIS:
-        raise OperacaoInvalida(
-            "NFS-e de layout municipal (ABRASF) ainda não é suportada: use a NFS-e nacional "
-            "ou lance à mão"
-        )
+        return ArquivoLido((_ler_nfse(raiz, empresa),))
+    if _procurar(raiz, "InfNfse") is not None:
+        return _ler_lista_abrasf(raiz, empresa)
     raise OperacaoInvalida(
-        f"documento não reconhecido (raiz <{nome}>): envie a NF-e (modelo 55) ou a NFS-e nacional"
+        f"documento não reconhecido (raiz <{nome}>): envie a NF-e (modelo 55), a NFS-e nacional "
+        "ou a NFS-e no padrão ABRASF"
     )

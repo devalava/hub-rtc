@@ -1,8 +1,8 @@
-from hub_rtc.dominio.documento_fiscal import DocumentoLido, ler_documento
+from hub_rtc.dominio.documento_fiscal import ArquivoLido, ler_arquivo
 
 
 class LerDocumentoFiscal:
-    """Lançamentos propostos por uma NF-e ou NFS-e (XML), do ponto de vista da empresa."""
+    """Lançamentos propostos pelas notas de um XML (NF-e ou NFS-e), do ponto de vista da empresa."""
 
-    def executar(self, cnpj_da_empresa: str, xml: bytes) -> DocumentoLido:
-        return ler_documento(xml, cnpj_da_empresa)
+    def executar(self, cnpj_da_empresa: str, xml: bytes) -> ArquivoLido:
+        return ler_arquivo(xml, cnpj_da_empresa)

@@ -3,10 +3,18 @@ from decimal import Decimal
 import pytest
 
 from hub_rtc.dominio.apuracao import TipoDeLancamento
-from hub_rtc.dominio.documento_fiscal import ler_documento
+from hub_rtc.dominio.documento_fiscal import DocumentoLido, ler_arquivo
 from hub_rtc.dominio.erros import OperacaoInvalida
 
 D = Decimal
+
+
+def ler_documento(xml: bytes, cnpj: str) -> DocumentoLido:
+    arquivo = ler_arquivo(xml, cnpj)
+    assert len(arquivo.documentos) == 1
+    return arquivo.documentos[0]
+
+
 EMPRESA = "11222333000181"
 OUTRA = "11444777000161"
 ALFANUMERICA = "12ABC34501DE35"
@@ -186,11 +194,11 @@ def test_nfse_de_terceiros_e_sem_valor_sao_recusadas() -> None:
         ler_documento(nfse(valor="0"), EMPRESA)
 
 
-def test_layout_municipal_e_documento_desconhecido_sao_recusados() -> None:
-    with pytest.raises(OperacaoInvalida, match="municipal"):
-        ler_documento(b"<CompNfse><Nfse/></CompNfse>", EMPRESA)
+def test_documento_desconhecido_e_abrasf_sem_infnfse_sao_recusados() -> None:
     with pytest.raises(OperacaoInvalida, match="não reconhecido"):
         ler_documento(b"<procEventoNFe/>", EMPRESA)
+    with pytest.raises(OperacaoInvalida, match="não reconhecido"):
+        ler_documento(b"<CompNfse/>", EMPRESA)
 
 
 def test_xml_invalido_doctype_entity_e_utf16_sao_recusados() -> None:
@@ -220,3 +228,132 @@ def test_valor_invalido_e_recusado_e_descricao_e_limitada() -> None:
         ler_documento(nfse(valor="NaN"), EMPRESA)
     longa = ler_documento(nfe(itens=item("X" * 300, "10.00")), EMPRESA)
     assert len(longa.lancamentos[0].descricao) == 120
+
+
+# ---------- NFS-e municipal (ABRASF) ----------
+
+
+def abrasf_1x(  # noqa: PLR0913, PLR0917
+    numero: str = "55",
+    prestador: str = EMPRESA,
+    tomador: str = OUTRA,
+    valor: str = "800.00",
+    optante: str = "2",
+    cancelada: bool = False,
+) -> str:
+    cancelamento = (
+        "<NfseCancelamento><Confirmacao><Pedido><InfPedidoCancelamento/></Pedido></Confirmacao>"
+        "</NfseCancelamento>"
+        if cancelada
+        else ""
+    )
+    return (
+        f'<CompNfse><Nfse><InfNfse Id="N{numero}"><Numero>{numero}</Numero>'
+        "<CodigoVerificacao>ABC</CodigoVerificacao><DataEmissao>2026-07-10T08:00:00</DataEmissao>"
+        f"<OptanteSimplesNacional>{optante}</OptanteSimplesNacional>"
+        "<Servico><Valores><ValorServicos>"
+        f"{valor}</ValorServicos></Valores>"
+        "<Discriminacao>Serviços de\n  contabilidade</Discriminacao></Servico>"
+        f"<PrestadorServico><IdentificacaoPrestador><Cnpj>{prestador}</Cnpj></IdentificacaoPrestador>"
+        "<RazaoSocial>PRESTADOR MUNICIPAL LTDA</RazaoSocial></PrestadorServico>"
+        "<TomadorServico><IdentificacaoTomador><CpfCnpj>"
+        f"<Cnpj>{tomador}</Cnpj></CpfCnpj></IdentificacaoTomador>"
+        "<RazaoSocial>TOMADOR MUNICIPAL SA</RazaoSocial></TomadorServico>"
+        f"</InfNfse></Nfse>{cancelamento}</CompNfse>"
+    )
+
+
+def abrasf_204(prestador: str = EMPRESA, tomador: str = OUTRA) -> bytes:
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?><ConsultarNfseResposta xmlns="http://www.abrasf.org.br/nfse.xsd">'
+        "<ListaNfse><CompNfse><Nfse><InfNfse><Numero>9</Numero>"
+        "<DataEmissao>2026-08-02T10:00:00</DataEmissao>"
+        f"<PrestadorServico><IdentificacaoPrestador><CpfCnpj><Cnpj>{prestador}</Cnpj></CpfCnpj>"
+        "</IdentificacaoPrestador><RazaoSocial>PRESTADOR 204</RazaoSocial></PrestadorServico>"
+        "<DeclaracaoPrestacaoServico><InfDeclaracaoPrestacaoServico><Competencia>2026-07-01</Competencia>"
+        "<Servico><Valores><ValorServicos>1500.00</ValorServicos></Valores>"
+        "<Discriminacao>Consultoria</Discriminacao></Servico>"
+        f"<Prestador><CpfCnpj><Cnpj>{prestador}</Cnpj></CpfCnpj></Prestador>"
+        f"<TomadorServico><IdentificacaoTomador><CpfCnpj><Cnpj>{tomador}</Cnpj></CpfCnpj>"
+        "</IdentificacaoTomador><RazaoSocial>TOMADOR 204</RazaoSocial></TomadorServico>"
+        "<OptanteSimplesNacional>1</OptanteSimplesNacional>"
+        "</InfDeclaracaoPrestacaoServico></DeclaracaoPrestacaoServico>"
+        "</InfNfse></Nfse></CompNfse></ListaNfse></ConsultarNfseResposta>"
+    ).encode()
+
+
+def test_abrasf_1x_prestada_vira_servico_prestado_com_aviso_de_classificacao() -> None:
+    documento = ler_documento(abrasf_1x().encode(), EMPRESA)
+
+    assert (documento.tipo_documento, documento.numero, documento.competencia) == (
+        "NFS-e",
+        "55",
+        "2026-07",
+    )
+    (lancamento,) = documento.lancamentos
+    assert lancamento.tipo is TipoDeLancamento.PRESTADO
+    assert lancamento.valor == D("800.00")
+    assert lancamento.classificacao_tributaria == "000001"
+    assert lancamento.descricao == (
+        "NFS-e nº 55 · TOMADOR MUNICIPAL SA · Serviços de contabilidade"
+    )
+    assert "não traz a classificação" in documento.avisos[0]
+
+
+@pytest.mark.parametrize(("optante", "simples"), [("1", True), ("2", False)])
+def test_abrasf_tomada_e_servico_tomado_e_simples_vem_do_optante(
+    optante: str, simples: bool
+) -> None:
+    xml = abrasf_1x(prestador=OUTRA, tomador=EMPRESA, optante=optante).encode()
+
+    documento = ler_documento(xml, EMPRESA)
+
+    assert documento.lancamentos[0].tipo is TipoDeLancamento.TOMADO
+    assert documento.lancamentos[0].fornecedor_do_simples is simples
+    assert "PRESTADOR MUNICIPAL LTDA" in documento.lancamentos[0].descricao
+    assert documento.avisos == ()
+
+
+def test_abrasf_204_usa_a_competencia_e_le_a_lista() -> None:
+    documento = ler_documento(abrasf_204(), EMPRESA)
+
+    assert documento.competencia == "2026-07"
+    assert documento.lancamentos[0].valor == D("1500.00")
+    assert "TOMADOR 204" in documento.lancamentos[0].descricao
+
+
+def test_lista_com_varias_notas_separa_lidas_e_recusadas() -> None:
+    lista = (
+        "<ListaNfse>"
+        + abrasf_1x("1")
+        + abrasf_1x("2", prestador=OUTRA, tomador="00000000000191")
+        + abrasf_1x("3", cancelada=True)
+        + abrasf_1x("4", prestador=OUTRA, tomador=EMPRESA, valor="10.00")
+        + "</ListaNfse>"
+    )
+
+    arquivo = ler_arquivo(lista.encode(), EMPRESA)
+
+    assert [d.numero for d in arquivo.documentos] == ["1", "4"]
+    assert [d.lancamentos[0].tipo for d in arquivo.documentos] == [
+        TipoDeLancamento.PRESTADO,
+        TipoDeLancamento.TOMADO,
+    ]
+    assert len(arquivo.recusadas) == 2
+    assert "nº 2: a empresa" in arquivo.recusadas[0]
+    assert "nº 3: NFS-e cancelada" in arquivo.recusadas[1]
+
+
+def test_lista_sem_nenhuma_nota_legivel_e_recusada() -> None:
+    um = ("<ListaNfse>" + abrasf_1x("7", cancelada=True) + "</ListaNfse>").encode()
+    dois = (
+        "<ListaNfse>"
+        + abrasf_1x("7", cancelada=True)
+        + abrasf_1x("8", cancelada=True)
+        + "</ListaNfse>"
+    ).encode()
+
+    with pytest.raises(OperacaoInvalida, match="nº 7: NFS-e cancelada"):
+        ler_arquivo(um, EMPRESA)
+    with pytest.raises(OperacaoInvalida, match="nenhuma das 2 notas"):
+        ler_arquivo(dois, EMPRESA)

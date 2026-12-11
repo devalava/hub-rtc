@@ -3,8 +3,8 @@
 from decimal import Decimal
 from typing import Protocol
 
-from fastapi import APIRouter
-from pydantic import BaseModel
+from fastapi import APIRouter, Request
+from pydantic import BaseModel, Field
 
 from hub_rtc.dominio.apuracao import (
     CLASSIFICACAO_INTEGRAL,
@@ -16,6 +16,7 @@ from hub_rtc.dominio.apuracao import (
     ResultadoApuracao,
     TipoDeLancamento,
 )
+from hub_rtc.dominio.historico import CalculoFeito, TipoDeCalculo
 from hub_rtc.dominio.operacao import AliquotasNominais
 from hub_rtc.dominio.regime_atual import (
     ComparacaoComHoje,
@@ -24,6 +25,7 @@ from hub_rtc.dominio.regime_atual import (
     TributosDeHoje,
 )
 from hub_rtc.entrada.api_comparativo import IvaResposta
+from hub_rtc.entrada.registro import Registrador, anotar, reais
 
 
 class CasoDeUsoApurar(Protocol):
@@ -88,6 +90,10 @@ class AnoApuracaoPedido(BaseModel):
 
 
 class PedidoApuracaoCorpo(BaseModel):
+    """empresa e cnpj só identificam a apuração no histórico: não entram na conta."""
+
+    empresa: str = Field("", max_length=120)
+    cnpj: str = Field("", max_length=18)
     uf: str = "RJ"
     municipio: int = 3304557
     lancamentos: list[LancamentoPedido]
@@ -197,13 +203,39 @@ class RespostaApuracao(BaseModel):
         )
 
 
-def criar_roteador_apuracao(caso_de_uso: CasoDeUsoApurar) -> APIRouter:
+def _resumo(pedido: PedidoApuracaoCorpo, resposta: RespostaApuracao) -> str:
+    """Ex.: 'Construtora · 4 lançamento(s) · 2029: a recolher R$ 1.234,00'."""
+    partes = [
+        pedido.empresa.strip() or pedido.cnpj.strip(),
+        f"{len(pedido.lancamentos)} lançamento(s)",
+    ]
+    if resposta.anos:
+        ano = resposta.anos[len(resposta.anos) // 2]  # o ano do meio da transição
+        partes.append(f"{ano.ano}: a recolher {reais(ano.iva.a_recolher.total)}")
+    return " · ".join(p for p in partes if p)
+
+
+def _calculo_da_apuracao(pedido: PedidoApuracaoCorpo, resposta: RespostaApuracao) -> CalculoFeito:
+    return CalculoFeito(
+        TipoDeCalculo.APURACAO,
+        _resumo(pedido, resposta),
+        pedido.model_dump_json(),
+        resposta.model_dump_json(),
+    )
+
+
+def criar_roteador_apuracao(
+    caso_de_uso: CasoDeUsoApurar, registrador: Registrador | None = None
+) -> APIRouter:
     roteador = APIRouter()
 
     @roteador.post("/api/apuracoes/ibs-cbs")
-    def apurar(pedido: PedidoApuracaoCorpo) -> RespostaApuracao:
+    def apurar(pedido: PedidoApuracaoCorpo, request: Request) -> RespostaApuracao:
         """Apuração do mês: débito dos serviços prestados menos crédito dos tomados e compras.
-        Com "hoje" (Lucro Presumido ou Real), compara cada ano com os tributos de hoje."""
-        return RespostaApuracao.do_dominio(caso_de_uso.executar(pedido.para_dominio()))
+        Com "hoje" (Lucro Presumido ou Real), compara cada ano com os tributos de hoje.
+        Fica guardada no histórico, com a empresa e o CNPJ informados."""
+        resposta = RespostaApuracao.do_dominio(caso_de_uso.executar(pedido.para_dominio()))
+        anotar(registrador, request, _calculo_da_apuracao(pedido, resposta))
+        return resposta
 
     return roteador

@@ -12,6 +12,7 @@ class TipoDeCalculo(StrEnum):
     REGIME_REGULAR = "regime-regular"
     LOTE = "lote"
     SIMPLES_NACIONAL = "simples-nacional"
+    APURACAO = "apuracao-ibs-cbs"
 
 
 @dataclass(frozen=True)

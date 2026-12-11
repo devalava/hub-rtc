@@ -39,12 +39,15 @@ oficial, por API e por tela web (`index.html`):
 
 **Histórico de cálculos** pela API e pela tela `historico.html` (aba "Histórico"):
 
-- Todo cálculo (Regime Regular, Simples Nacional e lote) é guardado com quem fez, quando, o pedido,
+- Todo cálculo (Regime Regular, Simples Nacional, lote e Apuração IBS/CBS) é guardado com quem fez, quando, o pedido,
   a resposta e a versão do motor oficial (e da base dele) naquele momento.
 - Cada pessoa vê o próprio histórico; o administrador vê o de todos. Dá para filtrar por tipo (e,
   para administradores, por usuário) e ir abrindo os mais antigos.
 - "Recalcular agora" refaz o pedido no motor e compara com o resultado guardado: serve para auditar
   e para ver o efeito de uma atualização do motor.
+- A Apuração guarda também o nome e o CNPJ da empresa (campos da tela): o resumo da lista mostra a
+  empresa e o IBS/CBS a recolher do ano do meio. "Abrir na Apuração" devolve o pedido guardado à
+  tela, para ajustar e apurar de novo.
 - Os dados ficam em `historico.sqlite3`, no volume `hub-dados` (guarde esse volume nos backups).
   Não há limpeza automática: o arquivo cresce com o uso (um lote de 2.000 linhas ocupa algumas
   centenas de KB, comprimido).
@@ -219,7 +222,7 @@ sem rebuild). Tudo o que muda está no [CHANGELOG](CHANGELOG.md).
 - Apuração: IRPJ e CSLL fora (não mudam com a reforma); no Lucro Real, todo tomado e compra com
   crédito dá crédito de PIS e Cofins (sem as regras de insumo); o ICMS de hoje é uma alíquota efetiva
   informada, não apurado nota a nota; lançamentos digitados na tela (até 500), sem importação de
-  planilha; não fica no histórico.
+  planilha; cada apuração fica no histórico (sem agrupar por empresa nem competência ainda).
 - DANFSe: o Hub não emite nem autoriza a NFS-e. Ele só desenha o PDF a partir do XML de uma nota já
   emitida (o gerador exige o XML completo, com a raiz `NFSe`). O limite do XML é 5 MB.
 

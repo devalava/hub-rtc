@@ -1,9 +1,11 @@
+import json
 from decimal import Decimal
 from typing import Any
 
 from fastapi.testclient import TestClient
 
 from hub_rtc.casos_de_uso.apurar_ibs_cbs import ApurarIbsCbs
+from hub_rtc.dominio.historico import CalculoFeito, TipoDeCalculo
 from hub_rtc.dominio.operacao import Operacao
 from hub_rtc.dominio.resultado import ResultadoCalculo, TributosDoItem
 from hub_rtc.entrada.api import criar_app
@@ -114,3 +116,35 @@ def test_sem_regime_de_hoje_nao_ha_comparacao() -> None:
     corpo = cliente().post("/api/apuracoes/ibs-cbs", json=PEDIDO).json()
 
     assert corpo["anos"][0]["comparacao"] is None
+
+
+class RegistradorFalso:
+    def __init__(self) -> None:
+        self.gravados: list[tuple[str, CalculoFeito]] = []
+
+    def executar(self, usuario: str, calculo: CalculoFeito) -> None:
+        self.gravados.append((usuario, calculo))
+
+
+def test_apuracao_fica_no_historico_com_empresa_e_pedido_completo() -> None:
+    registrador = RegistradorFalso()
+    app = criar_app([criar_roteador_apuracao(ApurarIbsCbs(MotorFalso()), registrador)])
+    pedido = {**PEDIDO, "empresa": "Construtora Exemplo", "cnpj": "00.000.000/0001-91"}
+
+    resposta = TestClient(app).post("/api/apuracoes/ibs-cbs", json=pedido)
+
+    assert resposta.status_code == 200
+    ((_, calculo),) = registrador.gravados
+    assert calculo.tipo is TipoDeCalculo.APURACAO
+    assert calculo.resumo.startswith("Construtora Exemplo · 4 lançamento(s) · 2027: a recolher R$ ")
+    assert json.loads(calculo.pedido)["cnpj"] == "00.000.000/0001-91"
+    assert json.loads(calculo.resposta)["anos"][0]["ano"] == 2027
+
+
+def test_resumo_usa_o_cnpj_quando_nao_ha_nome() -> None:
+    registrador = RegistradorFalso()
+    app = criar_app([criar_roteador_apuracao(ApurarIbsCbs(MotorFalso()), registrador)])
+
+    TestClient(app).post("/api/apuracoes/ibs-cbs", json={**PEDIDO, "cnpj": "00000000000191"})
+
+    assert registrador.gravados[0][1].resumo.startswith("00000000000191 · ")

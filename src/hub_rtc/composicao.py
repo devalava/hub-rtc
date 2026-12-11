@@ -121,6 +121,7 @@ def criar_aplicacao() -> FastAPI:
             TipoDeCalculo.REGIME_REGULAR: versao_regime_regular,
             TipoDeCalculo.LOTE: versao_regime_regular,
             TipoDeCalculo.SIMPLES_NACIONAL: versao_simples_nacional,
+            TipoDeCalculo.APURACAO: versao_regime_regular,
         },
     )
     calculos = [
@@ -136,7 +137,7 @@ def criar_aplicacao() -> FastAPI:
         ),
         criar_roteador_lote(CalcularLote(regime_regular), registrar),
         criar_roteador_comparativo(CompararRegimes(regime_regular)),
-        criar_roteador_apuracao(ApurarIbsCbs(regime_regular)),
+        criar_roteador_apuracao(ApurarIbsCbs(regime_regular), registrar),
         criar_roteador_consulta(
             ConsultarCodigos(ConsultaRegimeRegular(cliente_regime_regular), regime_regular)
         ),

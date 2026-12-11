@@ -10,6 +10,15 @@ da primeira entrada abaixo.
 
 As versões 0.0.1 a 0.6.0 foram numeradas depois, em 01/12/2026, a partir do histórico do git.
 
+## [0.21.0] — 2026-12-10
+
+### Adicionado
+- **A Apuração IBS/CBS agora fica no Histórico**, com o nome e o CNPJ da empresa (campos da tela) e
+  um resumo como "Construtora · 4 lançamento(s) · 2029: a recolher R$ 1.234,00". Dá para filtrar por
+  "Apuração IBS/CBS", **recalcular** (compara débito, crédito e a recolher de cada ano com o que
+  estava guardado) e **abrir na Apuração** para ajustar e apurar de novo.
+- `POST /api/apuracoes/ibs-cbs` aceita `empresa` e `cnpj` (opcionais; só identificam no histórico).
+
 ## [0.20.0] — 2026-12-10
 
 ### Adicionado

@@ -35,6 +35,7 @@
           <option value="regime-regular">Regime Regular</option>
           <option value="lote">Lote</option>
           <option value="simples-nacional">Simples Nacional</option>
+          <option value="apuracao-ibs-cbs">Apuração IBS/CBS</option>
         </select>
       </div>
       <div id="campo-usuario" hidden>
@@ -52,6 +53,7 @@
     <div id="detalhe"></div>
     <p class="suave">Recalcular refaz o mesmo pedido agora no motor e compara com o resultado guardado. O recálculo também entra no histórico.</p>
     <button id="recalcular" class="principal" type="button">Recalcular agora</button>
+    <button id="reabrir" type="button" hidden>Abrir na Apuração</button>
     <div id="erro-detalhe" role="alert"></div>
     <div id="comparacao"></div>
     <details class="mais">
@@ -71,7 +73,7 @@
 <script src="comum.js"></script>
 <script>
 const eAdmin = lembrar("hubAdmin") === "1";
-const TIPOS = { "regime-regular": "Regime Regular", lote: "Lote", "simples-nacional": "Simples Nacional" };
+const TIPOS = { "regime-regular": "Regime Regular", lote: "Lote", "simples-nacional": "Simples Nacional", "apuracao-ibs-cbs": "Apuração IBS/CBS" };
 const ROTULOS = { base_calculo: "Base", cbs: "CBS", ibs: "IBS", imposto_seletivo: "Imposto Seletivo", tributos: "Total de tributos" };
 const LINHAS_DA_PLANILHA_NA_TELA = 8;
 
@@ -147,6 +149,7 @@ async function abrir(id) {
     ...linhas.flatMap(([rotulo, valor]) => [el("dt", { textContent: rotulo }), el("dd", { textContent: valor })])));
   $("json-pedido").textContent = JSON.stringify(pedidoParaMostrar(aberto), null, 2);
   $("json-resposta").textContent = JSON.stringify(aberto.resposta, null, 2);
+  $("reabrir").hidden = aberto.tipo !== "apuracao-ibs-cbs";
   $("painel-detalhe").hidden = false;
   $("painel-detalhe").scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
@@ -156,8 +159,21 @@ async function abrir(id) {
 const REFAZER = {
   "regime-regular": (p) => ({ caminho: "/api/calculos/regime-regular", headers: { "Content-Type": "application/json" }, body: JSON.stringify(p) }),
   "simples-nacional": (p) => ({ caminho: "/api/calculos/simples-nacional", headers: { "Content-Type": "application/json" }, body: JSON.stringify(p) }),
+  "apuracao-ibs-cbs": (p) => ({ caminho: "/api/apuracoes/ibs-cbs", headers: { "Content-Type": "application/json" }, body: JSON.stringify(p) }),
   lote: (p) => ({ caminho: `/api/calculos/regime-regular/lote?${new URLSearchParams(p.parametros)}`, headers: { "Content-Type": "text/csv" }, body: p.csv }),
 };
+
+// Os totais que se comparam: a apuração traz um grupo por ano (débito, crédito e a recolher).
+function totaisDe(tipo, resposta) {
+  if (tipo !== "apuracao-ibs-cbs") return resposta.totais;
+  const totais = {};
+  for (const a of resposta.anos) {
+    totais[`${a.ano} · débito`] = a.iva.debito.total;
+    totais[`${a.ano} · crédito`] = a.iva.credito.total;
+    totais[`${a.ano} · a recolher`] = a.iva.a_recolher.total;
+  }
+  return totais;
+}
 
 function tabelaDeComparacao(antes, agora) {
   const chaves = Object.keys({ ...antes, ...agora });
@@ -180,7 +196,7 @@ $("recalcular").onclick = async () => {
     // O recálculo acabou de entrar no histórico: é o mais recente do próprio usuário.
     const recente = await lerDoHub(`/api/historico?limite=1&usuario=${encodeURIComponent(lembrar("hubUsuario"))}`);
     const versaoAgora = recente.itens[0]?.versao_do_motor ?? "desconhecida";
-    const antes = aberto.resposta.totais, agora = novo.totais;
+    const antes = totaisDe(aberto.tipo, aberto.resposta), agora = totaisDe(aberto.tipo, novo);
     const igual = Object.keys({ ...antes, ...agora }).every((k) => Number(antes[k] ?? 0) === Number(agora[k] ?? 0));
     const mudouMotor = versaoAgora !== aberto.versao_do_motor;
     const veredito = igual
@@ -193,6 +209,12 @@ $("recalcular").onclick = async () => {
     await carregar();
   } catch (e) { mostrarErro("erro-detalhe", e); }
   finally { $("recalcular").disabled = false; }
+};
+
+$("reabrir").onclick = () => {
+  if (!aberto) return;
+  try { sessionStorage.setItem("hubApuracaoParaAbrir", JSON.stringify(aberto.pedido)); } catch { /* sem armazenamento: abre vazia */ }
+  window.location.href = "apuracao.html";
 };
 
 $("tipo").onchange = () => carregar();

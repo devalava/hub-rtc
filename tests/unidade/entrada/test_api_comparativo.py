@@ -73,10 +73,19 @@ def test_compara_os_tres_cenarios_de_cada_ano() -> None:
     assert hibrido["diferenca_percentual"] == "-25.15"
 
 
-def test_ano_da_transicao_e_recusado_com_mensagem() -> None:
+def test_ano_da_transicao_e_simulado() -> None:
     pedido = {**PEDIDO, "anos": [{**PEDIDO["anos"][0], "ano": 2030}]}
 
     resposta = cliente().post("/api/comparativos/simples-reforma", json=pedido)
 
+    assert resposta.status_code == 200
+    assert resposta.json()["anos"][0]["fase"] == "transicao"
+
+
+def test_ano_anterior_a_2027_e_recusado_com_mensagem() -> None:
+    pedido = {**PEDIDO, "anos": [{**PEDIDO["anos"][0], "ano": 2026}]}
+
+    resposta = cliente().post("/api/comparativos/simples-reforma", json=pedido)
+
     assert resposta.status_code == 422
-    assert "2029 a 2032" in resposta.json()["erro"]
+    assert "2027" in resposta.json()["erro"]

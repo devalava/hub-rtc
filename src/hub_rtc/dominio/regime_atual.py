@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from enum import StrEnum
 
-from hub_rtc.dominio.comparativo import CEM, ZERO, centavos
+from hub_rtc.dominio.comparativo import CEM, ZERO, centavos, fator_local
 from hub_rtc.dominio.erros import OperacaoInvalida
 
 
@@ -30,24 +30,6 @@ ALIQUOTAS_PIS_COFINS = {
     RegimeAtual.REAL: (Decimal("1.65"), Decimal("7.6")),
 }
 ULTIMO_ANO_DO_PIS_COFINS = 2026
-ULTIMO_ANO_LOCAL_CHEIO = 2028
-PRIMEIRO_ANO_SEM_LOCAL = 2033
-# Parte do ISS e do ICMS que continua em cada ano da transição.
-FATOR_LOCAL_NA_TRANSICAO = {
-    2029: Decimal("0.9"),
-    2030: Decimal("0.8"),
-    2031: Decimal("0.7"),
-    2032: Decimal("0.6"),
-}
-
-
-def fator_local(ano: int) -> Decimal:
-    """Quanto do ISS e do ICMS de hoje ainda se paga no ano (1 até 2028, 0 a partir de 2033)."""
-    if ano <= ULTIMO_ANO_LOCAL_CHEIO:
-        return Decimal(1)
-    if ano >= PRIMEIRO_ANO_SEM_LOCAL:
-        return ZERO
-    return FATOR_LOCAL_NA_TRANSICAO[ano]
 
 
 @dataclass(frozen=True)

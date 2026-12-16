@@ -10,6 +10,19 @@ da primeira entrada abaixo.
 
 As versões 0.0.1 a 0.6.0 foram numeradas depois, em 01/12/2026, a partir do histórico do git.
 
+## [0.22.0] — 2026-12-11
+
+### Adicionado
+- **Comparativo do Simples agora simula 2029 a 2032** (a transição do ICMS e do ISS). Nesses anos
+  ICMS e ISS caem para 90%, 80%, 70% e 60% — no DAS e no que se paga fora dele, como o ISS fixo —
+  e o IBS ocupa o resto: dentro do DAS no cenário "tudo no Simples" e por fora, no regime regular,
+  no híbrido. A tela traz 2029 entre os anos iniciais e a fase "transição".
+- Premissa a confirmar: o Hub assume que o DAS reduz ICMS e ISS na mesma proporção da transição.
+
+### Mudou
+- A API do Comparativo passa a aceitar 2029 a 2032 (antes recusava) e devolve `fase: "transicao"`.
+  Só anos anteriores a 2027 são recusados.
+
 ## [0.21.0] — 2026-12-10
 
 ### Adicionado

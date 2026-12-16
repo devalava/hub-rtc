@@ -2,6 +2,7 @@ from decimal import Decimal
 
 import pytest
 
+from hub_rtc.dominio.comparativo import fator_local
 from hub_rtc.dominio.erros import OperacaoInvalida
 from hub_rtc.dominio.regime_atual import (
     BasesDoMes,
@@ -9,7 +10,6 @@ from hub_rtc.dominio.regime_atual import (
     RegimeDeHoje,
     TributosDeHoje,
     comparar_com_hoje,
-    fator_local,
     tributos_de_hoje,
 )
 

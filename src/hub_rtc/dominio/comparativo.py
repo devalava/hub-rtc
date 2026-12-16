@@ -1,10 +1,12 @@
 """Comparativo de um mês do optante do Simples: tributos de hoje x reforma, em três cenários.
 
 - Atual: o DAS de hoje (mais o ISS/ICMS pago fora dele, como o ISS fixo).
-- Reforma, tudo no Simples: a CBS ocupa a parte de PIS e Cofins do DAS; a partir de 2033 o
-  IBS ocupa a de ICMS e ISS. O optante não toma crédito das compras (LC 214, art. 47, § 9º, I).
-- Reforma, IBS e CBS por fora ("híbrido", LC 214, art. 41, § 3º): essas partes saem do DAS e
-  o IBS e a CBS são apurados no regime regular: débito nas vendas menos crédito nas compras.
+- Reforma, tudo no Simples: a CBS ocupa a parte de PIS e Cofins do DAS; o IBS ocupa a parte de
+  ICMS e ISS que deixa de ser cobrada (de 10% em 2029 a 40% em 2032; tudo em 2033). O optante não
+  toma crédito das compras (LC 214, art. 47, § 9º, I).
+- Reforma, IBS e CBS por fora ("híbrido", LC 214, art. 41, § 3º): a parte de PIS e Cofins sai do
+  DAS (e a de ICMS e ISS na medida em que a transição avança) e o IBS e a CBS são apurados no
+  regime regular: débito nas vendas menos crédito nas compras.
   Compra de optante do Simples só dá o crédito que ele pagou no DAS (art. 47, § 9º, II).
 
 A partilha do DAS vem da LC 123 (simples_lc123); o débito e o crédito do regime regular, do
@@ -45,6 +47,15 @@ CEM = Decimal(100)
 # Dia do mês usado como fato gerador das simulações no motor (o mês inteiro vira uma operação).
 DIA_DA_SIMULACAO = 15
 FUSO_DE_BRASILIA = timezone(timedelta(hours=-3))
+# Transição do ISS e do ICMS: parte que ainda se paga em cada ano (a Apuração usa a mesma).
+ULTIMO_ANO_LOCAL_CHEIO = 2028
+PRIMEIRO_ANO_SEM_LOCAL = 2033
+FATOR_LOCAL_NA_TRANSICAO = {
+    2029: Decimal("0.9"),
+    2030: Decimal("0.8"),
+    2031: Decimal("0.7"),
+    2032: Decimal("0.6"),
+}
 # Tributos do DAS que a reforma extingue e o que entra no lugar.
 FEDERAIS_EXTINTOS = (PIS, COFINS)
 LOCAIS_EXTINTOS = (ICMS, ISS)
@@ -65,6 +76,8 @@ def centavos(valor: Decimal) -> Decimal:
 class Fase(StrEnum):
     # 2027 e 2028: CBS cheia e IBS de teste (0,1%); ICMS e ISS seguem como hoje.
     TESTE = "teste"
+    # 2029 a 2032: ICMS e ISS caem para 90%, 80%, 70% e 60% e o IBS ocupa o resto.
+    TRANSICAO = "transicao"
     # 2033 em diante: ICMS e ISS extintos, IBS cheio.
     FINAL = "final"
 
@@ -75,16 +88,20 @@ PRIMEIRO_ANO = 2027
 
 
 def fase_do_ano(ano: int) -> Fase:
-    if PRIMEIRO_ANO <= ano <= ULTIMO_ANO_DE_TESTE:
-        return Fase.TESTE
-    if ano >= PRIMEIRO_ANO_FINAL:
-        return Fase.FINAL
     if ano < PRIMEIRO_ANO:
         raise OperacaoInvalida("o comparativo começa em 2027, quando a CBS substitui PIS e Cofins")
-    raise OperacaoInvalida(
-        "a transição de 2029 a 2032 (ICMS e ISS caindo aos poucos) ainda não é simulada: "
-        "use 2027, 2028 ou 2033 em diante"
-    )
+    if ano <= ULTIMO_ANO_DE_TESTE:
+        return Fase.TESTE
+    return Fase.FINAL if ano >= PRIMEIRO_ANO_FINAL else Fase.TRANSICAO
+
+
+def fator_local(ano: int) -> Decimal:
+    """Quanto do ISS e do ICMS de hoje ainda se paga no ano (1 até 2028, 0 a partir de 2033)."""
+    if ano <= ULTIMO_ANO_LOCAL_CHEIO:
+        return Decimal(1)
+    if ano >= PRIMEIRO_ANO_SEM_LOCAL:
+        return ZERO
+    return FATOR_LOCAL_NA_TRANSICAO[ano]
 
 
 class Cenario(StrEnum):
@@ -197,27 +214,33 @@ class PedidoComparativo:
 # ---------- DAS em cada cenário ----------
 
 
-def _reforma_no_simples(partilha: dict[str, Decimal], fase: Fase) -> dict[str, Decimal]:
-    nova = {t: p for t, p in partilha.items() if t not in FEDERAIS_EXTINTOS}
+def _locais_restantes(partilha: dict[str, Decimal], fator: Decimal) -> dict[str, Decimal]:
+    """ICMS e ISS do DAS na parte que ainda se paga no ano."""
+    return {t: p * fator for t, p in partilha.items() if t in LOCAIS_EXTINTOS}
+
+
+def _reforma_no_simples(partilha: dict[str, Decimal], fator: Decimal) -> dict[str, Decimal]:
+    nova = {t: p for t, p in partilha.items() if t not in FEDERAIS_EXTINTOS + LOCAIS_EXTINTOS}
     nova[CBS] = sum((partilha.get(t, ZERO) for t in FEDERAIS_EXTINTOS), ZERO)
-    if fase is Fase.FINAL:
-        nova = {t: p for t, p in nova.items() if t not in LOCAIS_EXTINTOS}
-        nova[IBS] = sum((partilha.get(t, ZERO) for t in LOCAIS_EXTINTOS), ZERO)
-    return nova
+    nova.update(_locais_restantes(partilha, fator))
+    # O que ICMS e ISS deixam de cobrar passa a ser IBS dentro do DAS.
+    nova[IBS] = sum((partilha.get(t, ZERO) for t in LOCAIS_EXTINTOS), ZERO) * (1 - fator)
+    return {t: p for t, p in nova.items() if p}
 
 
-def _reforma_hibrida(partilha: dict[str, Decimal], fase: Fase) -> dict[str, Decimal]:
-    saem = FEDERAIS_EXTINTOS + (LOCAIS_EXTINTOS if fase is Fase.FINAL else ())
-    return {t: p for t, p in partilha.items() if t not in saem}
+def _reforma_hibrida(partilha: dict[str, Decimal], fator: Decimal) -> dict[str, Decimal]:
+    nova = {t: p for t, p in partilha.items() if t not in FEDERAIS_EXTINTOS + LOCAIS_EXTINTOS}
+    nova.update(_locais_restantes(partilha, fator))
+    return {t: p for t, p in nova.items() if p}
 
 
 def _partilha_no_cenario(
-    partilha: dict[str, Decimal], cenario: Cenario, fase: Fase
+    partilha: dict[str, Decimal], cenario: Cenario, fator: Decimal
 ) -> dict[str, Decimal]:
     if cenario is Cenario.SIMPLES:
-        return _reforma_no_simples(partilha, fase)
+        return _reforma_no_simples(partilha, fator)
     if cenario is Cenario.HIBRIDO:
-        return _reforma_hibrida(partilha, fase)
+        return _reforma_hibrida(partilha, fator)
     return partilha
 
 
@@ -225,17 +248,26 @@ def _sem_tributos_locais(partilha: dict[str, Decimal]) -> dict[str, Decimal]:
     return {t: p for t, p in partilha.items() if t not in LOCAIS_EXTINTOS}
 
 
-def das_do_cenario(pedido: PedidoComparativo, cenario: Cenario, fase: Fase) -> dict[str, Decimal]:
+def _partilha_fora_do_das(
+    partilha: dict[str, Decimal], cenario: Cenario, fator: Decimal
+) -> dict[str, Decimal]:
+    """Receita com ISS fixo ou ICMS por substituição: o tributo local não está no DAS. No
+    Simples, a parte que ICMS e ISS deixam de cobrar passa a ser IBS dentro do DAS (tudo em
+    2033); o resto segue fora."""
+    if cenario is Cenario.SIMPLES:
+        com_ibs = _reforma_no_simples(partilha, fator)
+        return {t: p for t, p in com_ibs.items() if t not in LOCAIS_EXTINTOS}
+    return _partilha_no_cenario(_sem_tributos_locais(partilha), cenario, fator)
+
+
+def das_do_cenario(pedido: PedidoComparativo, cenario: Cenario, ano: int) -> dict[str, Decimal]:
     """DAS do mês por tributo, em R$, na ordem de TRIBUTOS_DO_DAS (só os que existem)."""
-    # Em 2033 não há mais ISS fixo nem ICMS por substituição: no Simples, a parte deles volta
-    # ao DAS como IBS. Até lá (e no híbrido) ela continua fora do DAS.
-    local_volta_ao_das = cenario is Cenario.SIMPLES and fase is Fase.FINAL
+    fator = fator_local(ano)
     soma: dict[str, Decimal] = {}
     for receita in pedido.receitas:
         partilha = pedido.enquadramento(receita.anexo).por_tributo
-        if receita.tributo_local_fora_do_das and not local_volta_ao_das:
-            partilha = _sem_tributos_locais(partilha)
-        for tributo, percentual in _partilha_no_cenario(partilha, cenario, fase).items():
+        trata = _partilha_fora_do_das if receita.tributo_local_fora_do_das else _partilha_no_cenario
+        for tributo, percentual in trata(partilha, cenario, fator).items():
             soma[tributo] = soma.get(tributo, ZERO) + receita.valor * percentual / CEM
     return {t: centavos(soma[t]) for t in TRIBUTOS_DO_DAS if t in soma}
 
@@ -368,21 +400,21 @@ class ResultadoComparativo:
 def comparar_ano(
     pedido: PedidoComparativo, aliquotas: AliquotasDoAno, iva: Iva
 ) -> ComparativoDoAno:
-    fase = aliquotas.fase
-    # ISS e ICMS pagos fora do DAS continuam até 2032; em 2033 deixam de existir.
-    fora_na_reforma = ZERO if fase is Fase.FINAL else pedido.fora_do_das
+    ano = aliquotas.ano
+    # ISS e ICMS pagos fora do DAS caem com a transição (90% a 60% de 2029 a 2032) e somem em 2033.
+    fora_na_reforma = centavos(pedido.fora_do_das * fator_local(ano))
     return ComparativoDoAno(
-        ano=aliquotas.ano,
-        fase=fase,
+        ano=ano,
+        fase=aliquotas.fase,
         cenarios=(
             CenarioDoAno(
-                Cenario.ATUAL, das_do_cenario(pedido, Cenario.ATUAL, fase), pedido.fora_do_das
+                Cenario.ATUAL, das_do_cenario(pedido, Cenario.ATUAL, ano), pedido.fora_do_das
             ),
             CenarioDoAno(
-                Cenario.SIMPLES, das_do_cenario(pedido, Cenario.SIMPLES, fase), fora_na_reforma
+                Cenario.SIMPLES, das_do_cenario(pedido, Cenario.SIMPLES, ano), fora_na_reforma
             ),
             CenarioDoAno(
-                Cenario.HIBRIDO, das_do_cenario(pedido, Cenario.HIBRIDO, fase), fora_na_reforma, iva
+                Cenario.HIBRIDO, das_do_cenario(pedido, Cenario.HIBRIDO, ano), fora_na_reforma, iva
             ),
         ),
     )

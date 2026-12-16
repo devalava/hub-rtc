@@ -54,7 +54,7 @@
 
       <details class="bloco" id="bloco-anos">
         <summary>Alíquotas por ano (%) <small id="resumo-anos"></small></summary>
-        <p class="nota">As alíquotas de 2027 e de 2033 ainda não foram fixadas: os valores iniciais são estimativas (CBS de 8,8%, IBS de teste de 0,1% em 2027 e de 17,7% em 2033). Troque pelas oficiais quando saírem. As do fornecedor do Simples são as efetivas dele no DAS (exemplo: Anexo I, 3ª faixa).</p>
+        <p class="nota">As alíquotas de 2027, 2029 e 2033 ainda não foram fixadas: os valores iniciais são estimativas (CBS de 8,8%; IBS de teste de 0,1% em 2027, 10% de 17,7% em 2029 e 17,7% em 2033). Para a transição, inclua 2030, 2031 ou 2032 (IBS de 20%, 30% e 40% do total). Troque pelas oficiais quando saírem. As do fornecedor do Simples são as efetivas dele no DAS (exemplo: Anexo I, 3ª faixa).</p>
         <div class="anos" id="anos"></div>
       </details>
 
@@ -78,11 +78,11 @@
             <summary>Premissas do cálculo</summary>
             <ul class="premissas">
               <li>DAS de hoje pelas tabelas da LC 123 (Anexos I a V): faixa e alíquota efetiva saem da receita dos últimos 12 meses.</li>
-              <li><b>Tudo no Simples:</b> a CBS ocupa a parte de PIS e Cofins do DAS; a partir de 2033, o IBS ocupa a de ICMS e ISS (e o ISS fixo deixa de existir). A empresa não toma crédito das compras (LC 214, art. 47, § 9º, I), e quem compra dela só tem o crédito que ela pagou no DAS.</li>
-              <li><b>IBS e CBS por fora (híbrido, LC 214, art. 41, § 3º):</b> essas partes saem do DAS; o débito das vendas e o crédito das compras de fornecedor do regime regular vêm do motor oficial do Regime Regular. Crédito de fornecedor do Simples: só o que ele pagou no DAS (art. 47, § 9º, II).</li>
+              <li><b>Tudo no Simples:</b> a CBS ocupa a parte de PIS e Cofins do DAS; o IBS ocupa a parte de ICMS e ISS que deixa de ser cobrada: 10% dela em 2029, 20%, 30% e 40% até 2032, e tudo em 2033 (quando o ISS fixo deixa de existir). A empresa não toma crédito das compras (LC 214, art. 47, § 9º, I), e quem compra dela só tem o crédito que ela pagou no DAS.</li>
+              <li><b>IBS e CBS por fora (híbrido, LC 214, art. 41, § 3º):</b> a parte de PIS e Cofins sai do DAS (a de ICMS e ISS cai com a transição e sai de vez em 2033); o débito das vendas e o crédito das compras de fornecedor do regime regular vêm do motor oficial do Regime Regular. Crédito de fornecedor do Simples: só o que ele pagou no DAS (art. 47, § 9º, II).</li>
               <li>Saldo credor não vira dinheiro na hora: fica para compensar nos meses seguintes ou pedir ressarcimento.</li>
               <li>Em 2027 e 2028, o IBS de teste dentro do DAS não é simulado (nos exemplos do motor oficial, fica perto de 0,17% da alíquota efetiva).</li>
-              <li>A base de IBS e CBS é a receita informada, sem os tributos de hoje. IPI mantido como hoje. A transição de 2029 a 2032 não é simulada.</li>
+              <li>A base de IBS e CBS é a receita informada, sem os tributos de hoje. IPI mantido como hoje. <b>Transição (2029 a 2032):</b> ICMS e ISS caem para 90%, 80%, 70% e 60% (no DAS e no que se paga fora dele, como o ISS fixo); o IBS ocupa o resto. Estimativa: o Hub assume que o DAS reduz ICMS e ISS na mesma proporção, e confirme com a regulamentação do Comitê Gestor antes de usar como valor oficial.</li>
             </ul>
           </details>
         </div>
@@ -101,6 +101,7 @@ const ANEXOS = [["I", "I · Comércio"], ["II", "II · Indústria"], ["III", "II
 // Fornecedor do Simples: Anexo I, 3ª faixa (exemplo do motor); em 2033 o IBS ocupa a parte do ICMS.
 const ANOS_PADRAO = [
   { ano: "2027", cbs: "8.8", ibs_estadual: "0.05", ibs_municipal: "0.05", fornecedor_simples_cbs: "1.1612", fornecedor_simples_ibs: "0.0129" },
+  { ano: "2029", cbs: "8.8", ibs_estadual: "0.885", ibs_municipal: "0.885", fornecedor_simples_cbs: "1.1612", fornecedor_simples_ibs: "0.251" },
   { ano: "2033", cbs: "8.8", ibs_estadual: "8.85", ibs_municipal: "8.85", fornecedor_simples_cbs: "1.1612", fornecedor_simples_ibs: "2.5097" },
 ];
 const CAMPOS_DO_ANO = [["ano", "Ano"], ["cbs", "CBS"], ["ibs_estadual", "IBS estadual"], ["ibs_municipal", "IBS municipal"],
@@ -122,7 +123,7 @@ const EXEMPLOS = [
 
 const NOMES_DO_CENARIO = { atual: "Hoje", simples: "Reforma · tudo no Simples", hibrido: "Reforma · IBS e CBS por fora" };
 const NOMES_DO_TRIBUTO = { irpj: "IRPJ", csll: "CSLL", cpp: "CPP", ipi: "IPI", pis: "PIS", cofins: "Cofins", icms: "ICMS", iss: "ISS", cbs: "CBS", ibs: "IBS" };
-const FASES = { teste: "CBS cheia; ICMS e ISS como hoje; IBS de teste", final: "ICMS e ISS extintos; IBS cheio" };
+const FASES = { teste: "CBS cheia; ICMS e ISS como hoje; IBS de teste", transicao: "transição: ICMS e ISS caindo; IBS subindo", final: "ICMS e ISS extintos; IBS cheio" };
 
 const percentual = (v, casas = 2) => `${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas })}%`;
 

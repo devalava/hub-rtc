@@ -220,7 +220,7 @@ def criar_roteador_comparativo(caso_de_uso: CasoDeUsoComparar) -> APIRouter:
 
     @roteador.post("/api/comparativos/simples-reforma")
     def comparar(pedido: PedidoComparativoCorpo) -> RespostaComparativo:
-        """Um mês do optante do Simples: tributos de hoje x reforma, em 2027/2028 e 2033+."""
+        """Um mês do optante do Simples: tributos de hoje x reforma, de 2027 em diante (inclui a transição de 2029 a 2032)."""
         return RespostaComparativo.do_dominio(caso_de_uso.executar(pedido.para_dominio()))
 
     return roteador

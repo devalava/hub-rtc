@@ -56,14 +56,14 @@ def total(das: dict[str, Decimal]) -> Decimal:
 
 
 def test_das_atual_e_o_do_relatorio_do_dominio() -> None:
-    das = das_do_cenario(escritorio_de_contabilidade(), Cenario.ATUAL, Fase.TESTE)
+    das = das_do_cenario(escritorio_de_contabilidade(), Cenario.ATUAL, 2027)
 
     assert total(das) == D("889.50")
     assert "iss" not in das
 
 
 def test_no_simples_em_2027_a_cbs_ocupa_pis_e_cofins_e_o_total_nao_muda() -> None:
-    das = das_do_cenario(escritorio_de_contabilidade(), Cenario.SIMPLES, Fase.TESTE)
+    das = das_do_cenario(escritorio_de_contabilidade(), Cenario.SIMPLES, 2027)
 
     # A parte de PIS (39,897) + Cofins (183,786), arredondada uma vez só: 223,68. Somar os dois
     # já arredondados (39,90 + 183,79) daria 223,69: o total pode variar um centavo.
@@ -73,7 +73,7 @@ def test_no_simples_em_2027_a_cbs_ocupa_pis_e_cofins_e_o_total_nao_muda() -> Non
 
 
 def test_no_simples_em_2033_o_iss_fixo_acaba_e_vira_ibs_no_das() -> None:
-    das = das_do_cenario(escritorio_de_contabilidade(), Cenario.SIMPLES, Fase.FINAL)
+    das = das_do_cenario(escritorio_de_contabilidade(), Cenario.SIMPLES, 2033)
 
     # 32% da alíquota efetiva de 6,88% (parte do ISS na 2ª faixa do Anexo III).
     assert das["ibs"] == D("418.59")
@@ -81,7 +81,7 @@ def test_no_simples_em_2033_o_iss_fixo_acaba_e_vira_ibs_no_das() -> None:
 
 
 def test_no_hibrido_o_das_perde_pis_e_cofins_como_no_relatorio_do_dominio() -> None:
-    das = das_do_cenario(escritorio_de_contabilidade(), Cenario.HIBRIDO, Fase.TESTE)
+    das = das_do_cenario(escritorio_de_contabilidade(), Cenario.HIBRIDO, 2027)
 
     assert total(das) == D("665.81")
     assert "cbs" not in das and "ibs" not in das
@@ -90,11 +90,54 @@ def test_no_hibrido_o_das_perde_pis_e_cofins_como_no_relatorio_do_dominio() -> N
 def test_no_hibrido_em_2033_icms_tambem_sai_do_das() -> None:
     pedido = escritorio_de_contabilidade(receitas=(Receita("I", D(1000)),))
 
-    teste = das_do_cenario(pedido, Cenario.HIBRIDO, Fase.TESTE)
-    final = das_do_cenario(pedido, Cenario.HIBRIDO, Fase.FINAL)
+    teste = das_do_cenario(pedido, Cenario.HIBRIDO, 2027)
+    final = das_do_cenario(pedido, Cenario.HIBRIDO, 2033)
 
     assert "icms" in teste
     assert "icms" not in final
+
+
+# ---------- transição de 2029 a 2032 ----------
+
+
+def test_no_simples_em_2030_o_iss_cai_a_80_e_o_ibs_ocupa_os_20_restantes() -> None:
+    pedido = escritorio_de_contabilidade(receitas=(Receita("III", D(10_000)),))
+
+    em_2027 = das_do_cenario(pedido, Cenario.SIMPLES, 2027)
+    em_2030 = das_do_cenario(pedido, Cenario.SIMPLES, 2030)
+    em_2033 = das_do_cenario(pedido, Cenario.SIMPLES, 2033)
+
+    assert em_2030["iss"] == (em_2027["iss"] * D("0.8")).quantize(D("0.01"))
+    assert em_2030["ibs"] == (em_2033["ibs"] * D("0.2")).quantize(D("0.01"))
+    # Só troca ISS por IBS: o DAS total não muda (até um centavo de arredondamento).
+    assert abs(total(em_2030) - total(em_2027)) <= D("0.02")
+
+
+def test_no_hibrido_em_2031_o_das_guarda_70_do_icms() -> None:
+    pedido = escritorio_de_contabilidade(receitas=(Receita("I", D(1000)),))
+
+    cheio = das_do_cenario(pedido, Cenario.HIBRIDO, 2027)
+    em_2031 = das_do_cenario(pedido, Cenario.HIBRIDO, 2031)
+
+    assert em_2031["icms"] == (cheio["icms"] * D("0.7")).quantize(D("0.01"))
+    assert "ibs" not in em_2031 and "cbs" not in em_2031
+
+
+def test_no_simples_o_iss_fixo_em_2030_vira_ibs_so_na_parte_que_o_iss_deixa_de_cobrar() -> None:
+    das = das_do_cenario(escritorio_de_contabilidade(), Cenario.SIMPLES, 2030)
+
+    assert abs(das["ibs"] - D("418.59") * D("0.2")) <= D("0.02")
+    assert "iss" not in das  # a parte do ISS que sobra continua fora do DAS
+
+
+def test_iss_fixo_cai_com_a_transicao() -> None:
+    pedido = escritorio_de_contabilidade(fora_do_das=D(300))
+
+    em_2029 = comparar_ano(pedido, aliquotas(2029), um_iva())
+    em_2032 = comparar_ano(pedido, aliquotas(2032), um_iva())
+
+    assert [c.fora_do_das for c in em_2029.cenarios] == [D(300), D(270), D(270)]
+    assert [c.fora_do_das for c in em_2032.cenarios] == [D(300), D(180), D(180)]
 
 
 # ---------- IVA do híbrido ----------
@@ -170,16 +213,22 @@ def test_total_do_hibrido_soma_das_fora_do_das_e_iva_a_recolher() -> None:
 
 @pytest.mark.parametrize(
     ("ano", "fase"),
-    [(2027, Fase.TESTE), (2028, Fase.TESTE), (2033, Fase.FINAL), (2040, Fase.FINAL)],
+    [
+        (2027, Fase.TESTE),
+        (2028, Fase.TESTE),
+        (2029, Fase.TRANSICAO),
+        (2032, Fase.TRANSICAO),
+        (2033, Fase.FINAL),
+        (2040, Fase.FINAL),
+    ],
 )
 def test_fase_do_ano(ano: int, fase: Fase) -> None:
     assert fase_do_ano(ano) is fase
 
 
-@pytest.mark.parametrize("ano", [2026, 2029, 2032])
-def test_recusa_ano_fora_do_que_e_simulado(ano: int) -> None:
+def test_recusa_ano_anterior_a_2027() -> None:
     with pytest.raises(OperacaoInvalida):
-        fase_do_ano(ano)
+        fase_do_ano(2026)
 
 
 @pytest.mark.parametrize(

@@ -213,7 +213,8 @@ sem rebuild). Tudo o que muda está no [CHANGELOG](CHANGELOG.md).
 - Simples Nacional: a compra governamental (`tpEnteGov`) ainda não existe. MEI e não optante
   são recusados pelo próprio motor (fora do escopo do cálculo do Simples). As alíquotas efetivas
   são digitadas pelo usuário: o Hub não as calcula a partir da receita acumulada.
-- Comparativo: só 2027/2028 e 2033 em diante (a transição de 2029 a 2032 não é simulada); o IBS
+- Comparativo: a transição de 2029 a 2032 assume que o DAS reduz ICMS e ISS na mesma proporção
+  (90%, 80%, 70%, 60%) e que o IBS ocupa o que sai (estimativa, a confirmar com a regulamentação); o IBS
   de teste dentro do DAS em 2027 e 2028 não entra; IPI mantido como hoje; não fica no histórico.
 - Importar XML: NFS-e no layout nacional ou ABRASF (layouts próprios de prefeitura, como o de São
   Paulo, não são lidos); a NFS-e ABRASF não traz `cClassTrib`, então entra como 000001; o valor da

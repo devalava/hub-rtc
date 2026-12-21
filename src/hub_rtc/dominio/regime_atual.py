@@ -15,8 +15,9 @@ from dataclasses import dataclass
 from decimal import Decimal
 from enum import StrEnum
 
-from hub_rtc.dominio.comparativo import CEM, ZERO, centavos, fator_local
+from hub_rtc.dominio.comparativo import CEM, ZERO, centavos
 from hub_rtc.dominio.erros import OperacaoInvalida
+from hub_rtc.dominio.simples_reforma import fator_local
 
 
 class RegimeAtual(StrEnum):

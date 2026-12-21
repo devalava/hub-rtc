@@ -29,11 +29,11 @@ def test_primeira_faixa_cobra_a_aliquota_nominal() -> None:
     assert enquadramento.aliquota_efetiva == Decimal(4)
 
 
-def test_reproduz_o_das_do_relatorio_do_dominio() -> None:
-    # Relatório "Simulação Reforma Tributária" do Domínio, 10/2026: Anexo III, 2ª faixa,
-    # ISS fora do DAS (ISS fixo), receita de R$ 19.012,73 e DAS de R$ 889,50.
-    enquadramento = enquadrar("III", Decimal(216_670))
-    receita = Decimal("19012.73")
+def test_das_da_2a_faixa_do_anexo_iii_com_iss_fixo() -> None:
+    # Números inventados, contas pela LC 123: efetiva (250.000 x 11,2% - 9.360) / 250.000 = 7,456%.
+    # ISS fora do DAS (ISS fixo); sobre R$ 20.000,00 o DAS é R$ 1.014,01.
+    enquadramento = enquadrar("III", Decimal(250_000))
+    receita = Decimal("20000.00")
 
     das = {
         t: (receita * p / 100).quantize(Decimal("0.01"))
@@ -43,11 +43,11 @@ def test_reproduz_o_das_do_relatorio_do_dominio() -> None:
 
     assert enquadramento.faixa == 2
     assert das == {
-        "irpj": Decimal("52.32"),
-        "csll": Decimal("45.78"),
-        "cpp": Decimal("567.71"),
-        "pis": Decimal("39.90"),
-        "cofins": Decimal("183.79"),
+        "irpj": Decimal("59.65"),
+        "csll": Decimal("52.19"),
+        "cpp": Decimal("647.18"),
+        "pis": Decimal("45.48"),
+        "cofins": Decimal("209.51"),
     }
 
 

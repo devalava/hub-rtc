@@ -50,6 +50,9 @@ SINONIMOS: dict[str, tuple[str, ...]] = {
     "aliq_ibs_municipal": ("aliq ibs municipal", "aliquota ibs municipal", "aliq ibs mun"),
 }
 OBRIGATORIAS = ("cst", "classificacao")
+SO_MILHAR = re.compile(r"[1-9]\d{0,2}(\.\d{3})+")
+INICIO_DAS_ALIQUOTAS_NOMINAIS = date(2027, 1, 1)
+ULTIMO_ANO_DA_PRIMEIRA_ALIQUOTA = 2028
 
 
 @dataclass(frozen=True)
@@ -89,6 +92,21 @@ def _decimal(texto: str, nome: str) -> Decimal:
     if not valor.is_finite():
         raise OperacaoInvalida(f"{nome} inválido: '{texto}'")
     return valor
+
+
+def _reais(texto: str, nome: str) -> Decimal:
+    """Valor em reais: dinheiro não tem três casas, então "250.000" é duzentos e cinquenta mil."""
+    limpo = re.sub(r"[R$\s]", "", texto)
+    return _decimal(limpo.replace(".", "") if SO_MILHAR.fullmatch(limpo) else limpo, nome)
+
+
+def _preco(texto: str) -> Decimal:
+    """Preço unitário pode ter três casas (combustível), então "5.899" é ambíguo: pede a vírgula."""
+    if SO_MILHAR.fullmatch(re.sub(r"[R$\s]", "", texto)):
+        raise OperacaoInvalida(
+            f"preço ambíguo: '{texto}'. Use vírgula nos decimais (5,899) ou tire o ponto (5899)"
+        )
+    return _decimal(texto, "preço")
 
 
 def _data(texto: str) -> date:
@@ -147,11 +165,11 @@ def _validar_colunas(colunas: Mapping[str, int], padroes: PadroesDoLote) -> None
 
 def _base(valor: Mapping[str, str]) -> Decimal:
     if valor.get("base"):
-        return _decimal(valor["base"], "base")
+        return _reais(valor["base"], "base")
     if not valor.get("preco"):
         raise OperacaoInvalida("informe a base ou o preço")
     quantidade = _decimal(valor["quantidade"], "quantidade") if valor.get("quantidade") else 1
-    return _decimal(valor["preco"], "preço") * quantidade
+    return _preco(valor["preco"]) * quantidade
 
 
 def _aliquotas(
@@ -165,6 +183,21 @@ def _aliquotas(
         raise OperacaoInvalida("informe as três alíquotas nominais (CBS, IBS UF e IBS municipal)")
     cbs, ibs_uf, ibs_municipal = (_decimal(texto or "", "alíquota") for texto in informados)
     return AliquotasNominais(cbs, ibs_uf, ibs_municipal)
+
+
+def _ano_das_aliquotas(ano: int) -> int:
+    """2027 e 2028 têm as mesmas alíquotas; de 2029 em diante cada ano tem as suas."""
+    return ano if ano > ULTIMO_ANO_DA_PRIMEIRA_ALIQUOTA else INICIO_DAS_ALIQUOTAS_NOMINAIS.year
+
+
+def _padrao_do_dia(dia: date, padroes: PadroesDoLote) -> AliquotasNominais | None:
+    """A alíquota padrão vale de 2027 em diante (antes o motor usa a dele) e só para as linhas do
+    período da data padrão: a de 2027 não serve para uma linha de 2033."""
+    if dia < INICIO_DAS_ALIQUOTAS_NOMINAIS:
+        return None
+    if padroes.data and _ano_das_aliquotas(padroes.data.year) != _ano_das_aliquotas(dia.year):
+        return None
+    return padroes.aliquotas
 
 
 def _operacao(valor: Mapping[str, str], padroes: PadroesDoLote) -> Operacao:
@@ -191,7 +224,7 @@ def _operacao(valor: Mapping[str, str], padroes: PadroesDoLote) -> Operacao:
         tipo_documento=int(_codigo(valor["documento"], 2, "tipo de documento"))
         if valor.get("documento")
         else None,
-        aliquotas_nominais=_aliquotas(valor, padroes.aliquotas),
+        aliquotas_nominais=_aliquotas(valor, _padrao_do_dia(dia, padroes)),
     )
 
 

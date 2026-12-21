@@ -10,6 +10,36 @@ da primeira entrada abaixo.
 
 As versões 0.0.1 a 0.6.0 foram numeradas depois, em 01/12/2026, a partir do histórico do git.
 
+## [0.23.0] — 2026-12-21
+
+### Corrigido
+- **Alíquotas de 2027.** As telas vinham com CBS de 8,8% e, no Regime Regular, IBS de 17,7%.
+  Agora: CBS 10,4% (10,5% da Resolução do Senado 61/2026 menos 0,1 ponto, LC 214, art. 347) e IBS
+  0,05% + 0,05% (art. 344). R$ 100,00 passam de R$ 26,50 para R$ 10,50 de CBS e IBS.
+- **Ponto de milhar sem vírgula.** "250.000" em campo de dinheiro (telas e planilha do lote) era lido
+  como 250,00. Agora é duzentos e cinquenta mil.
+- **Segurança:** o endereço do Hub não vem mais do link (`?api=`), que podia levar a senha e a sessão
+  para outro servidor. Trocar o endereço no campo encerra a sessão.
+- **Comparativo acima de R$ 3,6 milhões:** "tudo no Simples" não cobrava IBS. Agora o IBS aparece
+  por fora (LC 123, art. 13-A, redação da LC 214) e o cenário deixa de parecer mais barato.
+- Lote: a alíquota padrão só vale de 2027 em diante e para o período da data padrão (2027/2028 ou
+  o mesmo ano). Preço com ponto e três casas ("5.899") é recusado por ser ambíguo.
+
+### Adicionado
+- Escolha **2026 / 2027** no cabeçalho do Regime Regular e do Lote.
+- **Tabelas do Simples da LC 214** no Comparativo (2027 em diante): partilha por ano, IBS de teste
+  saindo da CBS, 6ª faixa própria em 2027 e 2028 e teto do ISS de 4,5% a 3% de 2029 a 2032.
+- A premissa de que o DAS reduz ICMS e ISS na proporção da transição está confirmada pelas tabelas.
+
+### Mudou
+- **Visual novo.** Um cabeçalho só, com Calcular (Regime Regular, Planilha, Simples), Empresa
+  (Apuração, Comparar Simples), Consulta, DANFSe e Histórico. O total aparece em destaque no topo do
+  resultado, o botão principal fica sempre à vista, há aviso quando os valores mudam depois do
+  cálculo, as explicações longas ficam em "Como funciona" e as tabelas viram cartões no celular.
+- A aba "Lote" agora é "Planilha" e "Comparativo" é "Comparar Simples".
+- O endereço do Hub (GitHub Pages) é informado só na tela de entrada.
+- O exemplo de escritório de contabilidade do Comparativo e os testes usam números inventados.
+
 ## [0.22.0] — 2026-12-11
 
 ### Adicionado
@@ -139,8 +169,8 @@ As versões 0.0.1 a 0.6.0 foram numeradas depois, em 01/12/2026, a partir do his
 - Mostra total, diferença (R$ e %), cenário de menor custo, DAS por tributo, débito, crédito, valor a
   recolher e saldo credor de CBS e IBS, enquadramento (faixa e alíquota efetiva) e as premissas.
   Botão "Imprimir" para guardar como relatório.
-- Exemplos prontos, entre eles o escritório de contabilidade do relatório do Domínio: o Hub
-  reproduz o DAS dele centavo a centavo (R$ 889,50) e o DAS sem PIS e Cofins (R$ 665,81).
+- Exemplos prontos, entre eles um escritório de contabilidade com ISS fixo (números inventados).
+  O cálculo do DAS foi conferido contra um relatório do Domínio.
 
 ### Corrigido
 - O menu do topo quebra linha em telas estreitas, em vez de alargar a página no celular.

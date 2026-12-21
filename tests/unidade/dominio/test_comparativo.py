@@ -36,14 +36,14 @@ def aliquotas(ano: int = 2027) -> AliquotasDoAno:
 
 
 def escritorio_de_contabilidade(**alteracoes: object) -> PedidoComparativo:
-    """O caso do relatório do Domínio: Anexo III, 2ª faixa, ISS fixo (fora do DAS)."""
+    """Escritório inventado: Anexo III, 2ª faixa, ISS fixo (fora do DAS)."""
     dados: dict[str, object] = {
-        "receita_bruta_12_meses": D(216_670),
+        "receita_bruta_12_meses": D(250_000),
         "uf": "RJ",
         "municipio": 3304557,
-        "receitas": (Receita("III", D("19012.73"), "200052", tributo_local_fora_do_das=True),),
+        "receitas": (Receita("III", D("20000.00"), "200052", tributo_local_fora_do_das=True),),
         "anos": (aliquotas(2027), aliquotas(2033)),
-        "compras": (Compra(D("26874.94")), Compra(D("1095.00"), fornecedor_do_simples=True)),
+        "compras": (Compra(D("25000.00")), Compra(D("1000.00"), fornecedor_do_simples=True)),
     }
     return PedidoComparativo(**{**dados, **alteracoes})  # type: ignore[arg-type]
 
@@ -55,35 +55,34 @@ def total(das: dict[str, Decimal]) -> Decimal:
 # ---------- DAS ----------
 
 
-def test_das_atual_e_o_do_relatorio_do_dominio() -> None:
+def test_das_atual_nao_tem_o_iss_fixo() -> None:
     das = das_do_cenario(escritorio_de_contabilidade(), Cenario.ATUAL, 2027)
 
-    assert total(das) == D("889.50")
+    assert total(das) == D("1014.01")
     assert "iss" not in das
 
 
-def test_no_simples_em_2027_a_cbs_ocupa_pis_e_cofins_e_o_total_nao_muda() -> None:
+def test_no_simples_em_2027_a_cbs_e_o_ibs_de_teste_ocupam_pis_e_cofins() -> None:
     das = das_do_cenario(escritorio_de_contabilidade(), Cenario.SIMPLES, 2027)
 
-    # A parte de PIS (39,897) + Cofins (183,786), arredondada uma vez só: 223,68. Somar os dois
-    # já arredondados (39,90 + 183,79) daria 223,69: o total pode variar um centavo.
-    assert das["cbs"] == D("223.68")
+    # LC 214, Anexo XX, 2ª faixa: o que era PIS (3,05) + Cofins (14,05) vira CBS 16,91 e IBS 0,19.
+    assert (das["cbs"], das["ibs"]) == (D("252.16"), D("2.83"))
     assert "pis" not in das and "cofins" not in das
-    assert total(das) == D("889.49")
+    assert total(das) == D("1014.01")
 
 
 def test_no_simples_em_2033_o_iss_fixo_acaba_e_vira_ibs_no_das() -> None:
     das = das_do_cenario(escritorio_de_contabilidade(), Cenario.SIMPLES, 2033)
 
-    # 32% da alíquota efetiva de 6,88% (parte do ISS na 2ª faixa do Anexo III).
-    assert das["ibs"] == D("418.59")
-    assert total(das) == D("1308.08")
+    # 32% da alíquota efetiva de 7,456% (parte do ISS na 2ª faixa do Anexo III).
+    assert das["ibs"] == D("477.18")
+    assert total(das) == D("1491.20")
 
 
-def test_no_hibrido_o_das_perde_pis_e_cofins_como_no_relatorio_do_dominio() -> None:
+def test_no_hibrido_o_das_perde_pis_e_cofins() -> None:
     das = das_do_cenario(escritorio_de_contabilidade(), Cenario.HIBRIDO, 2027)
 
-    assert total(das) == D("665.81")
+    assert total(das) == D("759.02")
     assert "cbs" not in das and "ibs" not in das
 
 
@@ -126,7 +125,7 @@ def test_no_hibrido_em_2031_o_das_guarda_70_do_icms() -> None:
 def test_no_simples_o_iss_fixo_em_2030_vira_ibs_so_na_parte_que_o_iss_deixa_de_cobrar() -> None:
     das = das_do_cenario(escritorio_de_contabilidade(), Cenario.SIMPLES, 2030)
 
-    assert abs(das["ibs"] - D("418.59") * D("0.2")) <= D("0.02")
+    assert abs(das["ibs"] - D("477.18") * D("0.2")) <= D("0.02")
     assert "iss" not in das  # a parte do ISS que sobra continua fora do DAS
 
 
@@ -149,8 +148,8 @@ def test_operacao_do_mes_tem_as_vendas_e_so_as_compras_do_regime_regular() -> No
     assert [
         (i.numero, i.cst, i.classificacao_tributaria, i.base_calculo) for i in operacao.itens
     ] == [
-        (1, "200", "200052", D("19012.73")),
-        (2, "000", "000001", D("26874.94")),
+        (1, "200", "200052", D("20000.00")),
+        (2, "000", "000001", D("25000.00")),
     ]
     assert operacao.fato_gerador.year == 2033
     assert operacao.aliquotas_nominais == aliquotas().nominais
@@ -161,14 +160,14 @@ def tributos(numero: int, cbs: str, ibs: str) -> TributosDoItem:
 
 
 def test_apura_debito_das_vendas_e_credito_das_compras() -> None:
-    calculado = ResultadoCalculo((tributos(1, "1171.18", "6.65"), tributos(2, "2365.0", "13.44")))
+    calculado = ResultadoCalculo((tributos(1, "1232.00", "7.00"), tributos(2, "2200.00", "12.50")))
 
     iva = apurar_iva(escritorio_de_contabilidade(), aliquotas(), calculado)
 
-    assert iva.debito == ParDeTributos(D("1171.18"), D("6.65"))
-    assert iva.credito_fornecedor_regular == ParDeTributos(D("2365.0"), D("13.44"))
-    # Do optante do Simples, só o que ele pagou no DAS: 1.095,00 x 1,1612% e x 0,0129%.
-    assert iva.credito_fornecedor_simples == ParDeTributos(D("12.72"), D("0.14"))
+    assert iva.debito == ParDeTributos(D("1232.00"), D("7.00"))
+    assert iva.credito_fornecedor_regular == ParDeTributos(D("2200.00"), D("12.50"))
+    # Do optante do Simples, só o que ele pagou no DAS: 1.000,00 x 1,1612% e x 0,0129%.
+    assert iva.credito_fornecedor_simples == ParDeTributos(D("11.61"), D("0.13"))
 
 
 def test_credito_maior_que_debito_vira_saldo_credor_por_tributo() -> None:
@@ -205,7 +204,7 @@ def test_total_do_hibrido_soma_das_fora_do_das_e_iva_a_recolher() -> None:
 
     assert ano.atual.cenario is Cenario.ATUAL
     assert hibrido.cenario is Cenario.HIBRIDO
-    assert hibrido.total == D("665.81") + D(60) + D(10)
+    assert hibrido.total == D("759.02") + D(60) + D(10)
 
 
 # ---------- regras de entrada ----------
@@ -254,3 +253,23 @@ def test_avisa_sublimite_e_cpp_do_anexo_iv() -> None:
     avisos = avisos_do_pedido(enquadramentos_do_pedido(pedido))
 
     assert len(avisos) == 2
+
+
+def test_acima_do_sublimite_o_ibs_sai_por_fora_tambem_no_todo_no_simples() -> None:
+    pedido = escritorio_de_contabilidade(receita_bruta_12_meses=D(4_000_000))
+    zero = ParDeTributos()
+    iva = Iva(ParDeTributos(D(100), D(40)), ParDeTributos(D(30), D(10)), zero)
+
+    simples = comparar_ano(pedido, aliquotas(2033), iva).cenarios[1]
+
+    assert simples.iva is not None
+    assert simples.iva.a_recolher == ParDeTributos(ibs=D(30))
+    assert simples.total == simples.das_total + simples.fora_do_das + D(30)
+
+
+def test_ate_o_sublimite_o_todo_no_simples_nao_tem_nada_por_fora() -> None:
+    iva = Iva(ParDeTributos(D(100), D(40)), ParDeTributos(), ParDeTributos())
+
+    simples = comparar_ano(escritorio_de_contabilidade(), aliquotas(2033), iva).cenarios[1]
+
+    assert simples.iva is None

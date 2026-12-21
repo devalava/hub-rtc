@@ -227,3 +227,48 @@ def test_limite_de_linhas() -> None:
     with pytest.raises(OperacaoInvalida, match="passa de 2000"):
         ler(f"{CABECALHO}\n{linhas}")
     assert len(ler(f"{CABECALHO}\n" + "\n".join([COMPLETA] * LIMITE_DE_LINHAS))) == LIMITE_DE_LINHAS
+
+
+def test_aliquota_padrao_nao_vale_para_linha_de_2026() -> None:
+    padrao = AliquotasNominais(Decimal("10.4"), Decimal("0.05"), Decimal("0.05"))
+    linha = "RJ;3304557;000;000001;100"
+    texto = f"Data;UF;Município;CST;Classificação;Base\n31/12/2026;{linha}\n01/01/2027;{linha}\n"
+
+    antes, depois = ler(texto, PadroesDoLote(aliquotas=padrao))
+
+    assert antes.operacao is not None and antes.operacao.aliquotas_nominais is None
+    assert depois.operacao is not None and depois.operacao.aliquotas_nominais == padrao
+
+
+@pytest.mark.parametrize(("texto", "esperado"), [("250.000", "250000"), ("4.800.000", "4800000")])
+def test_ponto_sem_virgula_em_dinheiro_e_milhar(texto: str, esperado: str) -> None:
+    linha = unica(
+        f"Data;UF;Município;CST;Classificação;Base\n05/01/2027;RJ;3304557;000;000001;{texto}\n"
+    )
+
+    assert linha.operacao is not None
+    assert linha.operacao.itens[0].base_calculo == Decimal(esperado)
+
+
+def test_aliquota_padrao_de_2027_nao_vale_para_linha_de_2033() -> None:
+    padroes = PadroesDoLote(
+        data=date(2027, 1, 15),
+        aliquotas=AliquotasNominais(Decimal("10.4"), Decimal("0.05"), Decimal("0.05")),
+    )
+    linha = "RJ;3304557;000;000001;100"
+    texto = f"Data;UF;Município;CST;Classificação;Base\n10/01/2028;{linha}\n10/01/2033;{linha}\n"
+
+    mesmo, outro = ler(texto, padroes)
+
+    assert mesmo.operacao is not None and mesmo.operacao.aliquotas_nominais == padroes.aliquotas
+    assert outro.operacao is not None and outro.operacao.aliquotas_nominais is None
+
+
+def test_preco_com_ponto_e_tres_casas_e_recusado_por_ser_ambiguo() -> None:
+    cabecalho = "Data;UF;Município;CST;Classificação;Preço;Quantidade"
+    texto = f"{cabecalho}\n05/01/2027;RJ;3304557;000;000001;5.899;100\n"
+
+    linha = unica(texto)
+
+    assert linha.operacao is None
+    assert "preço ambíguo" in (linha.erro or "")

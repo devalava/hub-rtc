@@ -25,8 +25,9 @@ oficial, por API e por tela web (`index.html`):
   construção civil e operações com bens imóveis (50%), isenção, imunidade, oficina automotiva,
   operações em 2027 e vários itens. Cada exemplo configura documento, NBS/NCM e alíquotas, calcula
   na hora e fica indicado na lista ("Exemplo selecionado: …").
-- Fatos geradores a partir de 01/01/2027: a tela pede as alíquotas nominais (CBS, IBS estadual e
-  municipal) e avisa que o cálculo é uma simulação com os valores informados.
+- Fatos geradores a partir de 01/01/2027: a tela preenche as alíquotas nominais (CBS 10,4% e IBS
+  0,05% + 0,05% em 2027 e 2028; estimativas de 2029 em diante), que podem ser trocadas, e avisa que
+  o cálculo usa os valores dos campos. A escolha 2026 / 2027 do cabeçalho troca o ano da data.
 - Imposto Seletivo por item (ad valorem e ad rem), a partir de 2027: com ele, o motor calcula a
   base de CBS e IBS (base do IS + imposto) e a tela deixa de pedir essa base.
 - NBS por item (serviços) e tipo de documento (NF-e, NFC-e, CT-e, NFS-e) opcionais. Com tipo de documento,
@@ -61,7 +62,7 @@ motor do Regime Regular:
 - O motor oficial não relaciona NCM a classificação tributária: o Hub não sugere a classificação de
   uma NCM, só mostra o que o motor informa.
 
-**Cálculo em lote do Regime Regular** pela API e pela tela `lote.html` (aba "Lote"):
+**Cálculo em lote do Regime Regular** pela API e pela tela `lote.html` (aba "Planilha"):
 
 - Planilha CSV, uma linha por item, com as colunas do simulador do Conta Azul: Data, UF, Município
   (IBGE), CST, Classificação (cClassTrib), Preço e Quantidade (ou Base); opcionais Referência, NCM,
@@ -102,22 +103,21 @@ motor do Regime Regular:
 - Mostra o regime de apuração, os avisos e a memória de cálculo. O cálculo vale a partir de 2027.
 
 **Comparativo regime atual x reforma** do optante do Simples, por API e pela tela
-`comparativo.html` (aba "Comparativo"):
+`comparativo.html` (aba "Comparar Simples"):
 
 - Um mês da empresa: receita dos últimos 12 meses, receitas do mês por anexo (com a classificação
   que teriam no regime regular), compras e serviços tomados do mês (de fornecedor do regime regular
   ou do Simples, com descrição e a marcação "uso ou consumo pessoal", que não dá crédito) e
   ISS/ICMS pago fora do DAS (ex.: ISS fixo).
 - O DAS de hoje sai das tabelas da LC 123 (faixa, alíquota efetiva, partilha por tributo e teto de
-  5% do ISS), conferidas por testes, inclusive contra um relatório real do Domínio.
+  5% do ISS); o de 2027 em diante, das tabelas da LC 214 (Anexos XVIII a XXII), conferidas por testes.
 - Três cenários em 2027/2028 e em 2033: **hoje**, **reforma com tudo no Simples** (a CBS ocupa a
   parte de PIS e Cofins; em 2033 o IBS ocupa a de ICMS e ISS, e o ISS fixo acaba) e **reforma com
   IBS e CBS por fora** (LC 214, art. 41, § 3º: débito e crédito pelo motor oficial do Regime Regular,
   crédito de fornecedor do Simples limitado ao que ele pagou no DAS).
 - Total, diferença em R$ e % e o cenário de menor custo no mês; DAS por tributo; débito, crédito,
   valor a recolher e saldo credor de CBS e IBS. Botão **Imprimir** para guardar como relatório.
-- Alíquotas de 2027 e 2033 editáveis (as oficiais ainda não existem; os valores iniciais são
-  estimativas).
+- Alíquotas editáveis: as de 2027 são as oficiais; as de 2029 e 2033 são estimativas.
 
 **Consulta de CNPJ** na aba Apuração e `GET /api/empresas/{cnpj}`: nome, UF, município, atividade,
 situação e o regime informado à Receita (Simples, MEI, Presumido, Real ou "não informado"), pela
@@ -213,9 +213,7 @@ sem rebuild). Tudo o que muda está no [CHANGELOG](CHANGELOG.md).
 - Simples Nacional: a compra governamental (`tpEnteGov`) ainda não existe. MEI e não optante
   são recusados pelo próprio motor (fora do escopo do cálculo do Simples). As alíquotas efetivas
   são digitadas pelo usuário: o Hub não as calcula a partir da receita acumulada.
-- Comparativo: a transição de 2029 a 2032 assume que o DAS reduz ICMS e ISS na mesma proporção
-  (90%, 80%, 70%, 60%) e que o IBS ocupa o que sai (estimativa, a confirmar com a regulamentação); o IBS
-  de teste dentro do DAS em 2027 e 2028 não entra; IPI mantido como hoje; não fica no histórico.
+- Comparativo: IPI mantido como hoje; não fica no histórico. Não foi conferida a LC 242/2026.
 - Importar XML: NFS-e no layout nacional ou ABRASF (layouts próprios de prefeitura, como o de São
   Paulo, não são lidos); a NFS-e ABRASF não traz `cClassTrib`, então entra como 000001; o valor da
   NF-e é produto + frete + seguro + outras despesas − desconto de cada item, sem separar IPI e ICMS; NF-e de
@@ -286,7 +284,7 @@ Para o funcionário testar:
 2. No GitHub: *Settings → Pages → Source: GitHub Actions*. O workflow
    [pages.yml](.github/workflows/pages.yml) publica a tela a cada mudança em `src/hub_rtc/entrada/web/`.
 3. O funcionário abre `https://<usuario>.github.io/<repositorio>/`, informa o endereço do
-   Hub uma vez (fica lembrado no navegador) ou usa `?api=https://endereco-do-hub`.
+   Hub uma vez, no campo "Servidor da API" (fica lembrado no navegador). Trocar o endereço encerra a sessão.
 
 Endereço atual dos testes: tela em <https://mauricioscc.github.io/hub-rtc/>, Hub em
 `https://office-mscx.tailbf5033.ts.net`, publicado pelo Tailscale Funnel a partir do PC

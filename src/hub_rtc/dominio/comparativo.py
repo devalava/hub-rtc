@@ -1,15 +1,15 @@
 """Comparativo de um mês do optante do Simples: tributos de hoje x reforma, em três cenários.
 
 - Atual: o DAS de hoje (mais o ISS/ICMS pago fora dele, como o ISS fixo).
-- Reforma, tudo no Simples: a CBS ocupa a parte de PIS e Cofins do DAS; o IBS ocupa a parte de
-  ICMS e ISS que deixa de ser cobrada (de 10% em 2029 a 40% em 2032; tudo em 2033). O optante não
-  toma crédito das compras (LC 214, art. 47, § 9º, I).
+- Reforma, tudo no Simples: o DAS pela tabela do ano (LC 214, ver simples_reforma), com a CBS e
+  o IBS dentro dele. O optante não toma crédito das compras (LC 214, art. 47, § 9º, I).
 - Reforma, IBS e CBS por fora ("híbrido", LC 214, art. 41, § 3º): a parte de PIS e Cofins sai do
   DAS (e a de ICMS e ISS na medida em que a transição avança) e o IBS e a CBS são apurados no
   regime regular: débito nas vendas menos crédito nas compras.
   Compra de optante do Simples só dá o crédito que ele pagou no DAS (art. 47, § 9º, II).
 
-A partilha do DAS vem da LC 123 (simples_lc123); o débito e o crédito do regime regular, do
+A partilha de hoje vem da LC 123 (simples_lc123) e a de 2027 em diante da LC 214
+(simples_reforma); o débito e o crédito do regime regular, do
 motor oficial (o caso de uso chama o motor e entrega os valores aqui).
 """
 
@@ -30,16 +30,16 @@ from hub_rtc.dominio.resultado import ResultadoCalculo
 from hub_rtc.dominio.simples_lc123 import (
     ANEXOS,
     CBS,
-    COFINS,
     IBS,
     ICMS,
     ISS,
     LIMITE_DO_SIMPLES,
-    PIS,
+    SUBLIMITE,
     TRIBUTOS_DO_DAS,
     Enquadramento,
     enquadrar,
 )
+from hub_rtc.dominio.simples_reforma import enquadrar_na_reforma, fator_local
 
 CENTAVO = Decimal("0.01")
 ZERO = Decimal(0)
@@ -47,17 +47,7 @@ CEM = Decimal(100)
 # Dia do mês usado como fato gerador das simulações no motor (o mês inteiro vira uma operação).
 DIA_DA_SIMULACAO = 15
 FUSO_DE_BRASILIA = timezone(timedelta(hours=-3))
-# Transição do ISS e do ICMS: parte que ainda se paga em cada ano (a Apuração usa a mesma).
-ULTIMO_ANO_LOCAL_CHEIO = 2028
-PRIMEIRO_ANO_SEM_LOCAL = 2033
-FATOR_LOCAL_NA_TRANSICAO = {
-    2029: Decimal("0.9"),
-    2030: Decimal("0.8"),
-    2031: Decimal("0.7"),
-    2032: Decimal("0.6"),
-}
-# Tributos do DAS que a reforma extingue e o que entra no lugar.
-FEDERAIS_EXTINTOS = (PIS, COFINS)
+# Tributos do DAS que a reforma extingue.
 LOCAIS_EXTINTOS = (ICMS, ISS)
 
 
@@ -93,15 +83,6 @@ def fase_do_ano(ano: int) -> Fase:
     if ano <= ULTIMO_ANO_DE_TESTE:
         return Fase.TESTE
     return Fase.FINAL if ano >= PRIMEIRO_ANO_FINAL else Fase.TRANSICAO
-
-
-def fator_local(ano: int) -> Decimal:
-    """Quanto do ISS e do ICMS de hoje ainda se paga no ano (1 até 2028, 0 a partir de 2033)."""
-    if ano <= ULTIMO_ANO_LOCAL_CHEIO:
-        return Decimal(1)
-    if ano >= PRIMEIRO_ANO_SEM_LOCAL:
-        return ZERO
-    return FATOR_LOCAL_NA_TRANSICAO[ano]
 
 
 class Cenario(StrEnum):
@@ -214,61 +195,29 @@ class PedidoComparativo:
 # ---------- DAS em cada cenário ----------
 
 
-def _locais_restantes(partilha: dict[str, Decimal], fator: Decimal) -> dict[str, Decimal]:
-    """ICMS e ISS do DAS na parte que ainda se paga no ano."""
-    return {t: p * fator for t, p in partilha.items() if t in LOCAIS_EXTINTOS}
+def _tabela(pedido: PedidoComparativo, anexo: str, ano: int | None) -> dict[str, Decimal]:
+    """Cada tributo do DAS em % da receita: a tabela de hoje (ano None) ou a do ano da reforma."""
+    if ano is None:
+        return pedido.enquadramento(anexo).por_tributo
+    return enquadrar_na_reforma(anexo, pedido.receita_bruta_12_meses, ano).por_tributo
 
 
-def _reforma_no_simples(partilha: dict[str, Decimal], fator: Decimal) -> dict[str, Decimal]:
-    nova = {t: p for t, p in partilha.items() if t not in FEDERAIS_EXTINTOS + LOCAIS_EXTINTOS}
-    nova[CBS] = sum((partilha.get(t, ZERO) for t in FEDERAIS_EXTINTOS), ZERO)
-    nova.update(_locais_restantes(partilha, fator))
-    # O que ICMS e ISS deixam de cobrar passa a ser IBS dentro do DAS.
-    nova[IBS] = sum((partilha.get(t, ZERO) for t in LOCAIS_EXTINTOS), ZERO) * (1 - fator)
-    return {t: p for t, p in nova.items() if p}
-
-
-def _reforma_hibrida(partilha: dict[str, Decimal], fator: Decimal) -> dict[str, Decimal]:
-    nova = {t: p for t, p in partilha.items() if t not in FEDERAIS_EXTINTOS + LOCAIS_EXTINTOS}
-    nova.update(_locais_restantes(partilha, fator))
-    return {t: p for t, p in nova.items() if p}
-
-
-def _partilha_no_cenario(
-    partilha: dict[str, Decimal], cenario: Cenario, fator: Decimal
-) -> dict[str, Decimal]:
-    if cenario is Cenario.SIMPLES:
-        return _reforma_no_simples(partilha, fator)
-    if cenario is Cenario.HIBRIDO:
-        return _reforma_hibrida(partilha, fator)
-    return partilha
-
-
-def _sem_tributos_locais(partilha: dict[str, Decimal]) -> dict[str, Decimal]:
-    return {t: p for t, p in partilha.items() if t not in LOCAIS_EXTINTOS}
-
-
-def _partilha_fora_do_das(
-    partilha: dict[str, Decimal], cenario: Cenario, fator: Decimal
-) -> dict[str, Decimal]:
-    """Receita com ISS fixo ou ICMS por substituição: o tributo local não está no DAS. No
-    Simples, a parte que ICMS e ISS deixam de cobrar passa a ser IBS dentro do DAS (tudo em
-    2033); o resto segue fora."""
-    if cenario is Cenario.SIMPLES:
-        com_ibs = _reforma_no_simples(partilha, fator)
-        return {t: p for t, p in com_ibs.items() if t not in LOCAIS_EXTINTOS}
-    return _partilha_no_cenario(_sem_tributos_locais(partilha), cenario, fator)
+def _fica_no_das(tributo: str, receita: Receita, cenario: Cenario) -> bool:
+    # No híbrido, a CBS e o IBS saem do DAS e são apurados no regime regular.
+    if cenario is Cenario.HIBRIDO and tributo in (CBS, IBS):
+        return False
+    # Receita com ISS fixo ou ICMS por substituição: o tributo local não está no DAS.
+    return not (receita.tributo_local_fora_do_das and tributo in LOCAIS_EXTINTOS)
 
 
 def das_do_cenario(pedido: PedidoComparativo, cenario: Cenario, ano: int) -> dict[str, Decimal]:
     """DAS do mês por tributo, em R$, na ordem de TRIBUTOS_DO_DAS (só os que existem)."""
-    fator = fator_local(ano)
+    ano_da_tabela = None if cenario is Cenario.ATUAL else ano
     soma: dict[str, Decimal] = {}
     for receita in pedido.receitas:
-        partilha = pedido.enquadramento(receita.anexo).por_tributo
-        trata = _partilha_fora_do_das if receita.tributo_local_fora_do_das else _partilha_no_cenario
-        for tributo, percentual in trata(partilha, cenario, fator).items():
-            soma[tributo] = soma.get(tributo, ZERO) + receita.valor * percentual / CEM
+        for tributo, percentual in _tabela(pedido, receita.anexo, ano_da_tabela).items():
+            if _fica_no_das(tributo, receita, cenario):
+                soma[tributo] = soma.get(tributo, ZERO) + receita.valor * percentual / CEM
     return {t: centavos(soma[t]) for t in TRIBUTOS_DO_DAS if t in soma}
 
 
@@ -397,6 +346,15 @@ class ResultadoComparativo:
     avisos: tuple[str, ...]
 
 
+def _ibs_fora_no_simples(pedido: PedidoComparativo, iva: Iva) -> Iva | None:
+    """Acima do sublimite o IBS não é recolhido no Simples nem com a empresa "toda no Simples"
+    (LC 123, art. 13-A, redação da LC 214): é apurado por fora, débito menos crédito."""
+    if pedido.receita_bruta_12_meses <= SUBLIMITE:
+        return None
+    partes = (iva.debito, iva.credito_fornecedor_regular, iva.credito_fornecedor_simples)
+    return Iva(*(ParDeTributos(ibs=parte.ibs) for parte in partes))
+
+
 def comparar_ano(
     pedido: PedidoComparativo, aliquotas: AliquotasDoAno, iva: Iva
 ) -> ComparativoDoAno:
@@ -411,7 +369,10 @@ def comparar_ano(
                 Cenario.ATUAL, das_do_cenario(pedido, Cenario.ATUAL, ano), pedido.fora_do_das
             ),
             CenarioDoAno(
-                Cenario.SIMPLES, das_do_cenario(pedido, Cenario.SIMPLES, ano), fora_na_reforma
+                Cenario.SIMPLES,
+                das_do_cenario(pedido, Cenario.SIMPLES, ano),
+                fora_na_reforma,
+                _ibs_fora_no_simples(pedido, iva),
             ),
             CenarioDoAno(
                 Cenario.HIBRIDO, das_do_cenario(pedido, Cenario.HIBRIDO, ano), fora_na_reforma, iva
@@ -429,8 +390,10 @@ def avisos_do_pedido(enquadramentos: tuple[Enquadramento, ...]) -> tuple[str, ..
     avisos: list[str] = []
     if any(e.faixa == len(ANEXOS[e.anexo]) for e in enquadramentos):
         avisos.append(
-            "Receita acima de R$ 3,6 milhões (sublimite): o ICMS e o ISS saem do DAS. "
-            'Informe o que for pago deles em "pago fora do DAS".'
+            "Receita acima de R$ 3,6 milhões (sublimite): o ICMS, o ISS e o IBS saem do DAS, "
+            'e o IBS aparece "por fora" também no cenário todo no Simples. '
+            'Informe o que for pago deles em "pago fora do DAS". '
+            "Em 2027 e 2028 essa faixa tem alíquota e partilha próprias (LC 214)."
         )
     if any(e.anexo == "IV" for e in enquadramentos):
         avisos.append(

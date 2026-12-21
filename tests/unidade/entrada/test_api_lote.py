@@ -88,7 +88,7 @@ def test_valores_padrao_vem_da_query() -> None:
     resposta = enviar(
         caso,
         "CST;Classificação;Base\n000;000001;10\n",
-        data="2026-10-20",
+        data="2027-10-20",
         uf="sp",
         municipio=3550308,
         aliq_cbs="8.8",
@@ -102,7 +102,7 @@ def test_valores_padrao_vem_da_query() -> None:
     assert (operacao.uf, operacao.municipio) == ("SP", 3550308)
     assert operacao.aliquotas_nominais is not None
     assert operacao.aliquotas_nominais.cbs == Decimal("8.8")
-    assert operacao.fato_gerador == datetime.fromisoformat("2026-10-20T12:00:00-03:00")
+    assert operacao.fato_gerador == datetime.fromisoformat("2027-10-20T12:00:00-03:00")
 
 
 def test_planilha_sem_colunas_obrigatorias_devolve_422_dizendo_quais() -> None:

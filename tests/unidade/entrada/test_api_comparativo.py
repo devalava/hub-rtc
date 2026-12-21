@@ -11,18 +11,18 @@ from hub_rtc.entrada.api_comparativo import criar_roteador_comparativo
 
 D = Decimal
 
-# O caso do relatório do Domínio: escritório de contabilidade, Anexo III, ISS fixo.
+# Escritório inventado: Anexo III, ISS fixo.
 PEDIDO: dict[str, Any] = {
-    "receita_bruta_12_meses": "216670",
+    "receita_bruta_12_meses": "250000",
     "receitas": [
         {
             "anexo": "III",
-            "valor": "19012.73",
+            "valor": "20000.00",
             "classificacao_tributaria": "200052",
             "tributo_local_fora_do_das": True,
         }
     ],
-    "compras": [{"valor": "26874.94"}, {"valor": "1095.00", "fornecedor_do_simples": True}],
+    "compras": [{"valor": "25000.00"}, {"valor": "1000.00", "fornecedor_do_simples": True}],
     "anos": [
         {"ano": 2027, "cbs": "8.8", "ibs_estadual": "0.05", "ibs_municipal": "0.05"},
         {"ano": 2033, "cbs": "8.8", "ibs_estadual": "8.85", "ibs_municipal": "8.85"},
@@ -58,18 +58,18 @@ def test_compara_os_tres_cenarios_de_cada_ano() -> None:
             "faixa": 2,
             "aliquota_nominal": "11.20",
             "deducao": "9360",
-            "aliquota_efetiva": "6.8801",
+            "aliquota_efetiva": "7.4560",
         }
     ]
     ano = corpo["anos"][0]
     assert [c["cenario"] for c in ano["cenarios"]] == ["atual", "simples", "hibrido"]
     atual, _, hibrido = ano["cenarios"]
-    assert atual["total"] == "889.50"
+    assert atual["total"] == "1014.01"
     assert atual["iva"] is None
-    assert hibrido["das_total"] == "665.81"
-    # Crédito (2.687,49 + 12,72 do fornecedor do Simples) maior que o débito (1.901,27).
+    assert hibrido["das_total"] == "759.02"
+    # Crédito (2.500,00 + 11,61 do fornecedor do Simples) maior que o débito (2.000,00).
     assert hibrido["iva"]["a_recolher"]["cbs"] == "0"
-    assert hibrido["diferenca"] == "-223.69"
+    assert hibrido["diferenca"] == "-254.99"
     assert hibrido["diferenca_percentual"] == "-25.15"
 
 

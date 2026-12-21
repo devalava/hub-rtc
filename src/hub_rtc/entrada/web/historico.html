@@ -8,39 +8,32 @@
 <script>(function(){var t;try{t=localStorage.getItem("hubTema")}catch(e){}if(t!=="dark"&&t!=="light")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();</script>
 </head>
 <body>
+<header class="topo"></header>
 <main>
-  <header class="topo">
-    <h1>Hub RTC</h1>
-    <nav class="navegacao"><a href="index.html">Regime Regular</a><a href="lote.html">Lote</a><a href="consulta.html">Consulta</a><a href="simples.html">Simples Nacional</a><a href="comparativo.html">Comparativo</a><a href="apuracao.html">Apuração</a><a href="danfse.html">DANFSe</a><a href="historico.html" aria-current="page">Histórico</a><a id="link-admin" href="admin.html" hidden>Usuários</a></nav>
-    <div class="conta"><span id="quem"></span><button id="sair" type="button">Sair</button></div>
-    <button id="tema" type="button" aria-label="Alternar tema claro/escuro" title="Alternar tema claro/escuro"><svg class="icone-lua" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg><svg class="icone-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
-  </header>
-
-  <section id="servidor" hidden>
-    <h2>Servidor da API</h2>
-    <label for="api">Endereço do Hub (ex.: https://hub.suaempresa.com.br)</label>
-    <input id="api" type="url" placeholder="https://...">
-  </section>
+  <div class="titulo">
+    <h1>Histórico</h1>
+  </div>
+  <p class="intro">Cálculos feitos no Hub. <span id="quem-ve">Você vê só os seus.</span></p>
+  <details class="como">
+    <summary>Como funciona</summary>
+    <p>Cada cálculo fica guardado com quem fez, quando e a versão do motor oficial usada. Cálculos que o motor recusou não entram.</p>
+  </details>
 
   <section>
-    <div class="cabecalho">
-      <h2>Histórico de cálculos</h2>
-    </div>
-    <p class="suave">Cada cálculo feito no Hub fica guardado com quem fez, quando e a versão do motor oficial usada. <span id="quem-ve">Você vê só os seus.</span> Cálculos que o motor recusou não entram.</p>
     <div class="grade">
       <div>
         <label for="tipo">Tipo</label>
         <select id="tipo">
           <option value="">Todos</option>
           <option value="regime-regular">Regime Regular</option>
-          <option value="lote">Lote</option>
+          <option value="lote">Planilha</option>
           <option value="simples-nacional">Simples Nacional</option>
           <option value="apuracao-ibs-cbs">Apuração IBS/CBS</option>
         </select>
       </div>
       <div id="campo-usuario" hidden>
         <label for="usuario">Usuário</label>
-        <input id="usuario" autocomplete="off" placeholder="todos">
+        <input id="usuario" autocomplete="off" placeholder="Ex.: maria (vazio: todos)">
       </div>
     </div>
     <div id="erro" role="alert"></div>
@@ -65,15 +58,17 @@
     </details>
   </section>
 
-  <p class="aviso">Simulação com o motor oficial da Receita Federal. Não substitui a emissão nem a autorização de documentos fiscais.</p>
-  <p class="aviso" id="fontes">Motores oficiais da Receita Federal (código aberto): <a href="https://github.com/ReceitaFederal/calculadora-rtc-regime-regular" target="_blank" rel="noopener">Regime Regular</a> · <a href="https://github.com/ReceitaFederal/calculadora-rtc-simples-nacional" target="_blank" rel="noopener">Simples Nacional</a> · <a href="https://github.com/ReceitaFederal/calculadora-rtc-gerador-danfse" target="_blank" rel="noopener">Gerador de DANFSe</a></p>
+  <footer class="rodape">
+  <p class="aviso">Simulação com o motor oficial da Receita Federal. Não substitui documento fiscal.</p>
+  <p class="aviso" id="fontes">Código dos motores oficiais: <a href="https://github.com/ReceitaFederal/calculadora-rtc-regime-regular" target="_blank" rel="noopener">Regime Regular</a> · <a href="https://github.com/ReceitaFederal/calculadora-rtc-simples-nacional" target="_blank" rel="noopener">Simples Nacional</a> · <a href="https://github.com/ReceitaFederal/calculadora-rtc-gerador-danfse" target="_blank" rel="noopener">Gerador de DANFSe</a></p>
   <p class="aviso" id="versao"></p>
+  </footer>
 </main>
 
 <script src="comum.js"></script>
 <script>
 const eAdmin = lembrar("hubAdmin") === "1";
-const TIPOS = { "regime-regular": "Regime Regular", lote: "Lote", "simples-nacional": "Simples Nacional", "apuracao-ibs-cbs": "Apuração IBS/CBS" };
+const TIPOS = { "regime-regular": "Regime Regular", lote: "Planilha", "simples-nacional": "Simples Nacional", "apuracao-ibs-cbs": "Apuração IBS/CBS" };
 const ROTULOS = { base_calculo: "Base", cbs: "CBS", ibs: "IBS", imposto_seletivo: "Imposto Seletivo", tributos: "Total de tributos" };
 const LINHAS_DA_PLANILHA_NA_TELA = 8;
 
@@ -105,6 +100,7 @@ function desenharLista() {
     el("td", {}, el("button", { type: "button", textContent: "Abrir", onclick: () => abrir(i.id) }))));
   $("lista").replaceChildren(el("table", { id: "tabela-historico" },
     el("thead", {}, el("tr", {}, ...cabecalho.map((t) => el("th", { textContent: t })))), el("tbody", {}, ...corpo)));
+  rotularColunas($("tabela-historico"));
 }
 
 async function carregar({ continuar = false } = {}) {
@@ -119,7 +115,6 @@ async function carregar({ continuar = false } = {}) {
     proximo = pagina.proximo;
     $("mais").hidden = proximo === null;
     desenharLista();
-    if (noPages) guardar("api", $("api").value.trim());
   } catch (e) { mostrarErro("erro", e); }
 }
 
@@ -205,7 +200,7 @@ $("recalcular").onclick = async () => {
     $("comparacao").replaceChildren(
       el("p", { className: igual ? "suave" : "avisos", textContent: veredito }),
       el("p", { className: "suave", textContent: `Motor na época: ${aberto.versao_do_motor} · agora: ${versaoAgora}` }),
-      tabelaDeComparacao(antes, agora));
+      el("div", { className: "tabela" }, rotularColunas(tabelaDeComparacao(antes, agora))));
     await carregar();
   } catch (e) { mostrarErro("erro-detalhe", e); }
   finally { $("recalcular").disabled = false; }

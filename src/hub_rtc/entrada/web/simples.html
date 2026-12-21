@@ -3,32 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hub RTC · Simples Nacional</title>
+<title>Simples Nacional · Hub RTC</title>
 <link rel="stylesheet" href="estilo.css">
 <script>(function(){var t;try{t=localStorage.getItem("hubTema")}catch(e){}if(t!=="dark"&&t!=="light")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();</script>
 </head>
 <body>
+<header class="topo com-sub"></header>
 <main>
-  <header class="topo">
-    <h1>Hub RTC</h1>
-    <nav class="navegacao"><a href="index.html">Regime Regular</a><a href="lote.html">Lote</a><a href="consulta.html">Consulta</a><a href="simples.html" aria-current="page">Simples Nacional</a><a href="comparativo.html">Comparativo</a><a href="apuracao.html">Apuração</a><a href="danfse.html">DANFSe</a><a href="historico.html">Histórico</a><a id="link-admin" href="admin.html" hidden>Usuários</a></nav>
-    <div class="conta"><span id="quem"></span><button id="sair" type="button">Sair</button></div>
-    <button id="tema" type="button" aria-label="Alternar tema claro/escuro" title="Alternar tema claro/escuro"><svg class="icone-lua" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg><svg class="icone-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
-  </header>
-
-  <section id="servidor" hidden>
-    <h2>Servidor da API</h2>
-    <label for="api">Endereço do Hub (ex.: https://hub.suaempresa.com.br)</label>
-    <input id="api" type="url" placeholder="https://...">
-  </section>
+  <div class="titulo">
+    <h1>Simples Nacional</h1>
+    <select id="exemplo" aria-label="Exemplos prontos"><option value="">Carregar um exemplo…</option></select>
+  </div>
+  <p class="intro">Calcule CBS e IBS das operações de um optante do Simples (vale a partir de 2027).</p>
+  <details class="como">
+    <summary>Como funciona</summary>
+    <p>Informe as alíquotas efetivas do contribuinte por anexo: os valores que vêm preenchidos são exemplos.
+    Na NFS-e há um único serviço, e o regime do prestador e o ISS decidem o par de alíquotas do anexo.</p>
+  </details>
 
   <div class="colunas">
     <form id="formulario">
       <section>
-        <div class="cabecalho">
-          <h2>Operação</h2>
-          <select id="exemplo" aria-label="Exemplos prontos"><option value="">Carregar um exemplo…</option></select>
-        </div>
+        <h2>Operação</h2>
         <div class="grade">
           <div><label for="data">Data do fato gerador</label><input id="data" type="date" required></div>
           <div><label for="tp-doc">Documento</label>
@@ -92,8 +88,11 @@
         <button type="button" id="novo-item">+ Adicionar item</button>
       </section>
 
-      <button class="principal" id="calcular" type="submit">Calcular</button>
-      <div id="erro" role="alert"></div>
+      <div class="acao">
+        <p class="desatualizado" role="status" hidden>Valores alterados: calcule de novo.</p>
+        <button class="principal" id="calcular" type="submit">Calcular</button>
+        <div id="erro" role="alert"></div>
+      </div>
     </form>
 
     <div id="painel-resultado">
@@ -101,6 +100,8 @@
         <h2>Resultado</h2>
         <div id="vazio" class="vazio">Preencha a operação, ou carregue um exemplo, e clique em Calcular.</div>
         <div id="resultado" hidden>
+          <p class="desatualizado" hidden>Valores alterados depois deste cálculo: calcule de novo.</p>
+          <div id="destaque" class="destaque" role="status"></div>
           <p id="regime" class="nota"></p>
           <div id="avisos" class="avisos" hidden></div>
           <div class="tabela">
@@ -115,9 +116,11 @@
       </section>
     </div>
   </div>
-  <p class="aviso">Simulação com o motor oficial da Receita Federal. Não substitui a emissão nem a autorização de documentos fiscais.</p>
-  <p class="aviso" id="fontes">Motores oficiais da Receita Federal (código aberto): <a href="https://github.com/ReceitaFederal/calculadora-rtc-regime-regular" target="_blank" rel="noopener">Regime Regular</a> · <a href="https://github.com/ReceitaFederal/calculadora-rtc-simples-nacional" target="_blank" rel="noopener">Simples Nacional</a> · <a href="https://github.com/ReceitaFederal/calculadora-rtc-gerador-danfse" target="_blank" rel="noopener">Gerador de DANFSe</a></p>
+  <footer class="rodape">
+  <p class="aviso">Simulação com o motor oficial da Receita Federal. Não substitui documento fiscal.</p>
+  <p class="aviso" id="fontes">Código dos motores oficiais: <a href="https://github.com/ReceitaFederal/calculadora-rtc-regime-regular" target="_blank" rel="noopener">Regime Regular</a> · <a href="https://github.com/ReceitaFederal/calculadora-rtc-simples-nacional" target="_blank" rel="noopener">Simples Nacional</a> · <a href="https://github.com/ReceitaFederal/calculadora-rtc-gerador-danfse" target="_blank" rel="noopener">Gerador de DANFSe</a></p>
   <p class="aviso" id="versao"></p>
+  </footer>
 </main>
 
 <script src="comum.js"></script>
@@ -168,7 +171,7 @@ function montarAnexos() {
   $("anexos").append(...cabecalho.map((t) => el("span", { className: "cab", textContent: t })));
   for (const anexo of ANEXOS) {
     const desligado = (campo) => campo.startsWith("s") && !COM_PAR_SEM_ISS.includes(anexo);
-    const entrada = (campo) => el("input", { id: `al-${anexo}-${campo}`, inputMode: "decimal", disabled: desligado(campo), title: desligado(campo) ? "Só nos anexos III a V" : "" });
+    const entrada = (campo) => el("input", { id: `al-${anexo}-${campo}`, inputMode: "decimal", disabled: desligado(campo), ariaLabel: `Anexo ${anexo}: ${cabecalho[CAMPOS_DO_ANEXO.indexOf(campo) + 1]}`, title: desligado(campo) ? "Só nos anexos III a V" : "" });
     $("anexos").append(el("b", { textContent: `Anexo ${anexo}` }), ...CAMPOS_DO_ANEXO.map(entrada));
   }
 }
@@ -267,13 +270,13 @@ function novoItem({ atividade = "", classificacao = "000001", base = "", ncm = "
   const opcionais = camposOpcionais(
     campo("NBS (serviços)", entrada("nbs", nbs, { maxLength: 9, inputMode: "numeric" }), { curto: "NBS" }),
     campo("NCM (mercadorias)", entrada("ncm", ncm, { maxLength: 8 }), { classe: "sem-nfse", curto: "NCM" }),
-    campo("Imposto Seletivo (R$)", entrada("seletivo-valor", seletivo, { inputMode: "decimal", placeholder: "0.00" }), { classe: "sem-nfse", curto: "IS R$" }));
+    campo("Imposto Seletivo (R$)", entrada("seletivo-valor", seletivo, { inputMode: "decimal", placeholder: "Ex.: 50,00" }), { classe: "sem-nfse", curto: "IS R$" }));
   const item = el("div", { className: "item" },
     campo("Atividade do Simples Nacional", selAtividade, { classe: "larga" }),
     campo("Classificação tributária", entrada("classificacao", classificacao, { maxLength: 6, required: true })),
-    campo("Base de cálculo (R$)", entrada("base", base, { inputMode: "decimal", required: true, placeholder: "1000.00" })),
+    campo("Base de cálculo (R$)", entrada("base", base, { inputMode: "decimal", required: true, placeholder: "Ex.: 1.000,00" })),
     iss, opcionais,
-    el("button", { type: "button", className: "remover", title: "Remover item", textContent: "×", onclick: () => { if ($("itens").children.length > 1) item.remove(); } }));
+    el("button", { type: "button", className: "remover", title: "Remover item", textContent: "×", ariaLabel: "Remover item", onclick: () => { if ($("itens").children.length > 1) item.remove(); } }));
   item.querySelector(".classificacao").setAttribute("list", "classificacoes");
   $("itens").append(item);
   preencherAtividades(selAtividade, atividade);
@@ -328,13 +331,13 @@ function montarPedido() {
       numero: posicao + 1,
       atividade: valor(".atividade"),
       classificacao_tributaria: valor(".classificacao"),
-      base_calculo: valor(".base"),
+      base_calculo: reais(l.querySelector(".base").value),
     };
     if (valor(".nbs")) item.nbs = valor(".nbs");
     if (nfse) {
       item.iss = lerIss(valor);
     } else {
-      if (valor(".seletivo-valor")) item.valor_imposto_seletivo = valor(".seletivo-valor");
+      if (valor(".seletivo-valor")) item.valor_imposto_seletivo = reais(l.querySelector(".seletivo-valor").value);
       if (valor(".ncm")) item.ncm = valor(".ncm");
     }
     return item;
@@ -390,9 +393,18 @@ function mostrarResultado(corpo) {
   $("regime").textContent = corpo.regime_apuracao ? `Regime de apuração: ${ROTULO_REGIME[corpo.regime_apuracao] ?? corpo.regime_apuracao}` : "";
   $("avisos").replaceChildren(...corpo.avisos.map((a) => el("div", { textContent: a })));
   $("avisos").hidden = !corpo.avisos.length;
+  const semCalculo = corpo.itens.filter((i) => ROTULO_SITUACAO[i.situacao]).length;
+  $("destaque").replaceChildren(total("Total de tributos", `R$ ${dinheiro(t.tributos)}`,
+    `CBS R$ ${dinheiro(t.cbs)} · IBS R$ ${dinheiro(t.ibs)}` +
+    (Number(t.imposto_seletivo) ? ` · Imposto Seletivo R$ ${dinheiro(t.imposto_seletivo)}` : "") +
+    (Number(p.cbs) || Number(p.ibs) ? ` · pendente: CBS R$ ${dinheiro(p.cbs)}, IBS R$ ${dinheiro(p.ibs)}` : ""),
+    semCalculo ? el("b", { textContent: `${semCalculo} item(ns) sem cálculo: veja as mensagens abaixo.` }) : ""));
+  rotularColunas(document.querySelector("#resultado table"));
   $("vazio").hidden = true;
   $("resultado").hidden = false;
 }
+
+const vigia = vigiarResultado();
 
 $("formulario").onsubmit = async (evento) => {
   evento.preventDefault();
@@ -400,12 +412,16 @@ $("formulario").onsubmit = async (evento) => {
   $("erro").textContent = "";
   botao.disabled = true;
   try {
-    if (noPages) guardar("api", $("api").value.trim());
-    mostrarResultado(await enviarAoHub("/api/calculos/simples-nacional", montarPedido()));
+    const pedido = montarPedido();
+    const foto = vigia.fotografar();
+    mostrarResultado(await enviarAoHub("/api/calculos/simples-nacional", pedido));
+    vigia.calculado(foto);
+    irAoResultado();
   } catch (e) {
     $("erro").textContent = e instanceof TypeError ? MENSAGEM_SEM_HUB : e.message;
     $("resultado").hidden = true;
     $("vazio").hidden = false;
+    vigia.limpar();
   } finally {
     botao.disabled = false;
   }

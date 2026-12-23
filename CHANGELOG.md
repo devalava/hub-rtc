@@ -10,6 +10,12 @@ da primeira entrada abaixo.
 
 As versões 0.0.1 a 0.6.0 foram numeradas depois, em 01/12/2026, a partir do histórico do git.
 
+## [0.23.1] — 2026-12-23
+
+### Mudou
+- **Calculadora do Regime Regular 1.7.3** da Receita Federal (ajuste de vigência dos códigos de
+  indicador de operação). No Hub já instalado, o banco oficial precisa ser gerado de novo.
+
 ## [0.23.0] — 2026-12-21
 
 ### Corrigido

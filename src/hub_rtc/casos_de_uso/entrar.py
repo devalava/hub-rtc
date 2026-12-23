@@ -1,6 +1,6 @@
-from hub_rtc.dominio.acesso import LimiteDeTentativas, Sessao
+from hub_rtc.dominio.acesso import Sessao
 from hub_rtc.dominio.erros import NaoAutenticado
-from hub_rtc.portas.acesso import EmissorDeSessoes, RepositorioDeUsuarios
+from hub_rtc.portas.acesso import ControleDeTentativas, EmissorDeSessoes, RepositorioDeUsuarios
 
 
 class Entrar:
@@ -8,7 +8,7 @@ class Entrar:
         self,
         usuarios: RepositorioDeUsuarios,
         sessoes: EmissorDeSessoes,
-        limite: LimiteDeTentativas,
+        limite: ControleDeTentativas,
     ) -> None:
         self._usuarios = usuarios
         self._sessoes = sessoes
@@ -16,9 +16,13 @@ class Entrar:
 
     def executar(self, nome: str, senha: str) -> Sessao:
         chave = nome.strip().lower()
-        self._limite.verificar(chave)
-        if not self._usuarios.senha_confere(chave, senha):
-            self._limite.registrar_falha(chave)
+        self._limite.registrar_tentativa(chave)
+        try:
+            confere = self._usuarios.senha_confere(chave, senha)
+        except Exception:
+            self._limite.desfazer_tentativa(chave)  # falha nossa não é senha errada
+            raise
+        if not confere:
             # A mesma mensagem para usuário inexistente e senha errada.
             raise NaoAutenticado("Usuário ou senha incorretos.")
         self._limite.registrar_sucesso(chave)

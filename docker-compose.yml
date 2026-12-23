@@ -55,7 +55,8 @@ services:
       HUB_RTC_DIRETORIO_DADOS: /dados
       HUB_RTC_VALIDADE_SESSAO_HORAS: ${HUB_RTC_VALIDADE_SESSAO_HORAS:-720}
     volumes:
-      # Usuários (senhas em hash) e segredo das sessões: sobrevivem a rebuilds.
+      # Usuários (senhas em hash), segredo das sessões, histórico e bloqueios de login:
+      # sobrevivem a rebuilds.
       - hub-dados:/dados
     ports:
       - "${PORTA_HUB}:8000"

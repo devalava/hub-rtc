@@ -1,5 +1,8 @@
 """O login de ponta a ponta, com os adaptadores reais gravando em pasta temporária."""
 
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -9,7 +12,10 @@ from fastapi.testclient import TestClient
 from hub_rtc.adaptadores.historico_sqlite import HistoricoEmSqlite
 from hub_rtc.adaptadores.usuarios_em_arquivo import UsuariosEmArquivo
 from hub_rtc.composicao import _com_acesso
+from hub_rtc.dominio.acesso import Sessao, Usuario
+from hub_rtc.dominio.erros import NaoAutenticado
 from hub_rtc.entrada.api import criar_app
+from hub_rtc.entrada.api_acesso import criar_roteador_acesso
 
 SENHA = "uma-senha-longa"
 
@@ -89,6 +95,72 @@ def test_depois_de_cinco_erros_o_usuario_fica_bloqueado_ate_com_a_senha_certa(
 
     assert resposta.status_code == 429
     assert "Tente de novo" in resposta.json()["erro"]
+
+
+def _novo_hub(diretorio: Path) -> TestClient:
+    """Um Hub recém-ligado sobre os mesmos dados, como depois de reiniciar o container."""
+    ambiente = {"HUB_RTC_DIRETORIO_DADOS": str(diretorio)}
+    historico = HistoricoEmSqlite(diretorio / "historico.sqlite3")
+    return TestClient(criar_app(_com_acesso([_roteador_de_calculo()], ambiente, historico)))
+
+
+@pytest.mark.parametrize("erros_antes_de_reiniciar", [3, 5])
+def test_reiniciar_o_hub_nao_zera_o_bloqueio(
+    cliente: TestClient, tmp_path: Path, erros_antes_de_reiniciar: int
+) -> None:
+    errada = {"usuario": "maria", "senha": "errada-errada"}
+    for _ in range(erros_antes_de_reiniciar):
+        cliente.post("/api/entrar", json=errada)
+
+    reiniciado = _novo_hub(tmp_path)
+    for _ in range(5 - erros_antes_de_reiniciar):
+        reiniciado.post("/api/entrar", json=errada)
+    resposta = reiniciado.post("/api/entrar", json={"usuario": "maria", "senha": SENHA})
+
+    assert resposta.status_code == 429
+
+
+def test_acertar_na_quinta_tentativa_entra_e_zera_a_contagem(cliente: TestClient) -> None:
+    for _ in range(4):
+        cliente.post("/api/entrar", json={"usuario": "maria", "senha": "errada-errada"})
+
+    entrar(cliente)
+    entrar(cliente)
+
+
+def test_falha_interna_nao_conta_como_senha_errada(tmp_path: Path) -> None:
+    repositorio = UsuariosEmArquivo(tmp_path / "usuarios.json")
+    repositorio.criar("maria", SENHA)
+    bom = (tmp_path / "usuarios.json").read_bytes()
+    hub = TestClient(_novo_hub(tmp_path).app, raise_server_exceptions=False)
+    pedido = {"usuario": "maria", "senha": SENHA}
+
+    (tmp_path / "usuarios.json").write_text("{estragado", encoding="utf-8")
+    assert {hub.post("/api/entrar", json=pedido).status_code for _ in range(10)} == {500}
+    (tmp_path / "usuarios.json").write_bytes(bom)
+
+    assert hub.post("/api/entrar", json=pedido).status_code == 200
+
+
+def test_fila_de_logins_nao_trava_o_resto_do_hub() -> None:
+    liberar = threading.Event()
+
+    class EntrarPreso:
+        def executar(self, nome: str, senha: str) -> Sessao:
+            liberar.wait(timeout=10)
+            raise NaoAutenticado("Usuário ou senha incorretos.")
+
+    app = criar_app([criar_roteador_acesso(EntrarPreso(), lambda: Usuario("maria"))])
+    pedido = {"usuario": "maria", "senha": SENHA}
+    with TestClient(app) as hub, ThreadPoolExecutor(max_workers=61) as executor:
+        logins = [executor.submit(hub.post, "/api/entrar", json=pedido) for _ in range(60)]
+        time.sleep(0.5)  # a rajada chega antes
+        saude = executor.submit(hub.get, "/api/saude")
+        try:
+            assert saude.result(timeout=3).status_code == 200
+        finally:
+            liberar.set()
+        assert {login.result().status_code for login in logins} == {401}
 
 
 def test_token_de_usuario_removido_deixa_de_valer(cliente: TestClient, tmp_path: Path) -> None:

@@ -1,5 +1,7 @@
 # Histórico de mudanças
 
+Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
+
 Tudo o que muda no Hub RTC entra aqui, no mesmo commit da mudança. A versão atual também
 aparece no rodapé das telas e em `GET /api/saude`.
 
@@ -10,11 +12,20 @@ da primeira entrada abaixo.
 
 As versões 0.0.1 a 0.6.0 foram numeradas depois, em 01/12/2026, a partir do histórico do git.
 
-## [0.23.1] — 2026-12-23
+## [0.24.0] — 2026-12-23
+
+### Corrigido
+- **Segurança:** o bloqueio por senha errada agora continua valendo depois de reiniciar o Hub.
+- **Segurança:** várias tentativas enviadas ao mesmo tempo não passam mais do limite de 5.
+- Uma rajada de logins não derruba mais o Hub por falta de memória.
+
+### Adicionado
+- Comando `desbloquear NOME`. Trocar a senha (comando ou tela Usuários) também libera o bloqueio.
 
 ### Mudou
 - **Calculadora do Regime Regular 1.7.3** da Receita Federal (ajuste de vigência dos códigos de
-  indicador de operação). No Hub já instalado, o banco oficial precisa ser gerado de novo.
+  indicador de operação), lançada na 0.23.1. No Hub já instalado, o banco oficial precisa ser
+  gerado de novo.
 
 ## [0.23.0] — 2026-12-21
 

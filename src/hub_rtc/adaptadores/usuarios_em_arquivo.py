@@ -6,6 +6,7 @@ import hmac
 import json
 import os
 import secrets
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -15,10 +16,14 @@ from hub_rtc.dominio.erros import DadosDeAcessoInvalidos
 _N, _R, _P = 2**14, 8, 1  # custo do scrypt (~16 MB de memória por conferência)
 _TAMANHO_SAL = 16
 _TAMANHO_HASH = 32
+# Sem teto, uma rajada de logins soma 16 MB por pedido e estoura a memória do container.
+MAXIMO_DE_SCRYPT_SIMULTANEOS = 4
+_VAGAS_DO_SCRYPT = threading.BoundedSemaphore(MAXIMO_DE_SCRYPT_SIMULTANEOS)
 
 
 def _hash(senha: str, sal: bytes) -> bytes:
-    return hashlib.scrypt(senha.encode(), salt=sal, n=_N, r=_R, p=_P, dklen=_TAMANHO_HASH)
+    with _VAGAS_DO_SCRYPT:
+        return hashlib.scrypt(senha.encode(), salt=sal, n=_N, r=_R, p=_P, dklen=_TAMANHO_HASH)
 
 
 def _codificar(senha: str) -> str:

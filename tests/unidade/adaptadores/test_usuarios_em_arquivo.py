@@ -1,5 +1,10 @@
+import hashlib
 import json
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -106,3 +111,28 @@ def test_administrador_e_guardado_e_pode_mudar(tmp_path: Path) -> None:
 def test_definir_papel_de_usuario_inexistente_e_erro(tmp_path: Path) -> None:
     with pytest.raises(DadosDeAcessoInvalidos):
         repositorio(tmp_path).definir_admin("ninguem", True)
+
+
+def test_uma_rajada_de_logins_nao_roda_mais_de_4_scrypt_por_vez(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    repositorio = UsuariosEmArquivo(tmp_path / "usuarios.json")
+    original, trava = hashlib.scrypt, threading.Lock()
+    agora, pico = [0], [0]
+
+    def contado(*args: Any, **kwargs: Any) -> bytes:
+        with trava:
+            agora[0] += 1
+            pico[0] = max(pico[0], agora[0])
+        time.sleep(0.01)
+        try:
+            return original(*args, **kwargs)
+        finally:
+            with trava:
+                agora[0] -= 1
+
+    monkeypatch.setattr(hashlib, "scrypt", contado)
+    with ThreadPoolExecutor(max_workers=40) as executor:
+        list(executor.map(lambda _: repositorio.senha_confere("maria", SENHA), range(100)))
+
+    assert pico[0] == 4

@@ -1,17 +1,21 @@
 """Rotas de acesso: entrar e saber quem está logado. O resto da API exige o token."""
 
+import asyncio
 from collections.abc import Callable
 from datetime import datetime
 from typing import Annotated, Protocol
 from urllib.parse import urlparse
 
 from fastapi import APIRouter, Depends, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
 from hub_rtc.dominio.acesso import TAMANHO_MAXIMO_SENHA, Sessao, Usuario
 from hub_rtc.dominio.erros import AcessoNegado
 
+# Cada conferência de senha custa memória e processador.
+LOGINS_SIMULTANEOS = 4
 _esquema = HTTPBearer(auto_error=False, description="Token devolvido por POST /api/entrar")
 
 
@@ -83,10 +87,13 @@ def criar_roteador_acesso(
     entrar: CasoDeUsoEntrar, exigir_login: Callable[..., Usuario]
 ) -> APIRouter:
     roteador = APIRouter()
+    vagas = asyncio.Semaphore(LOGINS_SIMULTANEOS)
 
     @roteador.post("/api/entrar")
-    def fazer_login(pedido: PedidoEntrada) -> RespostaSessao:
-        sessao = entrar.executar(pedido.usuario, pedido.senha)
+    async def fazer_login(pedido: PedidoEntrada) -> RespostaSessao:
+        # A fila espera aqui, sem ocupar as threads que atendem o resto do Hub.
+        async with vagas:
+            sessao = await run_in_threadpool(entrar.executar, pedido.usuario, pedido.senha)
         return RespostaSessao(
             usuario=sessao.usuario, token=sessao.token, expira_em=sessao.expira_em
         )

@@ -5,7 +5,7 @@ Federal para a Reforma Tributária do Consumo (CBS, IBS e Imposto Seletivo, LC 2
 
 | Motor | Versão | Porta | Repositório |
 | --- | --- | --- | --- |
-| Calculadora Regime Regular | 1.7.2 | 8081 | [calculadora-rtc-regime-regular](https://github.com/ReceitaFederal/calculadora-rtc-regime-regular) |
+| Calculadora Regime Regular | 1.7.3 | 8081 | [calculadora-rtc-regime-regular](https://github.com/ReceitaFederal/calculadora-rtc-regime-regular) |
 | Calculadora Simples Nacional | 1.0.2 | 8082 | [calculadora-rtc-simples-nacional](https://github.com/ReceitaFederal/calculadora-rtc-simples-nacional) |
 | Gerador de DANFSe | 1.0.0 | 8083 | [calculadora-rtc-gerador-danfse](https://github.com/ReceitaFederal/calculadora-rtc-gerador-danfse) |
 

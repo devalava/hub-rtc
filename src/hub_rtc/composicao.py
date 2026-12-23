@@ -16,6 +16,7 @@ from hub_rtc.adaptadores.historico_sqlite import HistoricoEmSqlite
 from hub_rtc.adaptadores.motor_regime_regular import MotorRegimeRegular
 from hub_rtc.adaptadores.motor_simples_nacional import MotorSimplesNacional
 from hub_rtc.adaptadores.sessoes_hmac import SessoesHmac, segredo_do_arquivo
+from hub_rtc.adaptadores.tentativas_sqlite import TentativasEmSqlite
 from hub_rtc.adaptadores.usuarios_em_arquivo import UsuariosEmArquivo
 from hub_rtc.adaptadores.versao_do_motor_http import FonteDaVersao, VersaoDoMotorHttp
 from hub_rtc.casos_de_uso.administrar_usuarios import AdministrarUsuarios
@@ -39,7 +40,6 @@ from hub_rtc.configuracao import (
     origens_permitidas,
     validade_da_sessao,
 )
-from hub_rtc.dominio.acesso import LimiteDeTentativas
 from hub_rtc.dominio.historico import TipoDeCalculo
 from hub_rtc.entrada.api import SaudeResposta, criar_app, criar_roteador_regime_regular
 from hub_rtc.entrada.api_acesso import (
@@ -85,14 +85,16 @@ def _com_acesso(
     """Põe o login na frente de tudo, menos de /api/saude e /api/entrar."""
     diretorio = diretorio_de_dados(ambiente)
     usuarios = UsuariosEmArquivo(diretorio / "usuarios.json")
-    sessoes = SessoesHmac(segredo_do_arquivo(diretorio / "segredo"), validade_da_sessao(ambiente))
+    segredo = segredo_do_arquivo(diretorio / "segredo")
+    sessoes = SessoesHmac(segredo, validade_da_sessao(ambiente))
     exigir_login = criar_exigir_login(Identificar(usuarios, sessoes))
     exigir_admin = criar_exigir_admin(exigir_login)
     protegidos = APIRouter(dependencies=[Depends(exigir_login)])
     for roteador in calculos:
         protegidos.include_router(roteador)
-    entrar = Entrar(usuarios, sessoes, LimiteDeTentativas())
-    administrar = AdministrarUsuarios(usuarios)
+    tentativas = TentativasEmSqlite(diretorio / "tentativas.sqlite3", segredo)
+    entrar = Entrar(usuarios, sessoes, tentativas)
+    administrar = AdministrarUsuarios(usuarios, tentativas)
     return [
         protegidos,
         criar_roteador_acesso(entrar, exigir_login),

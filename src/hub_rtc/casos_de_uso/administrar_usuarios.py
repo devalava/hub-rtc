@@ -1,13 +1,14 @@
 from hub_rtc.dominio.acesso import Usuario, normalizar_nome
 from hub_rtc.dominio.erros import DadosDeAcessoInvalidos
-from hub_rtc.portas.acesso import RepositorioDeUsuarios
+from hub_rtc.portas.acesso import ControleDeTentativas, RepositorioDeUsuarios
 
 
 class AdministrarUsuarios:
     """O que um administrador pode fazer com os usuários, sem se trancar para fora."""
 
-    def __init__(self, usuarios: RepositorioDeUsuarios) -> None:
+    def __init__(self, usuarios: RepositorioDeUsuarios, tentativas: ControleDeTentativas) -> None:
         self._usuarios = usuarios
+        self._tentativas = tentativas
 
     def listar(self) -> tuple[Usuario, ...]:
         return self._usuarios.listar()
@@ -16,7 +17,9 @@ class AdministrarUsuarios:
         return Usuario(self._usuarios.criar(nome, senha, admin), admin)
 
     def trocar_senha(self, nome: str, senha: str) -> None:
-        self._usuarios.trocar_senha(normalizar_nome(nome), senha)
+        nome = normalizar_nome(nome)
+        self._usuarios.trocar_senha(nome, senha)
+        self._tentativas.desbloquear(nome)  # senha nova: quem estava bloqueado já pode entrar
 
     def definir_admin(self, nome: str, admin: bool) -> None:
         nome = normalizar_nome(nome)

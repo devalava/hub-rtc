@@ -50,3 +50,9 @@
 - Perder o volume `hub-dados` apaga os usuários. Fazer cópia do volume faz parte da Fase 6.
 - Se a empresa passar a ter um provedor de identidade (SSO), o Hub troca `UsuariosEmArquivo`
   e `SessoesHmac` por adaptadores novos, sem mexer em casos de uso nem em rotas.
+
+## Nota de 2026-12-23
+
+A contagem de senhas erradas deixou de ficar na memória: agora é gravada em
+`tentativas.sqlite3`, no volume de dados, e reiniciar o Hub não a zera mais. Os limites (5 erros,
+5 minutos) e o bloqueio por nome de usuário continuam os mesmos.

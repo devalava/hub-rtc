@@ -2,6 +2,7 @@ from pathlib import Path
 
 import pytest
 
+from hub_rtc.adaptadores.tentativas_sqlite import TentativasEmSqlite
 from hub_rtc.adaptadores.usuarios_em_arquivo import UsuariosEmArquivo
 from hub_rtc.casos_de_uso.administrar_usuarios import AdministrarUsuarios
 from hub_rtc.dominio.acesso import Usuario
@@ -15,7 +16,8 @@ def administrar(tmp_path: Path) -> AdministrarUsuarios:
     repositorio = UsuariosEmArquivo(tmp_path / "usuarios.json")
     repositorio.criar("chefe", SENHA, admin=True)
     repositorio.criar("maria", SENHA)
-    return AdministrarUsuarios(repositorio)
+    tentativas = TentativasEmSqlite(tmp_path / "tentativas.sqlite3", b"segredo-de-teste")
+    return AdministrarUsuarios(repositorio, tentativas)
 
 
 def test_cria_usuario_comum_e_administrador(administrar: AdministrarUsuarios) -> None:

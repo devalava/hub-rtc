@@ -34,6 +34,17 @@ def entrar(cliente: TestClient, usuario: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {corpo['token']}"}
 
 
+def test_trocar_a_senha_pela_administracao_desbloqueia(cliente: TestClient) -> None:
+    chefe = entrar(cliente, "chefe")
+    for _ in range(5):
+        cliente.post("/api/entrar", json={"usuario": "maria", "senha": "errada-errada"})
+
+    cliente.put(f"{BASE}/maria/senha", headers=chefe, json={"senha": "nova-senha-longa"})
+    resposta = cliente.post("/api/entrar", json={"usuario": "maria", "senha": "nova-senha-longa"})
+
+    assert resposta.status_code == 200
+
+
 def test_sem_login_devolve_401(cliente: TestClient) -> None:
     assert cliente.get(BASE).status_code == 401
 

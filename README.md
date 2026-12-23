@@ -207,9 +207,8 @@ sem rebuild). Tudo o que muda está no [CHANGELOG](CHANGELOG.md).
 - Só foram testados tributação integral, reduções, isenção e imunidade. Crédito presumido,
   monofasia, diferimento e compra governamental não foram exercitados.
 - Login: não há tela de cadastro nem "esqueci a senha" (quem administra usa o comando abaixo);
-  a sessão dura 30 dias e não renova; o bloqueio por senha errada fica na memória (reiniciar
-  o Hub zera) e vale por usuário, então quem souber um usuário pode bloqueá-lo por 5 minutos.
-  Não há limite de uso por pessoa.
+  a sessão dura 30 dias e não renova; o bloqueio por senha errada vale por usuário, então quem
+  souber um usuário pode bloqueá-lo por 5 minutos. Não há limite de uso por pessoa.
 - Simples Nacional: a compra governamental (`tpEnteGov`) ainda não existe. MEI e não optante
   são recusados pelo próprio motor (fora do escopo do cálculo do Simples). As alíquotas efetivas
   são digitadas pelo usuário: o Hub não as calcula a partir da receita acumulada.
@@ -244,6 +243,7 @@ docker compose exec hub python -m hub_rtc.gerir_usuarios criar maria   # pede a 
 docker compose exec hub python -m hub_rtc.gerir_usuarios criar chefe --admin   # já como administrador
 docker compose exec hub python -m hub_rtc.gerir_usuarios admin maria   # vira administrador (comum: volta ao normal)
 docker compose exec hub python -m hub_rtc.gerir_usuarios senha maria   # troca a senha
+docker compose exec hub python -m hub_rtc.gerir_usuarios desbloquear maria   # libera quem errou a senha
 docker compose exec hub python -m hub_rtc.gerir_usuarios remover maria # tira o acesso na hora
 docker compose exec hub python -m hub_rtc.gerir_usuarios listar
 ```
@@ -252,6 +252,27 @@ Os usuários (senhas só em hash) e o segredo que assina as sessões ficam no vo
 que sobrevive a `docker compose up --build`. **Apagar esse volume** (`docker compose down -v`)
 apaga os usuários e desconecta todo mundo. Quem entra recebe uma sessão de 30 dias
 (`HUB_RTC_VALIDADE_SESSAO_HORAS` no `.env`); depois disso é só entrar de novo.
+
+**Senha errada:** 5 erros em 15 minutos bloqueiam aquele nome por 5 minutos, mesmo com a senha
+certa e mesmo que o Hub reinicie. Para liberar antes, troque a senha (na tela **Usuários** ou pelo
+comando) ou rode `gerir_usuarios desbloquear NOME`. Falha interna do Hub não conta como erro.
+Mais de 5 logins certos do mesmo usuário ao mesmo tempo podem ser recusados por um instante.
+
+A contagem fica em `tentativas.sqlite3`, no mesmo volume, sem senhas nem nomes (só um código
+derivado do nome), com no máximo 10.000 registros de cada tipo (passando disso, saem os mais
+antigos). O prazo usa o relógio do servidor: acertar o relógio em mais de alguns minutos pode
+liberar um bloqueio antes da hora.
+
+- Arquivo apagado com o Hub no ar: é recriado.
+- Arquivo estragado ou com outro formato: é guardado com o final `.corrompido` e a contagem
+  recomeça, com aviso no log.
+- Disco cheio, arquivo travado ou sem permissão: o login continua e a contagem passa para a
+  memória, com aviso no log. Nesse período ela se perde se o Hub reiniciar, o que já estava no
+  disco pode não ser visto (até 5 tentativas a mais) e um bloqueio feito na memória não sai pelo
+  comando `desbloquear`, só trocando a senha pela tela, reiniciando ou esperando.
+
+O Hub confere no máximo 4 senhas ao mesmo tempo; as outras esperam na fila, para uma rajada de
+logins não derrubar o container por falta de memória.
 
 ## Subir o Hub e os motores
 

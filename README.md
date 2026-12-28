@@ -12,8 +12,6 @@ Federal para a Reforma Tributária do Consumo (CBS, IBS e Imposto Seletivo, LC 2
 > Os resultados são simulações feitas com os motores oficiais. Não substituem a
 > emissão nem a autorização de documentos fiscais.
 
-**Vai mexer no código?** Comece pelo [tutorial técnico](docs/TUTORIAL_TECNICO.md).
-
 ## O que funciona hoje
 
 **Cálculo do Regime Regular** (CBS, IBS estadual e municipal, Imposto Seletivo) pelo motor
@@ -509,6 +507,6 @@ Decisões registradas em [docs/adr](docs/adr).
 
 ## Licença
 
-[MIT](LICENSE). Os motores da Receita Federal usados pelo Hub são projetos separados,
+Uso interno da Alava; todos os direitos reservados. Os motores da Receita Federal usados pelo Hub são projetos separados,
 compilados das tags oficiais sem alteração (ver [ADR001](docs/adr/ADR001-nao-fazer-fork-dos-motores.md)),
 e seguem as licenças dos seus próprios repositórios.

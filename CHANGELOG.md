@@ -12,6 +12,12 @@ da primeira entrada abaixo.
 
 As versões 0.0.1 a 0.6.0 foram numeradas depois, em 01/12/2026, a partir do histórico do git.
 
+## [0.28.2] — 2026-12-28
+
+### Removido
+
+- Licença MIT do repositório: o código passa a ser de uso interno da Alava. Os motores da Receita Federal seguem com as licenças deles.
+
 ## [0.28.1] — 2026-12-28
 
 ### Ajustes

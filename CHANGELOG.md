@@ -12,6 +12,30 @@ da primeira entrada abaixo.
 
 As versões 0.0.1 a 0.6.0 foram numeradas depois, em 01/12/2026, a partir do histórico do git.
 
+## [0.27.0] — 2026-12-28
+
+### Alterado
+
+- Visual novo em todas as telas, no padrão dos outros sistemas da Alava: paleta azul-marinho e
+  azul, cartões arredondados e tela de entrada centralizada.
+- O menu passa para a lateral, com ícones e grupos (Calcular, Empresa e Ferramentas). No celular
+  ele vira uma barra que rola no topo.
+- Na barra de cima ficam o tema, o seu usuário (clique para trocar a senha) e o Sair.
+- O botão de tema: clique troca entre claro e escuro, com transição suave; com o mouse em cima
+  (ou seta para baixo) abre **Claro**, **Escuro** e **Automático** (segue o computador). No
+  celular, o toque abre essas opções.
+- Com o mouse, um brilho azul bem leve acompanha o cursor no fundo e passa para dentro do bloco
+  em que ele está; no Histórico, a linha acende na cor do tipo. Não aparece no toque, na impressão
+  nem com "reduzir movimento" ligado.
+
+### Adicionado
+
+- Tela **Configurações** (no menu): trocar a senha, escolher o tema, ligar ou desligar o brilho do
+  mouse, guardar UF e município padrão neste navegador, ver a versão e, para administradores, abrir
+  Usuários. O link antigo de "Minha conta" leva para ela.
+- Histórico: busca no que já está carregado na lista, número do cálculo, selo colorido por tipo,
+  avatar de quem fez e o botão **Novo cálculo**.
+
 ## [0.26.0] — 2026-12-28
 
 ### Alterado

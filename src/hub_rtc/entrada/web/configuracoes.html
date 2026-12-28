@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Configurações · Alava RTC</title>
+<link rel="stylesheet" href="estilo.css">
+<script>(function(){var t;try{t=localStorage.getItem("hubTema")}catch(e){}if(t!=="dark"&&t!=="light")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();</script>
+</head>
+<body>
+<header class="topo"></header>
+<main class="configuracoes">
+
+  <div class="titulo">
+    <h1>Configurações</h1>
+  </div>
+
+  <section id="conta">
+    <h2>Minha conta</h2>
+    <form id="formulario">
+      <label for="atual">Senha atual</label>
+      <input id="atual" type="password" maxlength="256" autocomplete="current-password" required>
+      <label for="nova">Nova senha (de 10 a 24 caracteres)</label>
+      <input id="nova" type="password" minlength="10" maxlength="64" autocomplete="new-password" required>
+      <label for="repetir">Repita a nova senha</label>
+      <input id="repetir" type="password" minlength="10" maxlength="64" autocomplete="new-password" required>
+      <p id="erro" role="alert"></p>
+      <div id="sucesso" class="sucesso" role="status"></div>
+      <button class="principal" type="submit">Trocar senha</button>
+    </form>
+  </section>
+
+  <section>
+    <h2>Aparência</h2>
+    <fieldset id="temas">
+      <legend>Tema</legend>
+      <label class="marcar"><input type="radio" name="tema" value="light"> Claro</label>
+      <label class="marcar"><input type="radio" name="tema" value="dark"> Escuro</label>
+      <label class="marcar"><input type="radio" name="tema" value="auto"> Automático (segue o computador)</label>
+    </fieldset>
+    <label class="marcar"><input id="brilho" type="checkbox"> Brilho que segue o mouse</label>
+    <p class="nota">Vale só neste navegador.</p>
+  </section>
+
+  <section>
+    <h2>Padrões de cálculo</h2>
+    <p class="nota">UF e município que já vêm preenchidos nas telas de cálculo. Ficam guardados só neste navegador. Os exemplos prontos continuam usando os valores deles.</p>
+    <form id="form-padroes" novalidate>
+      <div class="grade">
+        <div><label for="padrao-uf">UF</label><select id="padrao-uf"></select></div>
+        <div><label for="padrao-municipio">Município (código IBGE, 7 números)</label><input id="padrao-municipio" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="Ex.: 3304557"></div>
+      </div>
+      <p id="erro-padroes" role="alert"></p>
+      <div id="padroes-ok" class="sucesso" role="status"></div>
+      <div class="acoes-lancamento">
+        <button class="principal" type="submit">Salvar padrões</button>
+        <button id="limpar-padroes" type="button">Voltar ao padrão do sistema (RJ, 3304557)</button>
+      </div>
+    </form>
+  </section>
+
+  <section id="usuarios" hidden>
+    <h2>Usuários</h2>
+    <p class="nota">Criar, remover e trocar a senha de quem usa o sistema.</p>
+    <a class="botao" href="admin.html">Abrir Usuários</a>
+  </section>
+
+  <section>
+    <h2>Sistema</h2>
+    <p class="aviso" id="versao"></p>
+  </section>
+
+  <footer class="rodape">
+  <p class="aviso">Simulação com o motor oficial da Receita Federal. Não substitui documento fiscal.</p>
+  <p class="aviso" id="fontes">Código dos motores oficiais: <a href="https://github.com/ReceitaFederal/calculadora-rtc-regime-regular" target="_blank" rel="noopener">Regime Regular</a> · <a href="https://github.com/ReceitaFederal/calculadora-rtc-simples-nacional" target="_blank" rel="noopener">Simples Nacional</a> · <a href="https://github.com/ReceitaFederal/calculadora-rtc-gerador-danfse" target="_blank" rel="noopener">Gerador de DANFSe</a></p>
+  </footer>
+</main>
+
+<script src="comum.js"></script>
+<script>
+// ---------- minha conta ----------
+$("formulario").onsubmit = async (evento) => {
+  evento.preventDefault();
+  $("erro").textContent = "";
+  $("sucesso").textContent = "";
+  if ($("nova").value !== $("repetir").value) {
+    $("erro").textContent = "As duas senhas novas são diferentes.";
+    return;
+  }
+  try {
+    const corpo = await enviarAoHub("/api/eu/senha", { senha_atual: $("atual").value, senha_nova: $("nova").value });
+    guardar("hubToken", corpo.token);
+    $("formulario").reset();
+    $("sucesso").textContent = "Senha trocada. Os outros navegadores precisam entrar de novo.";
+  } catch (e) {
+    $("erro").textContent = e.message;
+  }
+};
+
+// ---------- aparência ----------
+const marcarTema = () => {
+  for (const opcao of $("temas").querySelectorAll("input")) opcao.checked = opcao.value === temaDaTela.escolha();
+};
+$("temas").onchange = (evento) => temaDaTela.aplicar(evento.target.value);
+document.addEventListener("tema", marcarTema);
+marcarTema();
+$("brilho").checked = lembrar("hubBrilho") !== "0";
+$("brilho").onchange = () => guardar("hubBrilho", $("brilho").checked ? "" : "0");
+
+// ---------- padrões de cálculo ----------
+// Os dois primeiros números do código IBGE do município são os do estado.
+const CODIGOS_DAS_UFS = Object.fromEntries("AC:12 AL:27 AP:16 AM:13 BA:29 CE:23 DF:53 ES:32 GO:52 MA:21 MT:51 MS:50 MG:31 PA:15 PB:25 PR:41 PE:26 PI:22 RJ:33 RN:24 RS:43 RO:11 RR:14 SC:42 SP:35 SE:28 TO:17".split(" ").map((par) => par.split(":")));
+$("padrao-uf").append(el("option", { value: "", textContent: "Padrão do sistema" }),
+  ...Object.keys(CODIGOS_DAS_UFS).sort().map((uf) => el("option", { value: uf, textContent: uf })));
+$("padrao-uf").value = lembrar("hubUF");
+$("padrao-municipio").value = lembrar("hubMunicipio");
+
+const salvarPadroes = (uf, municipio, mensagem) => {
+  guardar("hubUF", uf);
+  guardar("hubMunicipio", municipio);
+  const gravou = lembrar("hubUF") === uf && lembrar("hubMunicipio") === municipio;
+  $("erro-padroes").textContent = gravou ? "" : "O navegador não deixou guardar. Confira se ele bloqueia dados de sites.";
+  $("padroes-ok").textContent = gravou ? mensagem : "";
+};
+$("form-padroes").onsubmit = (evento) => {
+  evento.preventDefault();
+  const uf = $("padrao-uf").value;
+  const municipio = $("padrao-municipio").value.trim();
+  let erro = "";
+  if (!uf || !municipio) erro = "Informe a UF e o município, ou volte ao padrão do sistema.";
+  else if (!/^\d{7}$/.test(municipio)) erro = "O código do município tem 7 números.";
+  else if (!municipio.startsWith(CODIGOS_DAS_UFS[uf])) erro = `O código de um município de ${uf} começa com ${CODIGOS_DAS_UFS[uf]}.`;
+  if (erro) {
+    $("padroes-ok").textContent = "";
+    $("erro-padroes").textContent = erro;
+    return;
+  }
+  salvarPadroes(uf, municipio, "Padrões salvos neste navegador.");
+};
+$("limpar-padroes").onclick = () => {
+  $("padrao-uf").value = "";
+  $("padrao-municipio").value = "";
+  salvarPadroes("", "", "As telas voltam a começar com RJ, 3304557.");
+};
+
+// ---------- usuários ----------
+// Só para administradores e só no Hub: no Pages a tela de administração não existe.
+$("usuarios").hidden = !(!noPages && lembrar("hubAdmin") === "1");
+prepararServidor(() => {});
+</script>
+</body>
+</html>

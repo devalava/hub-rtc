@@ -4,50 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Minha conta · Alava RTC</title>
-<link rel="stylesheet" href="estilo.css">
-<script>(function(){var t;try{t=localStorage.getItem("hubTema")}catch(e){}if(t!=="dark"&&t!=="light")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();</script>
+<!-- A troca de senha agora fica em Configurações; este endereço antigo continua valendo. -->
+<script>location.replace("configuracoes.html" + location.search + "#conta");</script>
 </head>
 <body>
-<header class="topo"></header>
-<main class="entrada">
-
-  <h1>Minha conta</h1>
-
-  <form id="formulario">
-    <section>
-      <h2>Trocar a senha</h2>
-      <label for="atual">Senha atual</label>
-      <input id="atual" type="password" maxlength="256" autocomplete="current-password" required>
-      <label for="nova">Nova senha (de 10 a 24 caracteres)</label>
-      <input id="nova" type="password" minlength="10" maxlength="64" autocomplete="new-password" required>
-      <label for="repetir">Repita a nova senha</label>
-      <input id="repetir" type="password" minlength="10" maxlength="64" autocomplete="new-password" required>
-    </section>
-    <p id="erro" role="alert"></p>
-    <div id="sucesso" class="sucesso" role="status"></div>
-    <button class="principal" type="submit">Trocar senha</button>
-  </form>
-</main>
-
-<script src="comum.js"></script>
-<script>
-$("formulario").onsubmit = async (evento) => {
-  evento.preventDefault();
-  $("erro").textContent = "";
-  $("sucesso").textContent = "";
-  if ($("nova").value !== $("repetir").value) {
-    $("erro").textContent = "As duas senhas novas são diferentes.";
-    return;
-  }
-  try {
-    const corpo = await enviarAoHub("/api/eu/senha", { senha_atual: $("atual").value, senha_nova: $("nova").value });
-    guardar("hubToken", corpo.token);
-    $("formulario").reset();
-    $("sucesso").textContent = "Senha trocada. Os outros navegadores precisam entrar de novo.";
-  } catch (e) {
-    $("erro").textContent = e.message;
-  }
-};
-</script>
+<p><a href="configuracoes.html#conta">Ir para Configurações</a></p>
 </body>
 </html>

@@ -437,3 +437,7 @@ addEventListener("beforeprint", () => {
 addEventListener("afterprint", () => {
   for (const bloco of abertosParaImprimir) bloco.open = false;
 });
+
+// Aviso de propriedade no rodapé de todas as telas.
+document.querySelector(".rodape")?.append(el("p", { className: "aviso",
+  textContent: `© ${new Date().getFullYear()} Alava Contabilidade. Sistema de propriedade e uso da Alava.` }));

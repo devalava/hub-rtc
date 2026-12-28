@@ -12,6 +12,12 @@ da primeira entrada abaixo.
 
 As versões 0.0.1 a 0.6.0 foram numeradas depois, em 01/12/2026, a partir do histórico do git.
 
+## [0.28.3] — 2026-12-28
+
+### Adicionado
+
+- Legenda abaixo de UF e município, nas telas de cálculo, dizendo qual local está sendo usado e onde mudar o padrão.
+
 ## [0.28.2] — 2026-12-28
 
 ### Removido

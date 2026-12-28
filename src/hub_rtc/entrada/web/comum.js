@@ -68,30 +68,32 @@ function ligacao(pagina, atual, ...filhos) {
   return a;
 }
 
-// O "A" da marca Alava, o mesmo desenho dos outros sistemas.
+// Logo "Alava Hub RTC" com as mesmas medidas da logo do Alava Finance.
 function logoAlava() {
-  const NS = "http://www.w3.org/2000/svg";
-  const desenho = document.createElementNS(NS, "svg");
-  desenho.setAttribute("viewBox", "0 0 100 100");
-  desenho.setAttribute("aria-hidden", "true");
-  for (const d of [
+  const svg = (tag, atributos, ...filhos) => {
+    const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [nome, valor] of Object.entries(atributos)) e.setAttribute(nome, valor);
+    e.append(...filhos);
+    return e;
+  };
+  const a = [
     "M50 6 Q56 4 60 9 L90 90 Q91 94 86 94 L74 94 Q70 94 69 90 L46 24 Z",
     "M50 6 L58 12 L38 60 L26 60 Z",
     "M22 66 L44 66 L42 72 L19 72 Z",
     "M17 77 L41 77 L39 83 L14 83 Z",
     "M12 88 L38 88 L36 94 L9 94 Z",
-  ]) {
-    const traco = document.createElementNS(NS, "path");
-    traco.setAttribute("d", d);
-    desenho.append(traco);
-  }
-  return desenho;
+  ];
+  const texto = (classe, x, tamanho, largura, palavra) =>
+    svg("text", { class: classe, x, y: 86, "font-size": tamanho, textLength: largura, lengthAdjust: "spacingAndGlyphs" }, palavra);
+  return svg("svg", { class: "logo", viewBox: "0 0 500 100", "aria-hidden": "true" },
+    svg("svg", { class: "lg-a", x: 0, y: 6, width: 86, height: 86, viewBox: "0 0 100 100" }, ...a.map((d) => svg("path", { d }))),
+    texto("lg-lava", 80, 78, 135, "lava"),
+    texto("lg-nome", 236, 70, 262, "Hub RTC"));
 }
 
 function montarCabecalho() {
   const topo = document.querySelector(".topo");
-  const marca = el(naEntrada ? "span" : "a", { className: "marca" }, logoAlava(),
-    el("span", { className: "lava", textContent: "lava" }), el("span", { className: "produto", textContent: "Hub RTC" }));
+  const marca = el(naEntrada ? "span" : "a", { className: "marca" }, logoAlava());
   marca.setAttribute("aria-label", "Alava Hub RTC");
   if (naEntrada) marca.setAttribute("role", "img");
   if (!naEntrada) marca.href = "index.html";

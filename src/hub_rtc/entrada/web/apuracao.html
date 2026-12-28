@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Apuração · Hub RTC</title>
+<title>Apuração · Alava RTC</title>
 <link rel="stylesheet" href="estilo.css">
 <script>(function(){var t;try{t=localStorage.getItem("hubTema")}catch(e){}if(t!=="dark"&&t!=="light")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();</script>
 </head>
@@ -24,7 +24,7 @@
     <p><b>Lançamentos:</b> serviço prestado ou venda (nota emitida) gera débito, e a redução vem da classificação (ex.: 200052,
     profissões intelectuais, 30%). Serviço tomado e compra geram crédito e entram sem redução (000001): troque a classificação
     só se a nota do fornecedor veio com redução.</p>
-    <p><b>Importar XML:</b> o Hub lê cada nota, usa o CNPJ da empresa para saber se é prestado, venda, compra ou tomado, e já
+    <p><b>Importar XML:</b> o sistema lê cada nota, usa o CNPJ da empresa para saber se é prestado, venda, compra ou tomado, e já
     apura. NFS-e de prefeitura no padrão ABRASF também é lida (o XML pode trazer várias notas), mas ela não traz a classificação
     do IBS e da CBS: entra como 000001, e você ajusta se houver redução.</p>
   </details>
@@ -301,7 +301,7 @@ async function importarXml() {
   $("arquivos-xml").value = "";
   if (!arquivos.length) return;
   const cnpj = soCnpj($("cnpj").value);
-  if (!cnpj) return mostrarResultadoXml(["Informe o CNPJ da empresa antes de importar: é por ele que o Hub sabe de que lado ela está em cada nota."], true);
+  if (!cnpj) return mostrarResultadoXml(["Informe o CNPJ da empresa antes de importar: é por ele que o sistema sabe de que lado ela está em cada nota."], true);
   const conhecidas = new Set([...$("lancamentos").children].map((i) => i.dataset.chave).filter(Boolean));
   const avisos = [], ignorados = [], competencias = new Set();
   let notas = 0, lancamentos = 0;

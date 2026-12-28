@@ -74,7 +74,7 @@ def _conferir_origem(request: Request) -> None:
     destinos = {request.headers.get("host"), request.headers.get("x-forwarded-host")}
     if urlparse(origem).netloc not in destinos:
         raise AcessoNegado(
-            "A administração só funciona pelo endereço do próprio Hub, não pelo GitHub Pages."
+            "A administração só funciona pelo endereço do próprio sistema, não pelo GitHub Pages."
         )
 
 

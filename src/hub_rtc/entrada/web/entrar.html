@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Entrar · Hub RTC</title>
+<title>Entrar · Alava RTC</title>
 <link rel="stylesheet" href="estilo.css">
 <script>(function(){var t;try{t=localStorage.getItem("hubTema")}catch(e){}if(t!=="dark"&&t!=="light")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();</script>
 </head>
@@ -15,7 +15,7 @@
 
   <section id="servidor" hidden>
     <h2>Servidor da API</h2>
-    <label for="api">Endereço do Hub (ex.: https://hub.suaempresa.com.br)</label>
+    <label for="api">Endereço do sistema (ex.: https://hub.suaempresa.com.br)</label>
     <input id="api" type="url" maxlength="200" placeholder="Ex.: https://hub.suaempresa.com.br">
   </section>
 
@@ -28,14 +28,14 @@
     </section>
     <details class="mais">
       <summary>Esqueci a senha</summary>
-      <p>Peça a quem administra o Hub para definir uma senha nova na tela Usuários.</p>
+      <p>Peça a um administrador do sistema para definir uma senha nova na tela Usuários.</p>
     </details>
     <p id="erro" role="alert"></p>
     <button id="entrar" class="principal" type="submit">Entrar</button>
   </form>
 
   <footer class="rodape">
-  <p class="aviso">Acesso restrito. Peça a quem administra o Hub para cadastrar o seu usuário.</p>
+  <p class="aviso">Acesso restrito. Peça a um administrador do sistema para cadastrar o seu usuário.</p>
   <p class="aviso" id="fontes">Código dos motores oficiais: <a href="https://github.com/ReceitaFederal/calculadora-rtc-regime-regular" target="_blank" rel="noopener">Regime Regular</a> · <a href="https://github.com/ReceitaFederal/calculadora-rtc-simples-nacional" target="_blank" rel="noopener">Simples Nacional</a> · <a href="https://github.com/ReceitaFederal/calculadora-rtc-gerador-danfse" target="_blank" rel="noopener">Gerador de DANFSe</a></p>
   <p class="aviso" id="versao"></p>
   </footer>

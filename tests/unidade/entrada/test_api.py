@@ -126,7 +126,7 @@ def test_serve_a_tela_web_na_raiz() -> None:
     resposta = cliente(CasoDeUsoFalso()).get("/")
 
     assert resposta.status_code == 200
-    assert "Hub RTC" in resposta.text
+    assert "Alava RTC" in resposta.text
 
 
 def test_resposta_traz_aliquotas_e_memoria_de_calculo() -> None:
@@ -285,7 +285,7 @@ def test_baixa_o_calculo_em_csv() -> None:
         'attachment; filename="calculo-regime-regular-2026-10-20.csv"'
     )
     texto = resposta.content.decode("utf-8")
-    assert texto.startswith("﻿Hub RTC")
+    assert texto.startswith("﻿Alava RTC")
     assert "1;000;000001;;;100,00;0,88;8,80" in texto
     assert caso_de_uso.recebida is not None
 

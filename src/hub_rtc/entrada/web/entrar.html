@@ -16,16 +16,20 @@
   <section id="servidor" hidden>
     <h2>Servidor da API</h2>
     <label for="api">Endereço do Hub (ex.: https://hub.suaempresa.com.br)</label>
-    <input id="api" type="url" placeholder="Ex.: https://hub.suaempresa.com.br">
+    <input id="api" type="url" maxlength="200" placeholder="Ex.: https://hub.suaempresa.com.br">
   </section>
 
   <form id="formulario">
     <section>
       <label for="usuario">Usuário</label>
-      <input id="usuario" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+      <input id="usuario" maxlength="32" autocomplete="username" autocapitalize="none" spellcheck="false" required>
       <label for="senha">Senha</label>
-      <input id="senha" type="password" autocomplete="current-password" required>
+      <input id="senha" type="password" maxlength="256" autocomplete="current-password" required>
     </section>
+    <details class="mais">
+      <summary>Esqueci a senha</summary>
+      <p>Peça a quem administra o Hub para definir uma senha nova na tela Usuários.</p>
+    </details>
     <p id="erro" role="alert"></p>
     <button id="entrar" class="principal" type="submit">Entrar</button>
   </form>

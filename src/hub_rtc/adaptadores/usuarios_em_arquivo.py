@@ -6,7 +6,10 @@ import hmac
 import json
 import os
 import secrets
+import sys
 import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +27,28 @@ _VAGAS_DO_SCRYPT = threading.BoundedSemaphore(MAXIMO_DE_SCRYPT_SIMULTANEOS)
 def _hash(senha: str, sal: bytes) -> bytes:
     with _VAGAS_DO_SCRYPT:
         return hashlib.scrypt(senha.encode(), salt=sal, n=_N, r=_R, p=_P, dklen=_TAMANHO_HASH)
+
+
+if sys.platform == "win32":
+    import msvcrt
+
+    def _travar(descritor: int, travar: bool) -> None:
+        os.lseek(descritor, 0, os.SEEK_SET)
+        msvcrt.locking(descritor, msvcrt.LK_LOCK if travar else msvcrt.LK_UNLCK, 1)
+
+else:
+    import fcntl
+
+    def _travar(descritor: int, travar: bool) -> None:
+        fcntl.flock(descritor, fcntl.LOCK_EX if travar else fcntl.LOCK_UN)
+
+
+_TRAVA_DO_ARQUIVO = threading.Lock()
+
+
+def _marca(guardado: str) -> str:
+    """Muda quando a senha muda (o hash tem sal novo), sem revelar a senha."""
+    return hashlib.sha256(guardado.encode()).hexdigest()[:16]
 
 
 def _codificar(senha: str) -> str:
@@ -81,6 +106,27 @@ class UsuariosEmArquivo:
         resultado = _confere(senha, registro["senha"] if registro else _FALSO)
         return registro is not None and resultado
 
+    def marca(self, nome: str) -> str:
+        registro = self._ler().get(nome)
+        return "" if registro is None else _marca(registro["senha"])
+
+    def conferir(self, nome: str, senha: str) -> str | None:
+        """A marca da senha que foi conferida (a do mesmo registro), ou None se não confere."""
+        registro = self._ler().get(nome)
+        resultado = _confere(senha, registro["senha"] if registro else _FALSO)
+        return _marca(registro["senha"]) if registro is not None and resultado else None
+
+    @contextmanager
+    def _exclusivo(self) -> Iterator[None]:
+        """Só um de cada vez lê e regrava o arquivo, inclusive o comando em outro processo."""
+        self._arquivo.parent.mkdir(parents=True, exist_ok=True)
+        with _TRAVA_DO_ARQUIVO, self._arquivo.with_suffix(".lock").open("a+b") as trava:
+            _travar(trava.fileno(), True)
+            try:
+                yield
+            finally:
+                _travar(trava.fileno(), False)
+
     def listar(self) -> tuple[Usuario, ...]:
         usuarios = self._ler()
         return tuple(Usuario(nome, bool(usuarios[nome].get("admin"))) for nome in sorted(usuarios))
@@ -88,25 +134,38 @@ class UsuariosEmArquivo:
     def criar(self, nome: str, senha: str, admin: bool = False) -> str:
         nome = normalizar_nome(nome)
         validar_senha(senha)
-        usuarios = self._ler()
-        if nome in usuarios:
-            raise DadosDeAcessoInvalidos(f"O usuário {nome} já existe.")
-        usuarios[nome] = {"senha": _codificar(senha), "admin": admin}
-        self._gravar(usuarios)
+        guardado = _codificar(senha)
+        with self._exclusivo():
+            usuarios = self._ler()
+            if nome in usuarios:
+                raise DadosDeAcessoInvalidos(f"O usuário {nome} já existe.")
+            usuarios[nome] = {"senha": guardado, "admin": admin}
+            self._gravar(usuarios)
         return nome
 
-    def trocar_senha(self, nome: str, senha: str) -> None:
+    def trocar_senha(self, nome: str, senha: str, se_marca: str | None = None) -> str:
+        """Grava a senha nova e devolve a marca dela.
+
+        Com se_marca, só grava se a senha ainda for a que foi conferida.
+        """
         validar_senha(senha)
-        usuarios = self._existente(nome)
-        usuarios[nome]["senha"] = _codificar(senha)
-        self._gravar(usuarios)
+        guardado = _codificar(senha)  # fora da trava: é a parte demorada
+        with self._exclusivo():
+            usuarios = self._existente(nome)
+            if se_marca is not None and _marca(usuarios[nome]["senha"]) != se_marca:
+                raise DadosDeAcessoInvalidos("A senha foi trocada em outro lugar. Entre de novo.")
+            usuarios[nome]["senha"] = guardado
+            self._gravar(usuarios)
+        return _marca(guardado)
 
     def definir_admin(self, nome: str, admin: bool) -> None:
-        usuarios = self._existente(nome)
-        usuarios[nome]["admin"] = admin
-        self._gravar(usuarios)
+        with self._exclusivo():
+            usuarios = self._existente(nome)
+            usuarios[nome]["admin"] = admin
+            self._gravar(usuarios)
 
     def remover(self, nome: str) -> None:
-        usuarios = self._existente(nome)
-        del usuarios[nome]
-        self._gravar(usuarios)
+        with self._exclusivo():
+            usuarios = self._existente(nome)
+            del usuarios[nome]
+            self._gravar(usuarios)

@@ -22,9 +22,9 @@
       <section>
         <h2>Novo usuário</h2>
         <label for="usuario">Usuário (3 a 32 letras, números, ponto, hífen ou sublinhado)</label>
-        <input id="usuario" autocomplete="off" autocapitalize="none" spellcheck="false" required>
-        <label for="senha">Senha (mínimo de 10 caracteres)</label>
-        <input id="senha" type="password" autocomplete="new-password" required>
+        <input id="usuario" maxlength="32" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+        <label for="senha">Senha (de 10 a 24 caracteres)</label>
+        <input id="senha" type="password" minlength="10" maxlength="64" autocomplete="new-password" required>
         <label class="marcar"><input id="admin" type="checkbox"> Administrador (pode gerenciar usuários)</label>
         <button class="principal" type="submit">Criar usuário</button>
       </section>
@@ -41,8 +41,8 @@
   <dialog id="dialogo-senha">
     <form id="form-senha">
       <h2>Trocar a senha de <span id="dialogo-nome"></span></h2>
-      <label for="nova-senha">Nova senha (mínimo de 10 caracteres)</label>
-      <input id="nova-senha" type="password" autocomplete="new-password" required>
+      <label for="nova-senha">Nova senha (de 10 a 24 caracteres)</label>
+      <input id="nova-senha" type="password" minlength="10" maxlength="64" autocomplete="new-password" required>
       <div class="acoes">
         <button id="cancelar-senha" type="button">Cancelar</button>
         <button type="submit">Salvar</button>

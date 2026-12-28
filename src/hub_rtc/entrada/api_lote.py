@@ -15,6 +15,7 @@ from hub_rtc.dominio.lote import LinhaCalculada, LinhaDoLote
 from hub_rtc.dominio.operacao import AliquotasNominais
 from hub_rtc.entrada.corpo import ler_corpo
 from hub_rtc.entrada.csv_lote import PadroesDoLote, decodificar, ler_lote
+from hub_rtc.entrada.limites import Numero, Pedido
 from hub_rtc.entrada.registro import Registrador, anotar, reais
 
 TAMANHO_MAXIMO_CSV = 2 * 1024 * 1024
@@ -25,15 +26,15 @@ class CasoDeUsoCalcularLote(Protocol):
     def executar(self, linhas: Sequence[LinhaDoLote]) -> tuple[LinhaCalculada, ...]: ...
 
 
-class PadroesQuery(BaseModel):
+class PadroesQuery(Pedido):
     """Valores para quando a planilha não traz a coluna (ou a célula vem vazia)."""
 
     data: date | None = None
     uf: str | None = None
     municipio: int | None = None
-    aliq_cbs: Decimal | None = None
-    aliq_ibs_uf: Decimal | None = None
-    aliq_ibs_municipal: Decimal | None = None
+    aliq_cbs: Numero | None = None
+    aliq_ibs_uf: Numero | None = None
+    aliq_ibs_municipal: Numero | None = None
 
     def para_dominio(self) -> PadroesDoLote:
         cbs, ibs_uf, ibs_municipal = self.aliq_cbs, self.aliq_ibs_uf, self.aliq_ibs_municipal

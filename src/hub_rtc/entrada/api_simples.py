@@ -5,7 +5,7 @@ from decimal import Decimal
 from typing import Protocol
 
 from fastapi import APIRouter, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from hub_rtc.dominio.catalogo import AtividadeSimples
 from hub_rtc.dominio.historico import CalculoFeito, TipoDeCalculo
@@ -21,6 +21,7 @@ from hub_rtc.dominio.simples_nacional import (
     RegimeNfse,
 )
 from hub_rtc.entrada.api import MemoriaResposta
+from hub_rtc.entrada.limites import ITENS_MAXIMOS, Numero, Pedido
 from hub_rtc.entrada.registro import Registrador, anotar, reais
 
 # Compatibilidade: antes da NFS-e o CRT era sempre informado, com 1 por padrão.
@@ -35,9 +36,9 @@ class ConsultaAtividades(Protocol):
     def executar(self, data: date) -> tuple[AtividadeSimples, ...]: ...
 
 
-class ParPedido(BaseModel):
-    cbs: Decimal | None = None
-    ibs: Decimal | None = None
+class ParPedido(Pedido):
+    cbs: Numero | None = None
+    ibs: Numero | None = None
 
     def para_dominio(self) -> ParAliquotas:
         return ParAliquotas(cbs=self.cbs, ibs=self.ibs)
@@ -56,8 +57,8 @@ class AnexoPedido(ParPedido):
         )
 
 
-class AliquotasEfetivasPedido(BaseModel):
-    anexos: dict[str, AnexoPedido]
+class AliquotasEfetivasPedido(Pedido):
+    anexos: dict[str, AnexoPedido] = Field(max_length=10)
     fator_r: bool | None = None
     impedimento_sublimite: bool = False
 
@@ -69,7 +70,7 @@ class AliquotasEfetivasPedido(BaseModel):
         )
 
 
-class IssPedido(BaseModel):
+class IssPedido(Pedido):
     """NFS-e. tributacao: 1 tributável, 2 imunidade, 3 exportação, 4 não incidência.
     retencao: 1 não retido, 2 pelo tomador, 3 pelo intermediário.
     beneficio_municipal: 1 isenção, 2 redução em %, 3 redução em R$, 4 alíquota diferenciada."""
@@ -79,7 +80,7 @@ class IssPedido(BaseModel):
     beneficio_municipal: int | None = None
 
 
-class RegimeNfsePedido(BaseModel):
+class RegimeNfsePedido(Pedido):
     """NFS-e. situacao_simples: 1 não optante, 2 MEI, 3 ME/EPP, 4 opção pendente.
     regime_ibs_cbs: 1 ambos pelo Simples, 2 IBS pelo regime regular, 3 ambos pelo regular.
     regime_tributos: 1 federais e ISS pelo Simples, 2 só os federais, 3 nenhum."""
@@ -89,12 +90,12 @@ class RegimeNfsePedido(BaseModel):
     regime_tributos: int | None = None
 
 
-class ItemSimplesPedido(BaseModel):
+class ItemSimplesPedido(Pedido):
     numero: int
     atividade: str
     classificacao_tributaria: str
-    base_calculo: Decimal
-    valor_imposto_seletivo: Decimal = Decimal(0)
+    base_calculo: Numero
+    valor_imposto_seletivo: Numero = Decimal(0)
     ncm: str | None = None
     nbs: str | None = None
     iss: IssPedido | None = None
@@ -106,7 +107,7 @@ class ItemSimplesPedido(BaseModel):
         )
 
 
-class PedidoSimples(BaseModel):
+class PedidoSimples(Pedido):
     data: date
     tipo_documento: int = 55
     # Só nos documentos com CRT; na NFS-e (91) vale o regime_nfse.
@@ -114,7 +115,7 @@ class PedidoSimples(BaseModel):
     regime_nfse: RegimeNfsePedido | None = None
     # Dispensadas quando IBS e CBS são apurados pelo regime regular.
     aliquotas_efetivas: AliquotasEfetivasPedido | None = None
-    itens: list[ItemSimplesPedido]
+    itens: list[ItemSimplesPedido] = Field(max_length=ITENS_MAXIMOS)
 
     def _crt(self) -> int | None:
         if self.crt is None and self.tipo_documento != NFSE:

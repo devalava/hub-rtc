@@ -25,6 +25,7 @@ from hub_rtc.dominio.regime_atual import (
     TributosDeHoje,
 )
 from hub_rtc.entrada.api_comparativo import IvaResposta
+from hub_rtc.entrada.limites import ITENS_MAXIMOS, Numero, Pedido
 from hub_rtc.entrada.registro import Registrador, anotar, reais
 
 
@@ -32,11 +33,11 @@ class CasoDeUsoApurar(Protocol):
     def executar(self, pedido: PedidoApuracao) -> ResultadoApuracao: ...
 
 
-class LancamentoPedido(BaseModel):
+class LancamentoPedido(Pedido):
     """prestado: débito · tomado e compra: crédito (gera_credito falso para uso pessoal)."""
 
     tipo: TipoDeLancamento
-    valor: Decimal
+    valor: Numero
     descricao: str = ""
     classificacao_tributaria: str = CLASSIFICACAO_INTEGRAL
     fornecedor_do_simples: bool = False
@@ -55,14 +56,14 @@ class LancamentoPedido(BaseModel):
         )
 
 
-class HojePedido(BaseModel):
+class HojePedido(Pedido):
     """Regime de hoje, para comparar: alíquotas em %; ISS fixo em R$ no mês (substitui a
     alíquota); ICMS efetivo, já descontado o crédito das entradas."""
 
     regime: RegimeAtual
-    aliquota_iss: Decimal = Decimal(0)
-    iss_fixo_mensal: Decimal | None = None
-    aliquota_icms: Decimal = Decimal(0)
+    aliquota_iss: Numero = Decimal(0)
+    iss_fixo_mensal: Numero | None = None
+    aliquota_icms: Numero = Decimal(0)
 
     def para_dominio(self) -> RegimeDeHoje:
         return RegimeDeHoje(
@@ -70,15 +71,15 @@ class HojePedido(BaseModel):
         )
 
 
-class AnoApuracaoPedido(BaseModel):
+class AnoApuracaoPedido(Pedido):
     """Alíquotas nominais do ano (%) e as efetivas dos fornecedores do Simples no DAS (%)."""
 
     ano: int
-    cbs: Decimal
-    ibs_estadual: Decimal
-    ibs_municipal: Decimal
-    fornecedor_simples_cbs: Decimal = Decimal(0)
-    fornecedor_simples_ibs: Decimal = Decimal(0)
+    cbs: Numero
+    ibs_estadual: Numero
+    ibs_municipal: Numero
+    fornecedor_simples_cbs: Numero = Decimal(0)
+    fornecedor_simples_ibs: Numero = Decimal(0)
 
     def para_dominio(self) -> AnoDaApuracao:
         return AnoDaApuracao(
@@ -89,15 +90,15 @@ class AnoApuracaoPedido(BaseModel):
         )
 
 
-class PedidoApuracaoCorpo(BaseModel):
+class PedidoApuracaoCorpo(Pedido):
     """empresa e cnpj só identificam a apuração no histórico: não entram na conta."""
 
     empresa: str = Field("", max_length=120)
     cnpj: str = Field("", max_length=18)
     uf: str = "RJ"
     municipio: int = 3304557
-    lancamentos: list[LancamentoPedido]
-    anos: list[AnoApuracaoPedido]
+    lancamentos: list[LancamentoPedido] = Field(max_length=ITENS_MAXIMOS + 1)
+    anos: list[AnoApuracaoPedido] = Field(max_length=20)
     hoje: HojePedido | None = None
 
     def para_dominio(self) -> PedidoApuracao:

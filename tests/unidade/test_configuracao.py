@@ -41,6 +41,6 @@ def test_url_completa_do_motor_tem_prioridade_sobre_host_e_porta() -> None:
     assert enderecos.simples_nacional == "http://servidor:8082"
 
 
-def test_login_dura_30_dias_por_padrao_e_a_validade_pode_ser_trocada() -> None:
-    assert validade_da_sessao({}) == timedelta(days=30)
+def test_login_dura_12_horas_por_padrao_e_a_validade_pode_ser_trocada() -> None:
+    assert validade_da_sessao({}) == timedelta(hours=12)
     assert validade_da_sessao({"HUB_RTC_VALIDADE_SESSAO_HORAS": "2"}) == timedelta(hours=2)

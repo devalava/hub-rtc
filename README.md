@@ -175,11 +175,12 @@ CBS por fora:
 | `POST /api/apuracoes/ibs-cbs` | Apura IBS e CBS do mês por lançamentos: débito dos serviços prestados menos crédito dos tomados e compras |
 | `POST /api/entrar` | Entra com usuário e senha e devolve o token da sessão |
 | `GET /api/eu` | Diz quem está logado e se é administrador |
+| `POST /api/eu/senha` | Troca a própria senha (pede a atual) |
 | `/api/admin/usuarios` | Lista, cria, troca senha, muda papel e remove usuários (só administrador, só pelo próprio Hub) |
 | `GET /api/saude` | Confere se o Hub está no ar e informa a versão e a data do build (aberta) |
 
 Todas as rotas, menos `/api/saude` e `/api/entrar`, exigem o cabeçalho
-`Authorization: Bearer <token>`. A documentação interativa fica em `/docs` do Hub. Valores monetários e alíquotas saem
+`Authorization: Bearer <token>`. A documentação interativa (`/docs`) fica desligada; para ligar, `HUB_RTC_DOCS=1` no `.env`. Valores monetários e alíquotas saem
 como texto, para não perder casas decimais.
 
 ### Versão e histórico
@@ -190,15 +191,7 @@ sem rebuild). Tudo o que muda está no [CHANGELOG](CHANGELOG.md).
 
 ### Roteiro
 
-| Fase | Conteúdo | Situação |
-| --- | --- | --- |
-| 0 | Motores oficiais no Docker | Pronta |
-| 1 | Cálculo do Regime Regular (API e tela) | Pronta |
-| 2 | Publicação: repositório público, CI, tela no Pages, Hub via Tailscale Funnel | Pronta |
-| 3 | Completar o Regime Regular: alíquotas nominais (2027+), Imposto Seletivo, NBS, tipo de documento, exportação do resultado em CSV | Pronta |
-| 4 | Simples Nacional | Pronta (NF-e, NFC-e, CT-e e NFS-e; compra governamental fica para depois) |
-| 5 | Gerador de DANFSe (PDF a partir do XML da NFS-e) | Pronta |
-| 6 | Produção: acesso controlado, servidor da empresa, HTTPS, monitoramento | Em andamento: login pronto (usuário e senha); faltam servidor da empresa, HTTPS e monitoramento |
+Fases e pendências em [docs/roadmap.md](docs/roadmap.md).
 
 ### Limitações conhecidas
 
@@ -206,8 +199,8 @@ sem rebuild). Tudo o que muda está no [CHANGELOG](CHANGELOG.md).
   classificação do Imposto Seletivo são digitados (padrão 000 / 000001), sem lista de seleção.
 - Só foram testados tributação integral, reduções, isenção e imunidade. Crédito presumido,
   monofasia, diferimento e compra governamental não foram exercitados.
-- Login: não há tela de cadastro nem "esqueci a senha" (quem administra usa o comando abaixo);
-  a sessão dura 30 dias e não renova; o bloqueio por senha errada vale por usuário, então quem
+- Login: não há cadastro pela própria pessoa nem recuperação por e-mail (quem administra define uma
+  senha nova); a sessão dura 12 horas e não renova; não há verificação em duas etapas; o bloqueio por senha errada vale por usuário, então quem
   souber um usuário pode bloqueá-lo por 5 minutos. Não há limite de uso por pessoa.
 - Simples Nacional: a compra governamental (`tpEnteGov`) ainda não existe. MEI e não optante
   são recusados pelo próprio motor (fora do escopo do cálculo do Simples). As alíquotas efetivas
@@ -226,7 +219,7 @@ sem rebuild). Tudo o que muda está no [CHANGELOG](CHANGELOG.md).
 
 ## Acesso (login e usuários)
 
-O Hub só responde a quem entrou. Cada pessoa tem o seu usuário e senha (mínimo de 10
+O Hub só responde a quem entrou. Cada pessoa tem o seu usuário e senha (de 10 a 24
 caracteres). Há dois papéis: **administrador** (gerencia usuários) e **usuário comum** (só calcula).
 
 **Pela tela:** o administrador entra no Hub (`http://localhost:8000` ou o endereço do Funnel) e
@@ -250,8 +243,12 @@ docker compose exec hub python -m hub_rtc.gerir_usuarios listar
 
 Os usuários (senhas só em hash) e o segredo que assina as sessões ficam no volume `hub-dados`,
 que sobrevive a `docker compose up --build`. **Apagar esse volume** (`docker compose down -v`)
-apaga os usuários e desconecta todo mundo. Quem entra recebe uma sessão de 30 dias
+apaga os usuários e desconecta todo mundo. Quem entra recebe uma sessão de 12 horas
 (`HUB_RTC_VALIDADE_SESSAO_HORAS` no `.env`); depois disso é só entrar de novo.
+
+**Minha senha:** clicando no nome de usuário, no topo, cada pessoa troca a própria senha.
+Trocar a senha (por qualquer caminho) encerra as sessões abertas daquele usuário. Quem esqueceu
+pede ao administrador uma senha nova.
 
 **Senha errada:** 5 erros em 15 minutos bloqueiam aquele nome por 5 minutos, mesmo com a senha
 certa e mesmo que o Hub reinicie. Para liberar antes, troque a senha (na tela **Usuários** ou pelo
@@ -285,7 +282,7 @@ docker compose up -d --build --wait
 
 O primeiro build leva alguns minutos (baixa dependências e gera o banco).
 Com tudo no ar, a tela e a API do Hub ficam em <http://localhost:8000>
-(docs da API em `/docs`). Swagger de cada motor:
+(a documentação em `/docs` só com `HUB_RTC_DOCS=1`). Swagger de cada motor:
 
 - Regime Regular: <http://localhost:8081/api/swagger-ui.html>
 - Simples Nacional: <http://localhost:8082/api/swagger-ui.html>

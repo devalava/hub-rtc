@@ -18,12 +18,12 @@ class Entrar:
         chave = nome.strip().lower()
         self._limite.registrar_tentativa(chave)
         try:
-            confere = self._usuarios.senha_confere(chave, senha)
+            marca = self._usuarios.conferir(chave, senha)
         except Exception:
             self._limite.desfazer_tentativa(chave)  # falha nossa não é senha errada
             raise
-        if not confere:
+        if marca is None:
             # A mesma mensagem para usuário inexistente e senha errada.
             raise NaoAutenticado("Usuário ou senha incorretos.")
         self._limite.registrar_sucesso(chave)
-        return self._sessoes.emitir(chave)
+        return self._sessoes.emitir(chave, marca)

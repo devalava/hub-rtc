@@ -12,6 +12,24 @@ da primeira entrada abaixo.
 
 As versões 0.0.1 a 0.6.0 foram numeradas depois, em 01/12/2026, a partir do histórico do git.
 
+## [0.25.0] — 2026-12-28
+
+### Adicionado
+- **Minha conta** (no nome de usuário, no topo): cada pessoa troca a própria senha.
+- "Esqueci a senha" na tela de entrada: quem administra o Hub define uma senha nova.
+
+### Mudou
+- **Segurança:** trocar a senha encerra as outras sessões daquele usuário. Depois desta atualização,
+  todo mundo precisa entrar de novo uma vez.
+- **Segurança:** a sessão dura 12 horas (antes, 30 dias).
+- **Segurança:** senha nova de 10 a 24 caracteres; as que já existem continuam valendo.
+- **Segurança:** cabeçalhos de proteção nas telas e na API, envio limitado a 512 KB (8 MB para arquivos) e limite de
+  tamanho nos textos, números e listas recebidos.
+- **Segurança:** a documentação automática (`/docs`) fica desligada; liga com `HUB_RTC_DOCS=1`.
+
+### Corrigido
+- Planilha do lote com célula gigante agora recebe uma mensagem, em vez de erro interno.
+
 ## [0.24.0] — 2026-12-23
 
 ### Corrigido

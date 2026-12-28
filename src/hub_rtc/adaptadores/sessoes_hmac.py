@@ -50,9 +50,9 @@ class SessoesHmac:
     def _assinar(self, corpo: str) -> str:
         return _b64(hmac.new(self._segredo, corpo.encode(), hashlib.sha256).digest())
 
-    def emitir(self, usuario: str) -> Sessao:
+    def emitir(self, usuario: str, marca: str = "") -> Sessao:
         expira_em = self._agora() + self._validade
-        dados = {"u": usuario, "e": int(expira_em.timestamp())}
+        dados = {"u": usuario, "e": int(expira_em.timestamp()), "m": marca}
         corpo = _b64(json.dumps(dados, separators=(",", ":")).encode())
         return Sessao(usuario, f"{corpo}.{self._assinar(corpo)}", expira_em)
 
@@ -66,3 +66,9 @@ class SessoesHmac:
         except (ValueError, KeyError, TypeError):
             return None
         return usuario if self._agora().timestamp() < expira else None
+
+    def marca_do_token(self, token: str) -> str:
+        """A marca da senha que valia quando o token foi emitido (só de um token válido)."""
+        if self.usuario_do_token(token) is None:
+            return ""
+        return str(json.loads(_des_b64(token.partition(".")[0])).get("m", ""))

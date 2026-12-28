@@ -4,7 +4,7 @@ from decimal import ROUND_HALF_EVEN, Decimal
 from typing import Protocol
 
 from fastapi import APIRouter
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from hub_rtc.dominio.comparativo import (
     AliquotasDoAno,
@@ -19,6 +19,7 @@ from hub_rtc.dominio.comparativo import (
 )
 from hub_rtc.dominio.operacao import AliquotasNominais
 from hub_rtc.dominio.simples_lc123 import Enquadramento
+from hub_rtc.entrada.limites import ITENS_MAXIMOS, Numero, Pedido
 
 QUATRO_CASAS = Decimal("0.0001")
 CEM = Decimal(100)
@@ -28,11 +29,11 @@ class CasoDeUsoComparar(Protocol):
     def executar(self, pedido: PedidoComparativo) -> ResultadoComparativo: ...
 
 
-class ReceitaPedido(BaseModel):
+class ReceitaPedido(Pedido):
     """Receita do mês de uma atividade. A classificação é a do regime regular (ex.: 200052)."""
 
     anexo: str
-    valor: Decimal
+    valor: Numero
     classificacao_tributaria: str = "000001"
     tributo_local_fora_do_das: bool = False
     descricao: str = ""
@@ -47,10 +48,10 @@ class ReceitaPedido(BaseModel):
         )
 
 
-class CompraPedido(BaseModel):
+class CompraPedido(Pedido):
     """Compra ou serviço tomado. gera_credito falso: uso ou consumo pessoal (sem crédito)."""
 
-    valor: Decimal
+    valor: Numero
     fornecedor_do_simples: bool = False
     classificacao_tributaria: str = "000001"
     descricao: str = ""
@@ -66,15 +67,15 @@ class CompraPedido(BaseModel):
         )
 
 
-class AnoPedido(BaseModel):
+class AnoPedido(Pedido):
     """Alíquotas nominais do regime regular no ano e as efetivas dos fornecedores do Simples."""
 
     ano: int
-    cbs: Decimal
-    ibs_estadual: Decimal
-    ibs_municipal: Decimal
-    fornecedor_simples_cbs: Decimal = Decimal(0)
-    fornecedor_simples_ibs: Decimal = Decimal(0)
+    cbs: Numero
+    ibs_estadual: Numero
+    ibs_municipal: Numero
+    fornecedor_simples_cbs: Numero = Decimal(0)
+    fornecedor_simples_ibs: Numero = Decimal(0)
 
     def para_dominio(self) -> AliquotasDoAno:
         return AliquotasDoAno(
@@ -85,14 +86,14 @@ class AnoPedido(BaseModel):
         )
 
 
-class PedidoComparativoCorpo(BaseModel):
-    receita_bruta_12_meses: Decimal
+class PedidoComparativoCorpo(Pedido):
+    receita_bruta_12_meses: Numero
     uf: str = "RJ"
     municipio: int = 3304557
-    receitas: list[ReceitaPedido]
-    compras: list[CompraPedido] = []
-    anos: list[AnoPedido]
-    fora_do_das: Decimal = Decimal(0)
+    receitas: list[ReceitaPedido] = Field(max_length=ITENS_MAXIMOS)
+    compras: list[CompraPedido] = Field(default=[], max_length=ITENS_MAXIMOS)
+    anos: list[AnoPedido] = Field(max_length=20)
+    fora_do_das: Numero = Decimal(0)
 
     def para_dominio(self) -> PedidoComparativo:
         return PedidoComparativo(

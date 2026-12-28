@@ -671,6 +671,33 @@ function prepararAno(aoMudarAno) {
   }
 })();
 
+// Legenda abaixo dos campos: diz qual UF e município o cálculo está usando e de onde vieram.
+(function legendaDoLocal() {
+  const uf = $("uf");
+  const municipio = $("municipio");
+  if (!uf || !municipio) return;
+  const texto = el("span");
+  const nota = el("p", { className: "nota" }, texto,
+    el("a", { href: "configuracoes.html", textContent: "Mudar o padrão em Configurações" }));
+  (municipio.closest(".grade") ?? municipio.parentElement).after(nota);
+
+  function escrever() {
+    const sigla = uf.value.trim().toUpperCase();
+    const codigo = municipio.value.trim();
+    const salvo = lembrar("hubUF") && lembrar("hubMunicipio");
+    const padrao = salvo ? [lembrar("hubUF"), lembrar("hubMunicipio")] : ["RJ", "3304557"];
+    const origem = sigla !== padrao[0] || codigo !== padrao[1] ? "Usando"
+      : salvo ? "Usando o seu padrão salvo:" : "Usando o padrão do sistema:";
+    const nome = codigo === "3304557" ? "Rio de Janeiro (3304557)" : codigo || "não informado";
+    texto.textContent = `${origem} UF ${sigla || "não informada"}, município ${nome}. `;
+  }
+  for (const evento of ["input", "change", "click", "reset"]) {
+    document.addEventListener(evento, () => setTimeout(escrever));
+  }
+  window.addEventListener("load", escrever);
+  setTimeout(escrever);
+})();
+
 // Pede um arquivo ao Hub e dispara o download no navegador com o nome indicado.
 async function baixarDoHub(caminho, pedido, nomeArquivo) {
   const resposta = await pedirAoHub(caminho, {

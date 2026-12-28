@@ -56,7 +56,7 @@ def test_cabecalho_identifica_a_operacao() -> None:
     cabecalho = linhas(resultado_em_csv(OPERACAO, RESULTADO))[:5]
 
     assert cabecalho == [
-        ["Hub RTC · Cálculo do Regime Regular"],
+        ["Alava RTC · Cálculo do Regime Regular"],
         ["Fato gerador", "20/10/2026"],
         ["UF", "RJ"],
         ["Município (IBGE)", "3304557"],

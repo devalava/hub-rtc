@@ -95,7 +95,7 @@ class DadosDaEmpresa:
                 "empresa recolher IBS e CBS por fora do DAS."
             )
         if self.regime is RegimeCadastral.MEI:
-            return "MEI: o Hub não calcula o MEI (o motor do Simples o recusa)."
+            return "MEI: o sistema não calcula o MEI (o motor do Simples o recusa)."
         if self.regime in (RegimeCadastral.PRESUMIDO, RegimeCadastral.REAL):
             nome = "Lucro Presumido" if self.regime is RegimeCadastral.PRESUMIDO else "Lucro Real"
             return (

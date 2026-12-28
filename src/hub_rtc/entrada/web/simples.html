@@ -243,7 +243,7 @@ async function carregarCatalogos() {
       el("option", { value: c.codigo, textContent: c.descricao })));
   } catch {
     atividades = [];
-    aviso.textContent = "Não consegui carregar as atividades. Confira o endereço do Hub e se ele está no ar.";
+    aviso.textContent = "Não consegui carregar as atividades. Confira o endereço do sistema e se ele está no ar.";
     aviso.hidden = false;
   }
   for (const select of document.querySelectorAll(".atividade")) preencherAtividades(select, select.value);

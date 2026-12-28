@@ -160,7 +160,7 @@ async function carregarCatalogo() {
     catalogo = await resposta.json();
   } catch {
     catalogo = [];
-    aviso.textContent = "Não consegui carregar as situações tributárias. Confira o endereço do Hub e se ele está no ar.";
+    aviso.textContent = "Não consegui carregar as situações tributárias. Confira o endereço do sistema e se ele está no ar.";
     aviso.hidden = false;
   }
   for (const item of $("itens").children) {

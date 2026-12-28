@@ -149,7 +149,7 @@ def test_administracao_recusa_pedido_vindo_de_outro_site(cliente: TestClient) ->
     do_proprio_hub = cliente.get(BASE, headers={**chefe, "Origin": "http://testserver"})
 
     assert de_outro_site.status_code == 403
-    assert "próprio Hub" in de_outro_site.json()["erro"]
+    assert "próprio sistema" in de_outro_site.json()["erro"]
     assert do_proprio_hub.status_code == 200
 
 

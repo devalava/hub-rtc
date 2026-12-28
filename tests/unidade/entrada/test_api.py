@@ -285,7 +285,7 @@ def test_baixa_o_calculo_em_csv() -> None:
         'attachment; filename="calculo-regime-regular-2026-10-20.csv"'
     )
     texto = resposta.content.decode("utf-8")
-    assert texto.startswith("﻿Hub RTC")
+    assert texto.startswith("﻿Alava RTC")
     assert "1;000;000001;;;100,00;0,88;8,80" in texto
     assert caso_de_uso.recebida is not None
 

@@ -19,6 +19,7 @@ As versões 0.0.1 a 0.6.0 foram numeradas depois, em 01/12/2026, a partir do his
 - O nome nas telas passa a ser **Alava RTC** (antes, Alava Hub RTC), com o significado
   "Reforma Tributária do Consumo" logo abaixo da logo.
 - Logo nova: RTC inclinado como o A, com três cortes no R.
+- Os textos das telas e o arquivo CSV não falam mais em "Hub": agora é "o sistema" ou "Alava RTC".
 
 ### Adicionado
 

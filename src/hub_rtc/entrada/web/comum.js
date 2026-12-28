@@ -200,7 +200,7 @@ async function enviarAoHub(caminho, pedido) {
   return corpo;
 }
 
-const MENSAGEM_SEM_HUB = "Não consegui falar com o servidor do Hub. Confira se ele está no ar" +
+const MENSAGEM_SEM_HUB = "Não consegui falar com o servidor do sistema. Confira se ele está no ar" +
   (noPages ? "; para trocar o endereço, clique em Sair." : " e tente de novo.");
 
 // Na tela de entrada do GitHub Pages, mostra o campo do endereço do Hub. Nas outras telas não há campo.
@@ -241,12 +241,12 @@ async function mostrarVersoes() {
   if (tela) partes.push(`Tela v${tela.versao} · publicada em ${quando(tela.publicado_em)} (${tela.commit})`);
   if (hub) {
     const build = hub.build_em ? ` · build ${quando(hub.build_em)}` : "";
-    partes.push(`Hub v${hub.versao}${build}`);
+    partes.push(`Alava RTC v${hub.versao}${build}`);
   } else {
-    partes.push("Hub fora do ar ou inacessível");
+    partes.push("Sistema fora do ar ou inacessível");
   }
   if (tela && hub && tela.versao !== hub.versao) {
-    partes.push("Tela e Hub em versões diferentes: recarregue com Ctrl+F5 ou atualize o Hub (docker compose up -d --build)");
+    partes.push("Tela e servidor em versões diferentes: recarregue com Ctrl+F5 ou atualize o servidor (docker compose up -d --build)");
   }
   $("versao").textContent = partes.join(" · ");
 }

@@ -15,7 +15,7 @@ from hub_rtc.dominio.resultado import ResultadoCalculo, TributosDoItem
 
 BOM = "﻿"
 SEPARADOR = ";"
-TITULO = "Hub RTC · Cálculo do Regime Regular"
+TITULO = "Alava RTC · Cálculo do Regime Regular"
 SIMULACAO_SIM = "Sim, com as alíquotas nominais informadas"
 COLUNAS = (
     "Item",

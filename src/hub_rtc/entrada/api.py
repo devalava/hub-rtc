@@ -31,6 +31,7 @@ from hub_rtc.dominio.operacao import (
 )
 from hub_rtc.dominio.resultado import ResultadoCalculo
 from hub_rtc.entrada.csv_regime_regular import nome_do_arquivo, resultado_em_csv
+from hub_rtc.entrada.limite_de_pedidos import LimiteDePedidos
 from hub_rtc.entrada.limites import ITENS_MAXIMOS, Numero, Pedido
 from hub_rtc.entrada.protecao import Protecao
 from hub_rtc.entrada.registro import Registrador, anotar, reais
@@ -300,6 +301,7 @@ def criar_app(  # noqa: PLR0913, PLR0917 (opções da aplicação)
     )
     # Antes do CORS (que assim fica por fora): a recusa por tamanho também leva os cabeçalhos dele.
     app.add_middleware(Protecao)
+    app.add_middleware(LimiteDePedidos)
     if origens_permitidas:
         app.add_middleware(
             CORSMiddleware,

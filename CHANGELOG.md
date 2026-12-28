@@ -12,6 +12,12 @@ da primeira entrada abaixo.
 
 As versões 0.0.1 a 0.6.0 foram numeradas depois, em 01/12/2026, a partir do histórico do git.
 
+## [0.25.2] — 2026-12-28
+
+### Alterado
+
+- A logo da Alava aparece no canto superior esquerdo das telas, como nos outros sistemas.
+
 ## [0.25.1] — 2026-12-28
 
 ### Segurança

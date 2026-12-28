@@ -63,6 +63,7 @@ const DESENHO_DO_A = [
 ];
 // Fundos em que o "A" branco se lê; o login escolhe um, sempre o mesmo para a mesma pessoa.
 const CORES_DO_AVATAR = ["#1d6fa5", "#2e7d4f", "#6b3fa0", "#a1501b", "#a23b62", "#0f766e", "#4652b0", "#7a5c0f"];
+let meuPerfil = null; // {cor, tem_foto, foto_versao, foto: "blob:…"}; null = o servidor não informou
 const PAGINA = location.pathname.split("/").pop() || "index.html";
 
 function icone(classe, ...formas) {
@@ -110,14 +111,78 @@ function logoAlava() {
     rtc);
 }
 
-// Avatar: o "A" branco num círculo com a cor do login.
+// Avatar: a foto da pessoa ou, sem foto, o "A" branco da Alava num círculo colorido. Foto e cor
+// escolhida só se conhecem de quem está usando (meuPerfil); os demais ficam com a cor do login.
 function avatarDe(login, classe = "") {
+  const meu = login === lembrar("hubUsuario") ? meuPerfil : null;
   const soma = [...String(login)].reduce((total, letra) => (total * 31 + letra.codePointAt(0)) >>> 0, 0);
   const desenho = icone("", ...DESENHO_DO_A.map((d) => ["path", { d }]));
   desenho.setAttribute("viewBox", "0 0 100 100");
   const circulo = el("span", { className: `avatar ${classe}`.trim() }, desenho);
-  circulo.style.backgroundColor = CORES_DO_AVATAR[soma % CORES_DO_AVATAR.length];
+  // A cor vem do servidor como um número de 100 a 459: o tom é esse número menos 100.
+  circulo.style.backgroundColor = Number.isInteger(meu?.cor) && meu.cor >= 100 && meu.cor < 460
+    ? `hsl(${meu.cor - 100} 55% 35%)`
+    : CORES_DO_AVATAR[soma % CORES_DO_AVATAR.length];
+  if (meu?.foto) {
+    const imagem = el("img", { alt: "", src: meu.foto });
+    imagem.onerror = () => imagem.replaceWith(desenho); // foto ilegível: volta o "A"
+    desenho.replaceWith(imagem);
+  }
   return circulo;
+}
+
+// Guarda o perfil novo, redesenha o avatar do topo e avisa as telas (evento "perfil").
+function publicarPerfil(perfil) {
+  if (meuPerfil?.foto && meuPerfil.foto !== perfil.foto) URL.revokeObjectURL(meuPerfil.foto);
+  meuPerfil = perfil;
+  $("quem")?.querySelector(".avatar").replaceWith(avatarDe(lembrar("hubUsuario")));
+  document.dispatchEvent(new Event("perfil"));
+}
+
+// A foto é pedida com o token (um <img src> não o enviaria) e mostrada por um endereço blob:.
+// Servidor sem essas rotas, ou fora do ar: fica o avatar padrão.
+async function carregarPerfil() {
+  try {
+    const resposta = await pedirAoHub("/api/eu/perfil");
+    if (!resposta.ok) return;
+    const perfil = await resposta.json();
+    let foto = "";
+    if (perfil.tem_foto) {
+      const imagem = await pedirAoHub(`/api/eu/foto?v=${encodeURIComponent(perfil.foto_versao ?? "")}`);
+      if (imagem.ok) foto = URL.createObjectURL(await imagem.blob());
+    }
+    publicarPerfil({ ...perfil, foto });
+  } catch { /* sem perfil: nada muda na tela */ }
+}
+
+// No celular o menu fica fechado atrás do botão "Menu" e abre a lista inteira (estilo.css).
+function prepararMenuDoCelular(lateral, menu) {
+  menu.id = "menu-principal";
+  const botao = el("button", { type: "button", className: "abrir-menu" },
+    icone("icone-menu", ["path", { d: "M4 6h16M4 12h16M4 18h16" }]), "Menu");
+  botao.setAttribute("aria-controls", menu.id);
+  const mostrar = (aberto) => {
+    lateral.classList.toggle("aberto", aberto);
+    botao.setAttribute("aria-expanded", String(aberto));
+  };
+  const aberto = () => lateral.classList.contains("aberto");
+  mostrar(false);
+  botao.onclick = () => mostrar(!aberto());
+  menu.before(botao);
+  // Fecha ao escolher, tocar fora, sair com o Tab, apertar Esc ou alargar a janela.
+  menu.addEventListener("click", (evento) => { if (evento.target.closest("a")) mostrar(false); });
+  document.addEventListener("click", (evento) => { if (aberto() && !lateral.contains(evento.target)) mostrar(false); }, true);
+  lateral.addEventListener("focusout", (evento) => {
+    if (evento.relatedTarget && !lateral.contains(evento.relatedTarget)) mostrar(false);
+  });
+  document.addEventListener("keydown", (evento) => {
+    if (evento.key !== "Escape" || !aberto()) return;
+    mostrar(false);
+    botao.focus();
+  });
+  matchMedia("(max-width: 760px)").addEventListener("change", () => mostrar(false));
+  // Voltando pelo navegador, a página volta com o menu fechado.
+  addEventListener("pageshow", () => mostrar(false));
 }
 
 function montarCabecalho() {
@@ -173,13 +238,10 @@ function montarCabecalho() {
   conta.append(tema, quem, sair);
   topo.append(conta);
 
-  // No celular o menu é uma barra que rola: a tela atual fica à vista.
-  const atual = menu.querySelector("[aria-current]");
-  if (atual && menu.scrollWidth > menu.clientWidth) {
-    menu.scrollLeft = atual.getBoundingClientRect().left - menu.getBoundingClientRect().left - 24;
-  }
+  prepararMenuDoCelular(lateral, menu);
 }
 montarCabecalho();
+const perfilPronto = naEntrada ? Promise.resolve() : carregarPerfil();
 
 // Nenhum campo de texto sem limite, inclusive os criados pela tela depois de carregada.
 document.addEventListener("focusin", (evento) => {

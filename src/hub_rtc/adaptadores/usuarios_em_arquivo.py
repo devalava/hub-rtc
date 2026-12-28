@@ -1,4 +1,7 @@
-"""Usuários guardados num arquivo JSON, com a senha só como hash (scrypt)."""
+"""Usuários guardados num arquivo JSON, com a senha só como hash (scrypt).
+
+As fotos ficam na pasta fotos/, ao lado: o JSON é lido a cada pedido e precisa ser pequeno.
+"""
 
 import base64
 import hashlib
@@ -15,6 +18,7 @@ from typing import Any
 
 from hub_rtc.dominio.acesso import Usuario, normalizar_nome, validar_senha
 from hub_rtc.dominio.erros import DadosDeAcessoInvalidos
+from hub_rtc.dominio.perfil import Perfil, sortear_cor
 
 _N, _R, _P = 2**14, 8, 1  # custo do scrypt (~16 MB de memória por conferência)
 _TAMANHO_SAL = 16
@@ -167,5 +171,56 @@ class UsuariosEmArquivo:
     def remover(self, nome: str) -> None:
         with self._exclusivo():
             usuarios = self._existente(nome)
-            del usuarios[nome]
+            foto = usuarios.pop(nome).get("foto")
             self._gravar(usuarios)
+            self._apagar_arquivo(foto)
+
+    def perfil(self, nome: str) -> Perfil:
+        registro = self._ler().get(nome, {})
+        return Perfil(registro.get("cor"), registro.get("foto"))
+
+    def _caminho_da_foto(self, versao: str) -> Path:
+        # Nome sorteado, e não o do usuário: "con" ou "nul" não viram arquivo no Windows.
+        return self._arquivo.parent / "fotos" / versao
+
+    def _apagar_arquivo(self, versao: str | None) -> None:
+        if versao:
+            self._caminho_da_foto(versao).unlink(missing_ok=True)
+
+    def foto(self, nome: str) -> bytes | None:
+        versao = self.perfil(nome).foto_versao
+        if versao is None:
+            return None
+        try:
+            return self._caminho_da_foto(versao).read_bytes()
+        except FileNotFoundError:
+            return None
+
+    def salvar_foto(self, nome: str, dados: bytes) -> None:
+        versao = secrets.token_hex(16)
+        with self._exclusivo():
+            usuarios = self._existente(nome)
+            caminho = self._caminho_da_foto(versao)
+            caminho.parent.mkdir(exist_ok=True)
+            caminho.write_bytes(dados)
+            if os.name == "posix":
+                caminho.chmod(0o600)
+            anterior = usuarios[nome].get("foto")
+            usuarios[nome]["foto"] = versao
+            self._gravar(usuarios)
+            self._apagar_arquivo(anterior)
+
+    def apagar_foto(self, nome: str) -> None:
+        with self._exclusivo():
+            usuarios = self._existente(nome)
+            anterior = usuarios[nome].pop("foto", None)
+            self._gravar(usuarios)
+            self._apagar_arquivo(anterior)
+
+    def trocar_cor(self, nome: str) -> int:
+        with self._exclusivo():
+            usuarios = self._existente(nome)
+            cor = sortear_cor(usuarios[nome].get("cor"))
+            usuarios[nome]["cor"] = cor
+            self._gravar(usuarios)
+        return cor

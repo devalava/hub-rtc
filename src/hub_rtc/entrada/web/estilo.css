@@ -51,6 +51,7 @@ body:has(.topo:not(.so-marca)) { padding-left:var(--lateral); }
 .menu a[aria-current] { background:var(--marca-fraca); color:var(--ativo); font-weight:700; }
 .menu a:focus-visible { outline-offset:-3px; }
 .menu-fim { display:flex; flex-direction:column; gap:2px; margin-top:auto; padding-top:12px; }
+.abrir-menu { display:none; }
 .icone-menu, #tema svg { width:18px; height:18px; flex:none; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 .pular { position:fixed; left:8px; top:-60px; z-index:20; padding:8px 12px; border-radius:8px; background:var(--card); border:1px solid var(--borda-campo); }
 .pular:focus { top:8px; }
@@ -67,8 +68,10 @@ body:has(.topo:not(.so-marca)) { padding-left:var(--lateral); }
 .identidade { display:flex; flex-direction:column; min-width:0; line-height:1.2; text-align:left; }
 .identidade b, .identidade small { max-width:18ch; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 .identidade small { color:var(--suave); font-size:.75rem; }
-.avatar { display:grid; place-items:center; width:34px; height:34px; border-radius:50%; flex:none; }
-.avatar svg { width:68%; height:68%; fill:#fff; }
+.avatar { position:relative; overflow:hidden; display:grid; place-items:center; width:34px; height:34px; border-radius:50%; flex:none; }
+.avatar svg { position:relative; z-index:1; width:68%; height:68%; fill:#fff; }
+.avatar img { width:100%; height:100%; object-fit:cover; }
+.avatar.grande { width:84px; height:84px; }
 .avatar.pequeno { width:24px; height:24px; }
 .icone-sol { display:none; }
 [data-theme=dark] #tema .icone-sol { display:block; }
@@ -288,6 +291,14 @@ main.configuracoes { width:100%; max-width:640px; margin:0 auto; }
 .configuracoes input[type=radio] { width:18px; height:18px; min-height:0; margin:0; flex:none; }
 #conta, #usuarios { scroll-margin-top:12px; }
 
+/* Foto e cor do avatar (Configurações). As animações da troca de cor ficam em configuracoes.html. */
+.linha-foto { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:8px; }
+.av-troca { display:grid; flex:none; }
+.av-troca > * { grid-area:1 / 1; }
+.av-pixels { position:absolute; inset:0; display:grid; grid-template:repeat(8, 1fr) / repeat(8, 1fr); }
+.av-pixels i { background:currentColor; }
+.giro { display:inline-block; margin-left:6px; }
+
 /* Histórico: busca e filtros numa barra, selo por tipo e avatar de quem fez. */
 .titulo-acao { align-items:flex-end; }
 .so-leitor { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
@@ -346,13 +357,14 @@ pre { overflow:auto; max-height:320px; padding:10px; border-radius:6px; backgrou
 /* O menu lateral vira uma barra que rola no topo: ao lado dele o conteúdo ficaria apertado. */
 @media screen and (max-width: 760px) {
   body:has(.topo:not(.so-marca)) { position:relative; padding:var(--barra-menu) 0 0; }
-  /* A logo fica parada; quem rola são os itens. */
-  .lateral { position:absolute; inset:0 0 auto 0; width:auto; height:var(--barra-menu); flex-direction:row; align-items:center; gap:8px;
-    overflow:hidden; padding:6px 10px; border-right:0; border-bottom:1px solid var(--borda); }
-  .menu-fim { flex-direction:row; flex:none; margin:0; padding:0; }
-  .menu { flex:1; min-width:0; flex-direction:row; align-items:center; overflow:auto hidden; scrollbar-width:thin; padding:4px 0; }
-  .grupo { flex-direction:row; flex:none; }
-  .grupo-nome { display:none; }
+  .lateral { position:absolute; inset:0 0 auto 0; width:auto; height:var(--barra-menu); flex-direction:row; align-items:center;
+    justify-content:space-between; gap:8px; overflow:visible; padding:6px 10px; border-right:0; border-bottom:1px solid var(--borda); }
+  .abrir-menu { display:inline-flex; gap:8px; min-height:44px; background:transparent; }
+  .menu { display:none; position:absolute; top:100%; left:0; right:0; max-height:calc(100vh - var(--barra-menu)); overflow:auto;
+    padding:4px 12px 12px; background:var(--faixa); border-bottom:1px solid var(--borda); box-shadow:0 16px 30px rgba(0,0,0,.25); }
+  .lateral.aberto .menu { display:flex; }
+  .menu-fim { margin:0; }
+  .menu a { min-height:44px; }
 }
 @media screen and (max-width: 760px) {
   /* Nome e "Sair" somem só da vista: o leitor de tela continua lendo. */
@@ -409,19 +421,46 @@ pre { overflow:auto; max-height:320px; padding:10px; border-radius:6px; backgrou
   details:has(table.cartoes) { padding:0; border:0; }
 }
 
-/* Histórico com o menu ao lado e pouco espaço: a coluna Motor fica só no detalhe do cálculo. */
-@media screen and (min-width: 640.02px) and (max-width: 760px), screen and (min-width: 900.02px) and (max-width: 1100px) {
-  #lista th, #lista td { padding:8px 5px; }
-  #lista td:nth-child(2) { white-space:normal; }
-  #lista th:nth-child(6), #lista td:nth-child(6) { display:none; }
+/* Histórico com pouco espaço: número e motor ficam só no detalhe do cálculo. */
+@media screen and (max-width: 1100px) {
+  #tabela-historico .c-num, #tabela-historico .c-motor { display:none; }
 }
+@media screen and (min-width: 760.02px) and (max-width: 1100px) {
+  #tabela-historico th, #tabela-historico td { padding:8px 5px; }
+  #tabela-historico td.c-quando { white-space:normal; }
+  #tabela-historico .selo { white-space:normal; }
+  #tabela-historico.so-meus .c-quem { display:none; }
+}
+@media screen and (max-width: 760px) {
+  #tabela-historico, #tabela-historico tbody { display:block; }
+  #tabela-historico thead { display:none; }
+  #tabela-historico tr { display:grid; grid-template-columns:minmax(0, 1fr) auto; grid-template-areas:"tipo quando" "resumo resumo" "quem abrir";
+    align-items:center; gap:4px 10px; margin:0 0 8px; padding:8px 10px; border:1px solid var(--borda); border-radius:10px; }
+  #tabela-historico td { display:block; min-width:0; padding:0; border:0; overflow-wrap:anywhere; }
+  #tabela-historico .c-num, #tabela-historico .c-motor { display:none; }
+  #tabela-historico .c-tipo { grid-area:tipo; }
+  #tabela-historico td.c-quando { grid-area:quando; white-space:normal; color:var(--suave); font-size:.8125rem; text-align:right; }
+  #tabela-historico .c-resumo { grid-area:resumo; }
+  #tabela-historico .c-quem { grid-area:quem; font-size:.875rem; }
+  #tabela-historico.so-meus .c-quem { display:none; }
+  #tabela-historico .c-abrir { grid-area:abrir; text-align:right; }
+}
+/* Logo acima do celular o menu ainda ocupa a lateral: a tabela ganha espaço e o nome de quem fez fica só no avatar. */
+@media screen and (min-width: 760.02px) and (max-width: 900px) {
+  main:has(#vista-lista) { padding-left:14px; padding-right:14px; }
+  #vista-lista > section { padding:12px 8px; }
+  #tabela-historico .nome-de-quem { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  #tabela-historico button { padding:6px 8px; }
+}
+#painel-detalhe h2:focus { outline:0; }
+.voltar { margin-bottom:12px; }
 
 /* ---------- impressão: só o resultado, como relatório ---------- */
 @media print {
   :root, [data-theme=dark] { color-scheme:light; --fundo:#fff; --card:#fff; --faixa:#fff; --texto:#000; --suave:#444; --borda:#bbb; --borda-campo:#888;
     --marca:#0b57a4; --marca-fraca:#eef3fa; --erro:#8f1c13; --ok:#05603a; --alerta:#5c2f00; --alerta-fraco:#fff1d1; }
   body:has(.topo:not(.so-marca)) { padding:0; }
-  .lateral, .pular, .tema-menu, .barra, .brilho-fundo, section::after, details.bloco::after, .total::after, .topo, #servidor, form, #fontes, #versao, .como, .intro, .titulo > :not(h1), .cabecalho button, .cabecalho .acoes { display:none !important; }
+  .lateral, .pular, .tema-menu, .barra, .brilho-fundo, section::after, details.bloco::after, .total::after, .topo, #servidor, form, #fontes, #versao, .como, .intro, .voltar, .titulo > :not(h1), .cabecalho button, .cabecalho .acoes { display:none !important; }
   body { background:#fff; }
   main { max-width:none; padding:0; }
   tbody tr:hover { background:transparent; }

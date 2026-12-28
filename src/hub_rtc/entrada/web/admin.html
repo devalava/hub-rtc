@@ -111,7 +111,8 @@ function linha(u) {
 async function recarregar() {
   const usuarios = await chamar("/api/admin/usuarios", "GET");
   const cabecalho = el("tr", {}, ...["Usuário", "Papel", ""].map((t) => el("th", { textContent: t })));
-  $("lista").replaceChildren(el("table", {}, el("thead", {}, cabecalho), el("tbody", {}, ...usuarios.map(linha))));
+  // Em tela estreita cada usuário vira um cartão (estilo.css).
+  $("lista").replaceChildren(rotularColunas(el("table", {}, el("thead", {}, cabecalho), el("tbody", {}, ...usuarios.map(linha)))));
 }
 
 let usuarioDaSenha = "";

@@ -17,6 +17,11 @@
 
   <section id="conta">
     <h2>Minha conta</h2>
+    <h3>Foto</h3>
+    <div id="foto" class="linha-foto"></div>
+    <input id="arquivo-foto" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Escolher foto" hidden>
+    <p id="msg-foto" class="nota" role="status">Carregando…</p>
+    <h3>Senha</h3>
     <form id="formulario">
       <label for="atual">Senha atual</label>
       <input id="atual" type="password" maxlength="256" autocomplete="current-password" required>
@@ -93,9 +98,138 @@ $("formulario").onsubmit = async (evento) => {
     $("formulario").reset();
     $("sucesso").textContent = "Senha trocada. Os outros navegadores precisam entrar de novo.";
   } catch (e) {
-    $("erro").textContent = e.message;
+    $("erro").textContent = e instanceof TypeError ? MENSAGEM_SEM_HUB : e.message;
   }
 };
+
+// ---------- foto e cor do avatar ----------
+// Para criar, mudar ou tirar uma animação, veja o README, "Foto de perfil, Trocar cor e animações".
+const LADO_DA_FOTO = 256;
+const meuLogin = lembrar("hubUsuario");
+let efeitoAnterior = -1;
+
+const recadoDaFoto = (texto, erro = false) => {
+  $("msg-foto").textContent = texto;
+  $("msg-foto").className = erro ? "mensagem-item" : "nota";
+};
+
+// O avatar novo aparece dentro de um círculo que cresce a partir de um ponto ("0 0" é o canto de cima, à esquerda).
+const revela = (centro) => async (velho, novo) => {
+  const troca = el("span", { className: "av-troca" });
+  velho.replaceWith(troca);
+  troca.append(velho, novo);
+  await novo.animate([{ clipPath: `circle(0% at ${centro})` }, { clipPath: `circle(150% at ${centro})` }],
+    { duration: 650, easing: "ease-in-out" }).finished;
+};
+
+// 64 quadradinhos (8 x 8) da cor nova aparecem em tempos sorteados, atrás do "A".
+const pixela = async (velho, novo) => {
+  const quadros = Array.from({ length: 64 }, () => el("i"));
+  const grade = el("span", { className: "av-pixels" }, ...quadros);
+  grade.style.color = novo.style.backgroundColor;
+  velho.append(grade);
+  await Promise.all(quadros.map((q) => q.animate([{ opacity: 0 }, { opacity: 1 }],
+    { duration: 120, delay: Math.random() * 500, fill: "both", easing: "steps(2, end)" }).finished));
+};
+
+const EFEITOS = [revela("0 0"), revela("100% 100%"), revela("50% 50%"), pixela];
+
+// Sorteia um efeito, nunca o mesmo da vez anterior (a lista precisa ter pelo menos dois).
+function trocaAnimada(velho, novo) {
+  let n = efeitoAnterior;
+  while (n === efeitoAnterior) n = Math.floor(Math.random() * EFEITOS.length);
+  efeitoAnterior = n;
+  return EFEITOS[n](velho, novo);
+}
+
+// Chama a API do perfil; erro vira exceção com a mensagem do servidor.
+async function chamarPerfil(caminho, opcoes) {
+  const resposta = await pedirAoHub(caminho, opcoes);
+  const corpo = resposta.status === 204 ? null : await resposta.json().catch(() => null);
+  if (!resposta.ok) throw new Error(corpo?.erro || "Não foi possível salvar. Tente de novo.");
+  return corpo;
+}
+const motivo = (e) => (e instanceof TypeError ? MENSAGEM_SEM_HUB : e.message);
+
+function botaoDeCor() {
+  const giro = el("span", { className: "giro", textContent: "↻" });
+  giro.setAttribute("aria-hidden", "true");
+  const botao = el("button", { type: "button", id: "trocar-cor" }, "Trocar cor", giro);
+  botao.onclick = async () => {
+    const anima = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    botao.disabled = true;
+    recadoDaFoto("");
+    try {
+      if (anima) giro.animate([{ rotate: "0deg" }, { rotate: "360deg" }], { duration: 600, easing: "ease-in-out" });
+      const { cor } = await chamarPerfil("/api/eu/cor", { method: "POST" });
+      const antigo = $("foto").querySelector(".avatar");
+      meuPerfil = { ...meuPerfil, cor };
+      // A animação é enfeite: se falhar, a cor nova entra mesmo assim.
+      if (anima) await trocaAnimada(antigo, avatarDe(meuLogin, "grande")).catch(() => {});
+      publicarPerfil(meuPerfil);
+      $("trocar-cor").focus();
+    } catch (e) {
+      botao.disabled = false;
+      recadoDaFoto(motivo(e), true);
+    }
+  };
+  return botao;
+}
+
+// Corta o meio da imagem num quadrado de 256 px antes de enviar: o envio fica leve.
+async function reduzir(arquivo) {
+  const imagem = await createImageBitmap(arquivo).catch(() => null);
+  if (!imagem) throw new Error("Não consegui ler essa imagem. Use JPG, PNG ou WebP.");
+  const lado = Math.min(imagem.width, imagem.height);
+  const tela = el("canvas", { width: LADO_DA_FOTO, height: LADO_DA_FOTO });
+  const pincel = tela.getContext("2d");
+  pincel.fillStyle = "#fff"; // fundo branco para PNG transparente
+  pincel.fillRect(0, 0, LADO_DA_FOTO, LADO_DA_FOTO);
+  pincel.drawImage(imagem, (imagem.width - lado) / 2, (imagem.height - lado) / 2, lado, lado, 0, 0, LADO_DA_FOTO, LADO_DA_FOTO);
+  const pronta = await new Promise((resolver) => tela.toBlob(resolver, "image/jpeg", 0.9));
+  if (!pronta) throw new Error("Não consegui preparar a imagem.");
+  return pronta;
+}
+
+function desenharFoto() {
+  const temFoto = Boolean(meuPerfil?.tem_foto);
+  const botoes = [];
+  if (meuPerfil) {
+    botoes.push(el("button", { type: "button", textContent: "Enviar foto", onclick: () => $("arquivo-foto").click() }));
+    if (!temFoto) botoes.push(botaoDeCor());
+    else botoes.push(el("button", { type: "button", textContent: "Remover", onclick: removerFoto }));
+  }
+  $("foto").replaceChildren(avatarDe(meuLogin, "grande"), ...botoes);
+}
+
+async function removerFoto() {
+  if (!confirm("Remover a sua foto?")) return;
+  try {
+    await chamarPerfil("/api/eu/foto", { method: "DELETE" });
+    publicarPerfil({ ...meuPerfil, tem_foto: false, foto: "" });
+    recadoDaFoto("Foto removida.");
+  } catch (e) { recadoDaFoto(motivo(e), true); }
+}
+
+$("arquivo-foto").onchange = async () => {
+  const arquivo = $("arquivo-foto").files[0];
+  $("arquivo-foto").value = "";
+  if (!arquivo) return;
+  recadoDaFoto("Enviando…");
+  try {
+    const imagem = await reduzir(arquivo);
+    await chamarPerfil("/api/eu/foto", { method: "PUT", headers: { "Content-Type": imagem.type }, body: imagem });
+    publicarPerfil({ ...meuPerfil, tem_foto: true, foto: URL.createObjectURL(imagem) });
+    recadoDaFoto("Foto salva.");
+  } catch (e) { recadoDaFoto(motivo(e), true); }
+};
+
+document.addEventListener("perfil", desenharFoto);
+desenharFoto();
+perfilPronto.then(() => {
+  desenharFoto();
+  recadoDaFoto(meuPerfil ? "" : "Não consegui carregar a foto e a cor neste servidor.");
+});
 
 // ---------- aparência ----------
 const marcarTema = () => {

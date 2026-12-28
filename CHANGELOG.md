@@ -14,12 +14,18 @@ As versões 0.0.1 a 0.6.0 foram numeradas depois, em 01/12/2026, a partir do his
 
 ## [0.27.0] — 2026-12-28
 
+### Adicionado
+
+- Foto de perfil em **Configurações**: enviar, remover e, sem foto, o "A" da Alava em fundo colorido.
+- **Trocar cor ↻**, com quatro animações sorteadas, desligadas para quem reduz animações no sistema.
+- Tutorial no README: menu, tema, Configurações, foto de perfil e como alterar ou criar animações.
+
 ### Alterado
 
 - Visual novo em todas as telas, no padrão dos outros sistemas da Alava: paleta azul-marinho e
   azul, cartões arredondados e tela de entrada centralizada.
 - O menu passa para a lateral, com ícones e grupos (Calcular, Empresa e Ferramentas). No celular
-  ele vira uma barra que rola no topo.
+  um botão **Menu** abre a lista inteira.
 - Na barra de cima ficam o tema, o seu usuário (clique para trocar a senha) e o Sair.
 - O botão de tema: clique troca entre claro e escuro, com transição suave; com o mouse em cima
   (ou seta para baixo) abre **Claro**, **Escuro** e **Automático** (segue o computador). No
@@ -34,7 +40,9 @@ As versões 0.0.1 a 0.6.0 foram numeradas depois, em 01/12/2026, a partir do his
   mouse, guardar UF e município padrão neste navegador, ver a versão e, para administradores, abrir
   Usuários. O link antigo de "Minha conta" leva para ela.
 - Histórico: busca no que já está carregado na lista, número do cálculo, selo colorido por tipo,
-  avatar de quem fez e o botão **Novo cálculo**.
+  avatar de quem fez e o botão **Calcular no Regime Regular**. O cálculo aberto aparece no lugar
+  da lista, com **Voltar** (filtros e posição ficam como estavam), e recalcular não recarrega a
+  lista. Em telas estreitas a lista fica compacta.
 
 ## [0.26.0] — 2026-12-28
 

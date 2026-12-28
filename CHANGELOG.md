@@ -18,7 +18,8 @@ As versões 0.0.1 a 0.6.0 foram numeradas depois, em 01/12/2026, a partir do his
 
 - Sem foto, o "A" do avatar ganha um 3D suave (sombras e borda arredondada).
 - Na animação de pixels da **Trocar cor ↻**, o "A" também se desmancha e se remonta.
-- Entre as cores sorteadas entram um fundo escuro e um claro.
+- **Trocar cor ↻** passa a sortear entre 16 cores, com fundo escuro, claro e tons mais vivos (azul
+  claro, ciano, rosa-choque, vermelho, verde e lilás). Quem já tinha cor escolhida pode ver outra.
 
 ## [0.27.0] — 2026-12-28
 

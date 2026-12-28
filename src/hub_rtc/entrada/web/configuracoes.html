@@ -167,7 +167,11 @@ function botaoDeCor() {
     recadoDaFoto("");
     try {
       if (anima) giro.animate([{ rotate: "0deg" }, { rotate: "360deg" }], { duration: 600, easing: "ease-in-out" });
-      const { cor } = await chamarPerfil("/api/eu/cor", { method: "POST" });
+      // Números diferentes podem cair na mesma cor da paleta: pede outro (até 6 vezes) para a cor sempre mudar.
+      const atual = fundoDoAvatar(meuPerfil.cor, meuLogin);
+      let cor, repetidos = 0;
+      do ({ cor } = await chamarPerfil("/api/eu/cor", { method: "POST" }));
+      while (fundoDoAvatar(cor, meuLogin) === atual && repetidos++ < 6);
       const antigo = $("foto").querySelector(".avatar");
       meuPerfil = { ...meuPerfil, cor };
       // A animação é enfeite: se falhar, a cor nova entra mesmo assim.

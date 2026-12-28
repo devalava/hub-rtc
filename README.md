@@ -327,9 +327,9 @@ colorido e o botão **Trocar cor ↻**, que sorteia outra cor com uma animação
 
 | O que | Arquivo | Nome no código |
 | --- | --- | --- |
-| Desenho do avatar (foto ou "A" e cor) | `web/comum.js` | `avatarDe`, `DESENHO_DO_A`, `CORES_DO_AVATAR` |
+| Desenho do avatar (foto ou "A" e cor) | `web/comum.js` | `avatarDe`, `DESENHO_DO_A` |
 | "A" em 3D (sombras e beira) | `web/comum.js` | `letraDoAvatar` |
-| Cor de fundo (inclusive escuro e claro) | `web/comum.js` | `fundoDoAvatar` |
+| Cores de fundo | `web/comum.js` | `PALETA_DO_AVATAR`, `CORES_DO_AVATAR`, `fundoDoAvatar` |
 | Leitura do perfil e da foto | `web/comum.js` | `carregarPerfil`, `publicarPerfil` |
 | Botões, redução da foto e a voltinha do ↻ | `web/configuracoes.html` | `desenharFoto`, `reduzir`, `botaoDeCor` |
 | Animações | `web/configuracoes.html` | `revela`, `pixela`, `EFEITOS`, `trocaAnimada` |
@@ -349,10 +349,17 @@ Rotas do servidor (todas pedem a sessão e valem só para quem está conectado):
 | `GET`, `PUT`, `DELETE /api/eu/foto` | lê, troca e apaga a foto (o `PUT` recebe a imagem JPG, PNG ou WebP, até 1 MB) |
 | `POST /api/eu/cor` | sorteia outra cor e devolve `{"cor": número}` |
 
-A cor é um número de 100 a 459: o tom do fundo é esse número menos 100, de 0 a 359 no círculo de
-cores (`hsl(tom 55% 35%)`). Os 55% (intensidade) e 35% (claridade) mantêm o "A" branco legível.
-Há duas exceções: tons de 0 a 29 usam o fundo escuro (`#343538`) e de 30 a 59 o claro
-(`#dfe1e7`), em que o "A" continua branco e se destaca pela sombra. Sem cor guardada, ela sai do nome de usuário (`CORES_DO_AVATAR`). A foto e a cor escolhida
+A cor é um número de 100 a 459. A tela tira 100 e usa o resto da divisão por 16 para escolher uma
+das cores de `PALETA_DO_AVATAR`: escuro, claro, azul claro, ciano, rosa-choque, vermelho vivo, verde
+vibrante, lilás e as oito de `CORES_DO_AVATAR`. O "A" é sempre branco. Se o número sorteado cair na
+cor que já está na tela, `botaoDeCor` pede outro (até 6 vezes). Sem cor guardada, ela sai do nome de
+usuário (`CORES_DO_AVATAR`).
+
+**Como acrescentar ou tirar uma cor:** edite `PALETA_DO_AVATAR` (ou `CORES_DO_AVATAR`, que entra no
+fim dela) em `comum.js`. O tamanho da lista é calculado sozinho. Mudar o tamanho ou a ordem muda a
+cor que cada pessoa já tinha escolhido.
+
+A foto e a cor escolhida
 aparecem só para a própria pessoa; no Histórico, os colegas ficam com a cor do nome.
 
 **Onde ficam os dados:** no volume `hub-dados`, o mesmo dos usuários. A cor e o nome do arquivo da

@@ -61,8 +61,11 @@ const DESENHO_DO_A = [
   "M17 77 L41 77 L39 83 L14 83 Z",
   "M12 88 L38 88 L36 94 L9 94 Z",
 ];
-// Fundos em que o "A" branco se lê; o login escolhe um, sempre o mesmo para a mesma pessoa.
+// Fundos do "A" branco. Sem cor escolhida, o login escolhe um destes, sempre o mesmo para a mesma pessoa.
 const CORES_DO_AVATAR = ["#1d6fa5", "#2e7d4f", "#6b3fa0", "#a1501b", "#a23b62", "#0f766e", "#4652b0", "#7a5c0f"];
+// Cores do "Trocar cor": escuro, claro, azul claro, ciano, rosa-choque, vermelho, verde, lilás e as de cima.
+const PALETA_DO_AVATAR = ["#343538", "#dfe1e7", "#4aa8ff", "#00b8d4", "#ff2d8a", "#e8262d", "#14b85a", "#a97cf0",
+  ...CORES_DO_AVATAR];
 let meuPerfil = null; // {cor, tem_foto, foto_versao, foto: "blob:…"}; null = o servidor não informou
 const PAGINA = location.pathname.split("/").pop() || "index.html";
 let filtrosDoAvatar = 0; // cada avatar tem o seu filtro, com id próprio
@@ -136,14 +139,10 @@ function letraDoAvatar() {
     svg("g", { transform: "translate(28 23)" }, svg("g", { filter: `url(#${id})` }, ...tracos)));
 }
 
-// Cor guardada de 100 a 459: o tom é esse número menos 100. Os primeiros 30 tons viram o fundo
-// escuro, os 30 seguintes o claro, e o resto é a própria cor.
+// Cor guardada de 100 a 459: o número menos 100, no resto da divisão pelo tamanho da paleta, diz a cor.
 function fundoDoAvatar(cor, login) {
   if (Number.isInteger(cor) && cor >= 100 && cor < 460) {
-    const tom = cor - 100;
-    if (tom < 30) return "#343538";
-    if (tom < 60) return "#dfe1e7";
-    return `hsl(${tom} 55% 35%)`;
+    return PALETA_DO_AVATAR[(cor - 100) % PALETA_DO_AVATAR.length];
   }
   const soma = [...String(login)].reduce((total, letra) => (total * 31 + letra.codePointAt(0)) >>> 0, 0);
   return CORES_DO_AVATAR[soma % CORES_DO_AVATAR.length];

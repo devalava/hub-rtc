@@ -444,9 +444,9 @@ Para o funcionário testar:
 3. O funcionário abre `https://<usuario>.github.io/<repositorio>/`, informa o endereço do
    Hub uma vez, no campo "Servidor da API" (fica lembrado no navegador). Trocar o endereço encerra a sessão.
 
-Endereço atual dos testes: tela em <https://mauricioscc.github.io/hub-rtc/>, Hub em
-`https://office-mscx.tailbf5033.ts.net`, publicado pelo Tailscale Funnel a partir do PC
-do desenvolvedor (`tailscale funnel --bg 8000`; para desligar: `tailscale funnel --https=443 off`).
+Endereço atual dos testes: tela em <https://mauricioscc.github.io/hub-rtc/>, Hub no
+endereço gravado em `HUB_PADRAO` (`src/hub_rtc/entrada/web/comum.js`), publicado pelo Tailscale
+Funnel a partir do PC do desenvolvedor (`tailscale funnel --bg 8000`; para desligar: `tailscale funnel --https=443 off`).
 O Hub só responde enquanto esse PC e o Docker estiverem ligados.
 Atenção: em computadores que fazem parte da rede Tailscale do desenvolvedor, o nome do Hub
 resolve para um IP da rede privada e o navegador bloqueia a chamada vinda do Pages

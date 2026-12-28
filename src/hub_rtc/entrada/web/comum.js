@@ -105,10 +105,19 @@ function montarCabecalho() {
   // "Usuários" só aparece para administradores e só no Hub: no Pages a tela de administração não existe.
   usuarios.hidden = !(PAGINA === "admin.html" || (!noPages && lembrar("hubAdmin") === "1"));
   const sair = el("button", { id: "sair", type: "button", textContent: "Sair", onclick: irParaEntrada });
-  conta.append(el("span", { id: "quem", textContent: lembrar("hubUsuario") }), usuarios, tema, sair);
+  const quem = ligacao("conta.html", PAGINA === "conta.html" ? "page" : "", lembrar("hubUsuario") || "Minha conta");
+  quem.id = "quem";
+  quem.title = "Minha conta: trocar a senha";
+  conta.append(quem, usuarios, tema, sair);
   topo.append(conta);
 }
 montarCabecalho();
+
+// Nenhum campo de texto sem limite, inclusive os criados pela tela depois de carregada.
+document.addEventListener("focusin", (evento) => {
+  const c = evento.target;
+  if (c.tagName === "INPUT" && ["text", "search", "url"].includes(c.type) && c.maxLength < 0) c.maxLength = 200;
+});
 
 // Cria elementos sem interpretar HTML: o texto vindo do motor nunca vira marcação.
 function el(tag, props = {}, ...filhos) {

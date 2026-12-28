@@ -10,7 +10,7 @@ from fastapi import APIRouter, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from hub_rtc.dominio.catalogo import SituacaoTributaria
 from hub_rtc.dominio.erros import (
@@ -31,6 +31,8 @@ from hub_rtc.dominio.operacao import (
 )
 from hub_rtc.dominio.resultado import ResultadoCalculo
 from hub_rtc.entrada.csv_regime_regular import nome_do_arquivo, resultado_em_csv
+from hub_rtc.entrada.limites import ITENS_MAXIMOS, Numero, Pedido
+from hub_rtc.entrada.protecao import Protecao
 from hub_rtc.entrada.registro import Registrador, anotar, reais
 
 DIRETORIO_WEB = Path(__file__).parent / "web"
@@ -57,19 +59,19 @@ class ConsultaSituacoes(Protocol):
     def executar(self, data: date) -> tuple[SituacaoTributaria, ...]: ...
 
 
-class ImpostoSeletivoPedido(BaseModel):
+class ImpostoSeletivoPedido(Pedido):
     cst: str
     classificacao_tributaria: str
-    base_calculo: Decimal
-    quantidade: Decimal | None = None
+    base_calculo: Numero
+    quantidade: Numero | None = None
     unidade: str | None = None
 
 
-class ItemPedido(BaseModel):
+class ItemPedido(Pedido):
     numero: int
     cst: str
     classificacao_tributaria: str
-    base_calculo: Decimal | None = None
+    base_calculo: Numero | None = None
     ncm: str | None = None
     nbs: str | None = None
     imposto_seletivo: ImpostoSeletivoPedido | None = None
@@ -87,15 +89,15 @@ class ItemPedido(BaseModel):
         )
 
 
-class AliquotasSeletivoPedido(BaseModel):
-    ad_valorem: Decimal
-    ad_rem: Decimal
+class AliquotasSeletivoPedido(Pedido):
+    ad_valorem: Numero
+    ad_rem: Numero
 
 
-class AliquotasNominaisPedido(BaseModel):
-    cbs: Decimal
-    ibs_estadual: Decimal
-    ibs_municipal: Decimal
+class AliquotasNominaisPedido(Pedido):
+    cbs: Numero
+    ibs_estadual: Numero
+    ibs_municipal: Numero
     imposto_seletivo: AliquotasSeletivoPedido | None = None
 
     def para_dominio(self) -> AliquotasNominais:
@@ -108,13 +110,13 @@ class AliquotasNominaisPedido(BaseModel):
         )
 
 
-class PedidoCalculo(BaseModel):
+class PedidoCalculo(Pedido):
     fato_gerador: datetime
     municipio: int
     uf: str
     tipo_documento: int | None = None
     aliquotas_nominais: AliquotasNominaisPedido | None = None
-    itens: list[ItemPedido]
+    itens: list[ItemPedido] = Field(max_length=ITENS_MAXIMOS)
 
     def para_dominio(self) -> Operacao:
         aliquotas = self.aliquotas_nominais
@@ -282,12 +284,22 @@ class SaudeResposta(BaseModel):
     build_em: str | None = None
 
 
-def criar_app(
+def criar_app(  # noqa: PLR0913, PLR0917 (opções da aplicação)
     roteadores: Sequence[APIRouter],
     origens_permitidas: tuple[str, ...] = (),
     saude: SaudeResposta = SaudeResposta(),  # noqa: B008 (modelo imutável na prática)
+    documentacao: bool = False,
 ) -> FastAPI:
-    app = FastAPI(title="Hub RTC", version=saude.versao)
+    # /docs carrega script de um CDN na mesma origem da sessão: só liga quem pedir.
+    app = FastAPI(
+        title="Hub RTC",
+        version=saude.versao,
+        docs_url="/docs" if documentacao else None,
+        redoc_url=None,
+        openapi_url="/openapi.json" if documentacao else None,
+    )
+    # Antes do CORS (que assim fica por fora): a recusa por tamanho também leva os cabeçalhos dele.
+    app.add_middleware(Protecao)
     if origens_permitidas:
         app.add_middleware(
             CORSMiddleware,

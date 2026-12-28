@@ -255,7 +255,7 @@ pre { overflow:auto; max-height:320px; padding:10px; border-radius:6px; backgrou
   .menu { padding:2px 0; align-self:start; }
 }
 @media screen and (max-width: 760px) {
-  .conta #quem { display:none; }
+  .conta #quem { max-width:9ch; }
   .menu { justify-content:space-between; }
   .menu a { padding:6px 7px; font-size:.875rem; }
   .sub a { padding:3px 7px 0; font-size:.875rem; }

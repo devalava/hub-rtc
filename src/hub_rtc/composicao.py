@@ -34,6 +34,7 @@ from hub_rtc.casos_de_uso.gerar_danfse import GerarDanfse
 from hub_rtc.casos_de_uso.historico import ConsultarHistorico, RegistrarNoHistorico
 from hub_rtc.casos_de_uso.identificar import Identificar
 from hub_rtc.casos_de_uso.ler_documento_fiscal import LerDocumentoFiscal
+from hub_rtc.casos_de_uso.trocar_propria_senha import TrocarPropriaSenha
 from hub_rtc.configuracao import (
     EnderecosMotores,
     diretorio_de_dados,
@@ -97,7 +98,9 @@ def _com_acesso(
     administrar = AdministrarUsuarios(usuarios, tentativas)
     return [
         protegidos,
-        criar_roteador_acesso(entrar, exigir_login),
+        criar_roteador_acesso(
+            entrar, exigir_login, TrocarPropriaSenha(usuarios, sessoes, tentativas)
+        ),
         criar_roteador_admin(administrar, exigir_admin),
         criar_roteador_historico(ConsultarHistorico(historico), exigir_login),
     ]
@@ -150,4 +153,9 @@ def criar_aplicacao() -> FastAPI:
     roteadores = _com_acesso(calculos, os.environ, historico)
     versao = versao_do_hub()
     saude = SaudeResposta(versao=versao.versao, build_em=versao.build_em)
-    return criar_app(roteadores, origens_permitidas(os.environ), saude)
+    return criar_app(
+        roteadores,
+        origens_permitidas(os.environ),
+        saude,
+        documentacao=os.environ.get("HUB_RTC_DOCS") == "1",
+    )

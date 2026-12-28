@@ -7,6 +7,8 @@ from datetime import datetime
 from hub_rtc.dominio.erros import DadosDeAcessoInvalidos
 
 TAMANHO_MINIMO_SENHA = 10
+# Senha NOVA tem no máximo 24 caracteres. Para CONFERIR uma que já existe vale o limite maior.
+TAMANHO_MAXIMO_SENHA_NOVA = 24
 TAMANHO_MAXIMO_SENHA = 256
 # Depois de tantas senhas erradas dentro da janela, o nome fica bloqueado por um tempo.
 MAXIMO_DE_FALHAS = 5
@@ -39,7 +41,7 @@ def normalizar_nome(nome: str) -> str:
 
 
 def validar_senha(senha: str) -> None:
-    if not TAMANHO_MINIMO_SENHA <= len(senha) <= TAMANHO_MAXIMO_SENHA:
+    if not TAMANHO_MINIMO_SENHA <= len(senha) <= TAMANHO_MAXIMO_SENHA_NOVA:
         raise DadosDeAcessoInvalidos(
-            f"A senha deve ter de {TAMANHO_MINIMO_SENHA} a {TAMANHO_MAXIMO_SENHA} caracteres."
+            f"A senha deve ter de {TAMANHO_MINIMO_SENHA} a {TAMANHO_MAXIMO_SENHA_NOVA} caracteres."
         )

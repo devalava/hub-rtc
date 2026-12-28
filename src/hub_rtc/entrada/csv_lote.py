@@ -237,6 +237,13 @@ def _linha(numero: int, valor: Mapping[str, str], padroes: PadroesDoLote) -> Lin
 
 
 def ler_lote(conteudo: bytes, padroes: PadroesDoLote) -> tuple[LinhaDoLote, ...]:
+    try:
+        return _ler_linhas(conteudo, padroes)
+    except csv.Error as erro:
+        raise OperacaoInvalida("A planilha tem uma célula grande demais ou mal formada.") from erro
+
+
+def _ler_linhas(conteudo: bytes, padroes: PadroesDoLote) -> tuple[LinhaDoLote, ...]:
     texto = decodificar(conteudo).strip()
     if not texto:
         raise OperacaoInvalida("O arquivo está vazio.")

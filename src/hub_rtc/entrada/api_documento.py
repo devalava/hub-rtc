@@ -15,6 +15,7 @@ from hub_rtc.dominio.documento_fiscal import (
     LancamentoLido,
 )
 from hub_rtc.dominio.erros import OperacaoInvalida
+from hub_rtc.entrada.limites import Pedido
 
 # Base64 ocupa 4 bytes para cada 3 do XML.
 TAMANHO_MAXIMO_BASE64 = TAMANHO_MAXIMO_XML * 4 // 3 + 4
@@ -24,7 +25,7 @@ class CasoDeUsoLerDocumento(Protocol):
     def executar(self, cnpj_da_empresa: str, xml: bytes) -> ArquivoLido: ...
 
 
-class DocumentoPedido(BaseModel):
+class DocumentoPedido(Pedido):
     """O XML vai em base64 para chegar byte a byte (a codificação da nota não é alterada)."""
 
     cnpj: str = Field(description="CNPJ da empresa, para saber de que lado ela está na nota")

@@ -33,7 +33,7 @@ main { max-width:1180px; margin:0 auto; padding:16px 16px 24px; }
   min-height:calc(var(--linha-barra) + var(--linha-sub));
   background:linear-gradient(var(--barra) var(--linha-barra), var(--card) var(--linha-barra)); border-bottom:1px solid var(--borda); }
 .marca { grid-area:marca; color:inherit; text-decoration:none; white-space:nowrap; font-size:1.0625rem; }
-.marca { display:flex; align-items:center; font-size:1.25rem; font-weight:650; line-height:1; }
+.marca { display:flex; align-items:center; font-size:1.75rem; font-weight:650; line-height:1; }
 .marca svg { width:1.3em; height:1.3em; margin-right:-.12em; fill:#5ab8de; align-self:center; }
 .marca .produto { margin-left:.35em; color:#5ab8de; }
 .menu { grid-area:menu; display:flex; gap:2px; min-width:0; overflow-x:auto; padding:4px; }
@@ -279,7 +279,7 @@ pre { overflow:auto; max-height:320px; padding:10px; border-radius:6px; backgrou
 /* Celulares mais estreitos (360 px e a reflow de 320 px). */
 @media screen and (max-width: 389px) {
   .menu a { padding:6px 4px; font-size:.8125rem; }
-  .marca { font-size:1.0625rem; }
+  .marca { font-size:1.375rem; }
   .conta { gap:4px; }
   .conta button, .conta a { padding:0 8px; font-size:.8125rem; }
   .sub a { padding:3px 5px 0; font-size:.8125rem; }

@@ -122,14 +122,20 @@ const revela = (centro) => async (velho, novo) => {
     { duration: 650, easing: "ease-in-out" }).finished;
 };
 
-// 64 quadradinhos (8 x 8) da cor nova aparecem em tempos sorteados, atrás do "A".
+// 64 quadradinhos (8 x 8) da cor nova cobrem o avatar, com o "A" junto, em tempos sorteados; por baixo
+// entra o avatar novo, e eles somem também em tempos sorteados, remontando o "A" aos pedaços.
 const pixela = async (velho, novo) => {
   const quadros = Array.from({ length: 64 }, () => el("i"));
   const grade = el("span", { className: "av-pixels" }, ...quadros);
   grade.style.color = novo.style.backgroundColor;
+  const pisca = (opacidades) => Promise.all(quadros.map((q) => q.animate(opacidades.map((opacity) => ({ opacity })),
+    { duration: 120, delay: Math.random() * 400, fill: "both", easing: "steps(2, end)" }).finished));
   velho.append(grade);
-  await Promise.all(quadros.map((q) => q.animate([{ opacity: 0 }, { opacity: 1 }],
-    { duration: 120, delay: Math.random() * 500, fill: "both", easing: "steps(2, end)" }).finished));
+  await pisca([0, 1]);
+  novo.append(grade);
+  velho.replaceWith(novo);
+  await pisca([1, 0]);
+  grade.remove();
 };
 
 const EFEITOS = [revela("0 0"), revela("100% 100%"), revela("50% 50%"), pixela];

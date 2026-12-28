@@ -65,6 +65,14 @@ const DESENHO_DO_A = [
 const CORES_DO_AVATAR = ["#1d6fa5", "#2e7d4f", "#6b3fa0", "#a1501b", "#a23b62", "#0f766e", "#4652b0", "#7a5c0f"];
 let meuPerfil = null; // {cor, tem_foto, foto_versao, foto: "blob:…"}; null = o servidor não informou
 const PAGINA = location.pathname.split("/").pop() || "index.html";
+let filtrosDoAvatar = 0; // cada avatar tem o seu filtro, com id próprio
+
+function svg(tag, atributos, ...filhos) {
+  const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [nome, valor] of Object.entries(atributos)) e.setAttribute(nome, valor);
+  e.append(...filhos);
+  return e;
+}
 
 function icone(classe, ...formas) {
   const svg = (tag, atributos) => {
@@ -86,12 +94,6 @@ function ligacao(pagina, atual, ...filhos) {
 // Logo "Alava RTC", com as medidas da logo do Alava Finance. O RTC é desenhado em traço,
 // inclinado como o A, com os três cortes do A repetidos no R.
 function logoAlava() {
-  const svg = (tag, atributos, ...filhos) => {
-    const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
-    for (const [nome, valor] of Object.entries(atributos)) e.setAttribute(nome, valor);
-    e.append(...filhos);
-    return e;
-  };
   const cortes = [60, 68.5, 77].map((y) => svg("path", { d: `M-4 ${y}h22l-1.5 3.6h-22Z`, fill: "#000" }));
   const area = { x: -30, y: 0, width: 120, height: 110 };
   const mascara = svg("mask", { id: "lg-cortes", maskUnits: "userSpaceOnUse", stroke: "none", ...area },
@@ -111,18 +113,49 @@ function logoAlava() {
     rtc);
 }
 
+// O "A" do avatar em 3D suave: branco, com duas sombras embaixo e uma "beira" escura por dentro.
+function letraDoAvatar() {
+  const id = `sombra-do-a-${++filtrosDoAvatar}`;
+  const sombra = (dx, dy, desfoque, opacidade, result) => svg("feDropShadow",
+    { in: "SourceAlpha", dx, dy, stdDeviation: desfoque, "flood-color": "#000", "flood-opacity": opacidade, result });
+  const camada = (entrada) => svg("feMergeNode", { in: entrada });
+  const filtro = svg("filter",
+    { id, x: "-50%", y: "-50%", width: "200%", height: "200%", "color-interpolation-filters": "sRGB" },
+    sombra(2, 3, 1.6, 0.3, "perto"),
+    sombra(6, 10, 7, 0.26, "longe"),
+    svg("feGaussianBlur", { in: "SourceAlpha", stdDeviation: 1.4, result: "desfocado" }),
+    svg("feOffset", { in: "desfocado", dx: -1.6, dy: -2, result: "deslocado" }),
+    svg("feComposite", { in: "SourceAlpha", in2: "deslocado", operator: "out", result: "borda" }),
+    svg("feFlood", { "flood-color": "#1d2b4a", "flood-opacity": 0.22 }),
+    svg("feComposite", { in2: "borda", operator: "in", result: "beira" }),
+    svg("feMerge", {}, camada("perto"), camada("longe"), camada("SourceGraphic"), camada("beira")));
+  const tracos = DESENHO_DO_A.map((d) => svg("path",
+    { d, stroke: "#fff", "stroke-width": 2.6, "stroke-linejoin": "round" }));
+  return svg("svg", { viewBox: "0 0 160 160", "aria-hidden": "true" },
+    svg("defs", {}, filtro),
+    svg("g", { transform: "translate(28 23)" }, svg("g", { filter: `url(#${id})` }, ...tracos)));
+}
+
+// Cor guardada de 100 a 459: o tom é esse número menos 100. Os primeiros 30 tons viram o fundo
+// escuro, os 30 seguintes o claro, e o resto é a própria cor.
+function fundoDoAvatar(cor, login) {
+  if (Number.isInteger(cor) && cor >= 100 && cor < 460) {
+    const tom = cor - 100;
+    if (tom < 30) return "#343538";
+    if (tom < 60) return "#dfe1e7";
+    return `hsl(${tom} 55% 35%)`;
+  }
+  const soma = [...String(login)].reduce((total, letra) => (total * 31 + letra.codePointAt(0)) >>> 0, 0);
+  return CORES_DO_AVATAR[soma % CORES_DO_AVATAR.length];
+}
+
 // Avatar: a foto da pessoa ou, sem foto, o "A" branco da Alava num círculo colorido. Foto e cor
 // escolhida só se conhecem de quem está usando (meuPerfil); os demais ficam com a cor do login.
 function avatarDe(login, classe = "") {
   const meu = login === lembrar("hubUsuario") ? meuPerfil : null;
-  const soma = [...String(login)].reduce((total, letra) => (total * 31 + letra.codePointAt(0)) >>> 0, 0);
-  const desenho = icone("", ...DESENHO_DO_A.map((d) => ["path", { d }]));
-  desenho.setAttribute("viewBox", "0 0 100 100");
+  const desenho = letraDoAvatar();
   const circulo = el("span", { className: `avatar ${classe}`.trim() }, desenho);
-  // A cor vem do servidor como um número de 100 a 459: o tom é esse número menos 100.
-  circulo.style.backgroundColor = Number.isInteger(meu?.cor) && meu.cor >= 100 && meu.cor < 460
-    ? `hsl(${meu.cor - 100} 55% 35%)`
-    : CORES_DO_AVATAR[soma % CORES_DO_AVATAR.length];
+  circulo.style.backgroundColor = fundoDoAvatar(meu?.cor, login);
   if (meu?.foto) {
     const imagem = el("img", { alt: "", src: meu.foto });
     imagem.onerror = () => imagem.replaceWith(desenho); // foto ilegível: volta o "A"

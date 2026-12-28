@@ -328,6 +328,8 @@ colorido e o botão **Trocar cor ↻**, que sorteia outra cor com uma animação
 | O que | Arquivo | Nome no código |
 | --- | --- | --- |
 | Desenho do avatar (foto ou "A" e cor) | `web/comum.js` | `avatarDe`, `DESENHO_DO_A`, `CORES_DO_AVATAR` |
+| "A" em 3D (sombras e beira) | `web/comum.js` | `letraDoAvatar` |
+| Cor de fundo (inclusive escuro e claro) | `web/comum.js` | `fundoDoAvatar` |
 | Leitura do perfil e da foto | `web/comum.js` | `carregarPerfil`, `publicarPerfil` |
 | Botões, redução da foto e a voltinha do ↻ | `web/configuracoes.html` | `desenharFoto`, `reduzir`, `botaoDeCor` |
 | Animações | `web/configuracoes.html` | `revela`, `pixela`, `EFEITOS`, `trocaAnimada` |
@@ -349,7 +351,8 @@ Rotas do servidor (todas pedem a sessão e valem só para quem está conectado):
 
 A cor é um número de 100 a 459: o tom do fundo é esse número menos 100, de 0 a 359 no círculo de
 cores (`hsl(tom 55% 35%)`). Os 55% (intensidade) e 35% (claridade) mantêm o "A" branco legível.
-Sem cor guardada, ela sai do nome de usuário (`CORES_DO_AVATAR`). A foto e a cor escolhida
+Há duas exceções: tons de 0 a 29 usam o fundo escuro (`#343538`) e de 30 a 59 o claro
+(`#dfe1e7`), em que o "A" continua branco e se destaca pela sombra. Sem cor guardada, ela sai do nome de usuário (`CORES_DO_AVATAR`). A foto e a cor escolhida
 aparecem só para a própria pessoa; no Histórico, os colegas ficam com a cor do nome.
 
 **Onde ficam os dados:** no volume `hub-dados`, o mesmo dos usuários. A cor e o nome do arquivo da
@@ -369,9 +372,17 @@ Os efeitos, feitos com `element.animate` (a Web Animations API, do próprio nave
   cresce (`clip-path`) a partir do canto de cima, à esquerda.
 - `revela("100% 100%")`: o mesmo, a partir do canto de baixo, à direita.
 - `revela("50% 50%")`: o mesmo, a partir do meio.
-- `pixela`: 64 quadradinhos (8 × 8) da cor nova aparecem em tempos sorteados, atrás do "A".
+- `pixela`: 64 quadradinhos (8 × 8) da cor nova cobrem o avatar, com o "A" junto, em tempos
+  sorteados; o avatar novo entra por baixo e eles somem, também sorteados, remontando o "A".
 
 Quem pede menos movimento no sistema (`prefers-reduced-motion`) vê a cor trocar na hora.
+
+### O "A" em 3D
+
+Vale só para o avatar sem foto; as logos não mudam. O desenho usa um filtro SVG em
+`letraDoAvatar`: duas `sombra(dx, dy, desfoque, opacidade)` (mais opacidade ou desfoque dá mais
+volume) e a "beira", uma sombra por dentro (`#1d2b4a`, `flood-opacity`). Cada avatar gera um `id`
+de filtro próprio.
 
 ### Como alterar uma animação
 

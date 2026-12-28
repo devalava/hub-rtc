@@ -12,6 +12,14 @@ da primeira entrada abaixo.
 
 As versões 0.0.1 a 0.6.0 foram numeradas depois, em 01/12/2026, a partir do histórico do git.
 
+## [0.28.0] — 2026-12-28
+
+### Alterado
+
+- Sem foto, o "A" do avatar ganha um 3D suave (sombras e borda arredondada).
+- Na animação de pixels da **Trocar cor ↻**, o "A" também se desmancha e se remonta.
+- Entre as cores sorteadas entram um fundo escuro e um claro.
+
 ## [0.27.0] — 2026-12-28
 
 ### Adicionado

@@ -68,9 +68,32 @@ function ligacao(pagina, atual, ...filhos) {
   return a;
 }
 
+// O "A" da marca Alava, o mesmo desenho dos outros sistemas.
+function logoAlava() {
+  const NS = "http://www.w3.org/2000/svg";
+  const desenho = document.createElementNS(NS, "svg");
+  desenho.setAttribute("viewBox", "0 0 100 100");
+  desenho.setAttribute("aria-hidden", "true");
+  for (const d of [
+    "M50 6 Q56 4 60 9 L90 90 Q91 94 86 94 L74 94 Q70 94 69 90 L46 24 Z",
+    "M50 6 L58 12 L38 60 L26 60 Z",
+    "M22 66 L44 66 L42 72 L19 72 Z",
+    "M17 77 L41 77 L39 83 L14 83 Z",
+    "M12 88 L38 88 L36 94 L9 94 Z",
+  ]) {
+    const traco = document.createElementNS(NS, "path");
+    traco.setAttribute("d", d);
+    desenho.append(traco);
+  }
+  return desenho;
+}
+
 function montarCabecalho() {
   const topo = document.querySelector(".topo");
-  const marca = el(naEntrada ? "span" : "a", { className: "marca" }, el("b", { textContent: "ALAVA" }), " · Hub RTC");
+  const marca = el(naEntrada ? "span" : "a", { className: "marca" }, logoAlava(),
+    el("span", { className: "lava", textContent: "lava" }), el("span", { className: "produto", textContent: "Hub RTC" }));
+  marca.setAttribute("aria-label", "Alava Hub RTC");
+  if (naEntrada) marca.setAttribute("role", "img");
   if (!naEntrada) marca.href = "index.html";
   const tema = el("button", { id: "tema", type: "button", title: "Alternar tema claro/escuro" },
     icone("icone-lua", ["path", { d: "M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z" }]),

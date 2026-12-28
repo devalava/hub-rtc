@@ -68,7 +68,8 @@ function ligacao(pagina, atual, ...filhos) {
   return a;
 }
 
-// Logo "Alava Hub RTC" com as mesmas medidas da logo do Alava Finance.
+// Logo "Alava RTC", com as medidas da logo do Alava Finance. O RTC é desenhado em traço,
+// inclinado como o A, com os três cortes do A repetidos no R.
 function logoAlava() {
   const svg = (tag, atributos, ...filhos) => {
     const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
@@ -83,18 +84,30 @@ function logoAlava() {
     "M17 77 L41 77 L39 83 L14 83 Z",
     "M12 88 L38 88 L36 94 L9 94 Z",
   ];
-  const texto = (classe, x, tamanho, largura, palavra) =>
-    svg("text", { class: classe, x, y: 86, "font-size": tamanho, textLength: largura, lengthAdjust: "spacingAndGlyphs" }, palavra);
-  return svg("svg", { class: "logo", viewBox: "0 0 500 100", "aria-hidden": "true" },
+  const cortes = [60, 68.5, 77].map((y) => svg("path", { d: `M-4 ${y}h22l-1.5 3.6h-22Z`, fill: "#000" }));
+  const area = { x: -30, y: 0, width: 120, height: 110 };
+  const mascara = svg("mask", { id: "lg-cortes", maskUnits: "userSpaceOnUse", stroke: "none", ...area },
+    svg("rect", { ...area, fill: "#fff" }), ...cortes);
+  const letra = (x, d, atributos = {}) => svg("g", { transform: `translate(${x} 0)` }, svg("path", { d, ...atributos }));
+  const rtc = svg("g", {
+    class: "lg-rtc", transform: "translate(17 0) skewX(-13)",
+    fill: "none", stroke: "currentColor", "stroke-width": 12, "stroke-linejoin": "round",
+  },
+    svg("g", { transform: "translate(238 0)" }, mascara,
+      svg("path", { d: "M6 30V86M6 36H25Q39 36 39 48.5Q39 61 25 61H6M23 61L39 86", mask: "url(#lg-cortes)" })),
+    letra(290, "M0 36H42M21 36V86"),
+    letra(343, "M43 43Q36 36 26 36Q6 36 6 58Q6 80 26 80Q36 80 43 73"));
+  return svg("svg", { class: "logo", viewBox: "0 0 404 100", "aria-hidden": "true" },
     svg("svg", { class: "lg-a", x: 0, y: 6, width: 86, height: 86, viewBox: "0 0 100 100" }, ...a.map((d) => svg("path", { d }))),
-    texto("lg-lava", 80, 78, 135, "lava"),
-    texto("lg-nome", 236, 70, 262, "Hub RTC"));
+    svg("text", { class: "lg-lava", x: 80, y: 86, "font-size": 78, textLength: 135, lengthAdjust: "spacingAndGlyphs" }, "lava"),
+    rtc);
 }
 
 function montarCabecalho() {
   const topo = document.querySelector(".topo");
-  const marca = el(naEntrada ? "span" : "a", { className: "marca" }, logoAlava());
-  marca.setAttribute("aria-label", "Alava Hub RTC");
+  const marca = el(naEntrada ? "span" : "a", { className: "marca" }, logoAlava(),
+    el("span", { className: "significado", textContent: "Reforma Tributária do Consumo" }));
+  marca.setAttribute("aria-label", "Alava RTC: Reforma Tributária do Consumo");
   if (naEntrada) marca.setAttribute("role", "img");
   if (!naEntrada) marca.href = "index.html";
   const tema = el("button", { id: "tema", type: "button", title: "Alternar tema claro/escuro" },

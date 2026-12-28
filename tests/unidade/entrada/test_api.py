@@ -126,7 +126,7 @@ def test_serve_a_tela_web_na_raiz() -> None:
     resposta = cliente(CasoDeUsoFalso()).get("/")
 
     assert resposta.status_code == 200
-    assert "Hub RTC" in resposta.text
+    assert "Alava RTC" in resposta.text
 
 
 def test_resposta_traz_aliquotas_e_memoria_de_calculo() -> None:

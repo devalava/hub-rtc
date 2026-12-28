@@ -12,6 +12,12 @@ da primeira entrada abaixo.
 
 As versões 0.0.1 a 0.6.0 foram numeradas depois, em 01/12/2026, a partir do histórico do git.
 
+## [0.28.1] — 2026-12-28
+
+### Ajustes
+
+- Ícone da aba com o "A" da Alava em todas as telas.
+
 ## [0.28.0] — 2026-12-28
 
 ### Alterado

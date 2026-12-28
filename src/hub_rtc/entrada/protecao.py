@@ -6,6 +6,8 @@ from typing import Any
 
 from fastapi.responses import JSONResponse
 
+from hub_rtc.dominio.perfil import TAMANHO_MAXIMO_DA_FOTO
+
 Mensagem = MutableMapping[str, Any]
 Receber = Callable[[], Awaitable[Mensagem]]
 Enviar = Callable[[Mensagem], Awaitable[None]]
@@ -18,6 +20,8 @@ TAMANHO_MAXIMO_DE_ARQUIVO = 8 * 1024 * 1024
 ENVIOS_DE_ARQUIVO_SIMULTANEOS = 4
 PRAZO_DE_LEITURA_SEGUNDOS = 60
 ROTAS_DE_ARQUIVO = ("/api/documentos/xml", "/api/danfse", "/api/calculos/regime-regular/lote")
+# Fora das rotas de arquivo: a foto tem teto próprio, menor, e não disputa as vagas do XML.
+ROTA_DA_FOTO = "/api/eu/foto"
 # As telas têm script e estilo na própria página; o PDF do DANFSe abre por um endereço blob.
 POLITICA_DE_CONTEUDO = (
     "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
@@ -84,7 +88,9 @@ class Protecao:
             async with self._vagas:
                 await self._limitar(scope, receive, enviar, TAMANHO_MAXIMO_DE_ARQUIVO)
         else:
-            await self._limitar(scope, receive, enviar, TAMANHO_MAXIMO_DO_ENVIO)
+            na_foto = scope["path"] == ROTA_DA_FOTO
+            limite = TAMANHO_MAXIMO_DA_FOTO if na_foto else TAMANHO_MAXIMO_DO_ENVIO
+            await self._limitar(scope, receive, enviar, limite)
 
     async def _limitar(  # noqa: PLR0913, PLR0917 (os três do ASGI mais o limite)
         self, scope: MutableMapping[str, Any], receive: Receber, enviar: Enviar, limite: int

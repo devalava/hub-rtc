@@ -4,14 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Histórico · Alava RTC</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="stylesheet" href="estilo.css">
 <script>(function(){var t;try{t=localStorage.getItem("hubTema")}catch(e){}if(t!=="dark"&&t!=="light")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();</script>
 </head>
 <body>
 <header class="topo"></header>
 <main>
-  <div class="titulo">
+  <div class="titulo titulo-acao">
     <h1>Histórico</h1>
+    <a class="botao principal" href="index.html">
+      <svg class="icone-menu" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Calcular no Regime Regular</a>
   </div>
   <p class="intro">Cálculos feitos no sistema. <span id="quem-ve">Você vê só os seus.</span></p>
   <details class="como">
@@ -19,30 +22,39 @@
     <p>Cada cálculo fica guardado com quem fez, quando e a versão do motor oficial usada. Cálculos que o motor recusou não entram.</p>
   </details>
 
-  <section>
-    <div class="grade">
-      <div>
-        <label for="tipo">Tipo</label>
-        <select id="tipo">
-          <option value="">Todos</option>
-          <option value="regime-regular">Regime Regular</option>
-          <option value="lote">Planilha</option>
-          <option value="simples-nacional">Simples Nacional</option>
-          <option value="apuracao-ibs-cbs">Apuração IBS/CBS</option>
-        </select>
-      </div>
-      <div id="campo-usuario" hidden>
-        <label for="usuario">Usuário</label>
-        <input id="usuario" autocomplete="off" placeholder="Ex.: maria (vazio: todos)">
-      </div>
+  <div id="vista-lista">
+  <div class="barra">
+    <div>
+      <label class="so-leitor" for="procurar">Buscar nos carregados</label>
+      <input id="procurar" type="search" autocomplete="off" placeholder="Buscar nos carregados">
     </div>
+    <div>
+      <label class="so-leitor" for="tipo">Tipo</label>
+      <select id="tipo">
+        <option value="">Todos os tipos</option>
+        <option value="regime-regular">Regime Regular</option>
+        <option value="lote">Planilha</option>
+        <option value="simples-nacional">Simples Nacional</option>
+        <option value="apuracao-ibs-cbs">Apuração IBS/CBS</option>
+      </select>
+    </div>
+    <div id="campo-usuario" hidden>
+      <label class="so-leitor" for="usuario">Usuário</label>
+      <input id="usuario" autocomplete="off" placeholder="Usuário no servidor (vazio: todos)">
+    </div>
+  </div>
+
+  <section>
+    <p id="contagem" class="nota" role="status"></p>
     <div id="erro" role="alert"></div>
-    <div id="lista" class="tabela-rolavel"></div>
+    <div id="lista" class="tabela-rolavel"><p class="vazio">Carregando…</p></div>
     <button id="mais" type="button" hidden>Ver mais antigos</button>
   </section>
+  </div>
 
   <section id="painel-detalhe" hidden>
-    <h2>Cálculo <span id="detalhe-id"></span></h2>
+    <button id="voltar" class="voltar" type="button">← Voltar</button>
+    <h2 tabindex="-1">Cálculo <span id="detalhe-id"></span></h2>
     <div id="detalhe"></div>
     <p class="suave">Recalcular refaz o mesmo pedido agora no motor e compara com o resultado guardado. O recálculo também entra no histórico.</p>
     <button id="recalcular" class="principal" type="button">Recalcular agora</button>
@@ -75,6 +87,8 @@ const LINHAS_DA_PLANILHA_NA_TELA = 8;
 let proximo = null; // de onde continuar a lista
 let aberto = null; // registro aberto no detalhe
 let itens = [];
+let pedidoDaLista = 0; // só a resposta do pedido mais novo vale
+let origem = null; // cálculo aberto e a altura da linha dele na tela, para o "Voltar"
 
 const celula = (texto, props = {}) => el("td", { textContent: texto ?? "", ...props });
 const horario = (iso) => new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "medium" });
@@ -88,19 +102,51 @@ async function lerDoHub(caminho, opcoes) {
 }
 
 // ---------- lista ----------
+const semAcentos = (texto) => String(texto).normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+
+// A busca é feita aqui, só sobre o que já foi carregado (a lista vem do servidor em páginas).
+function achados() {
+  const termo = semAcentos($("procurar").value.trim());
+  if (!termo) return itens;
+  const numero = termo.match(/^#(\d+)$/);
+  if (numero) return itens.filter((i) => String(i.id) === numero[1]);
+  return itens.filter((i) => semAcentos(`${i.id} ${i.usuario} ${TIPOS[i.tipo] || i.tipo} ${i.resumo}`).includes(termo));
+}
+
+function contar(quantos) {
+  const nome = (n) => (n === 1 ? "cálculo" : "cálculos");
+  if (!itens.length) return "";
+  const resto = proximo === null ? "" : " Há mais antigos no servidor: use “Ver mais antigos”.";
+  if ($("procurar").value.trim()) return `${quantos} de ${itens.length} ${nome(itens.length)} ${itens.length === 1 ? "carregado" : "carregados"} ${quantos === 1 ? "combina" : "combinam"} com a busca.${resto}`;
+  return `${itens.length} ${nome(itens.length)}${proximo === null ? "" : " carregados"}.${resto}`;
+}
+
 function desenharLista() {
-  if (!itens.length) {
-    $("lista").replaceChildren(el("p", { className: "suave", textContent: "Nenhum cálculo no histórico ainda." }));
+  const visiveis = achados();
+  $("contagem").textContent = contar(visiveis.length);
+  if (!visiveis.length) {
+    const filtrando = itens.length || $("tipo").value || $("usuario").value.trim();
+    $("lista").replaceChildren(el("p", { className: "vazio",
+      textContent: filtrando ? "Nenhum cálculo com esses filtros." : "Nenhum cálculo no histórico ainda." }));
     return;
   }
-  const cabecalho = ["Quando", "Quem", "Tipo", "Resumo", "Motor", ""];
-  const corpo = itens.map((i) => el("tr", {},
-    celula(horario(i.feito_em)), celula(i.usuario), celula(TIPOS[i.tipo] || i.tipo),
-    celula(i.resumo, { className: "texto" }), celula(i.versao_do_motor),
-    el("td", {}, el("button", { type: "button", textContent: "Abrir", onclick: () => abrir(i.id) }))));
-  $("lista").replaceChildren(el("table", { id: "tabela-historico" },
-    el("thead", {}, el("tr", {}, ...cabecalho.map((t) => el("th", { textContent: t })))), el("tbody", {}, ...corpo)));
-  rotularColunas($("tabela-historico"));
+  const colunas = [["num", "Nº"], ["quando", "Quando"], ["tipo", "Tipo"], ["resumo", "Resumo"], ["quem", "Quem"], ["motor", "Motor"], ["abrir", ""]];
+  const coluna = (nome, ...filhos) => el("td", { className: `c-${nome}` }, ...filhos);
+  const corpo = visiveis.map((i) => {
+    const linha = el("tr", { className: `tipo-${i.tipo}` },
+      coluna("num", String(i.id)), coluna("quando", horario(i.feito_em)),
+      coluna("tipo", el("span", { className: `selo tipo-${i.tipo}`, textContent: TIPOS[i.tipo] || i.tipo })),
+      coluna("resumo", i.resumo ?? ""),
+      coluna("quem", el("span", { className: "quem-fez", title: i.usuario }, avatarDe(i.usuario, "pequeno"),
+        el("span", { className: "nome-de-quem", textContent: i.usuario }))),
+      coluna("motor", i.versao_do_motor ?? ""),
+      coluna("abrir", el("button", { type: "button", textContent: "Abrir", ariaLabel: `Abrir cálculo ${i.id}`, onclick: () => abrir(i.id) })));
+    linha.dataset.id = i.id;
+    return linha;
+  });
+  $("lista").replaceChildren(el("table", { id: "tabela-historico", className: eAdmin ? "" : "so-meus" },
+    el("thead", {}, el("tr", {}, ...colunas.map(([nome, titulo]) => el("th", { className: `c-${nome}`, textContent: titulo })))),
+    el("tbody", {}, ...corpo)));
 }
 
 async function carregar({ continuar = false } = {}) {
@@ -109,13 +155,25 @@ async function carregar({ continuar = false } = {}) {
   if ($("tipo").value) parametros.set("tipo", $("tipo").value);
   if (eAdmin && $("usuario").value.trim()) parametros.set("usuario", $("usuario").value.trim());
   if (continuar && proximo) parametros.set("antes_do_id", proximo);
+  const numeroDoPedido = ++pedidoDaLista;
   try {
     const pagina = await lerDoHub(`/api/historico?${parametros}`);
+    if (numeroDoPedido !== pedidoDaLista) return;
     itens = continuar ? itens.concat(pagina.itens) : pagina.itens;
     proximo = pagina.proximo;
     $("mais").hidden = proximo === null;
     desenharLista();
-  } catch (e) { mostrarErro("erro", e); }
+  } catch (e) {
+    if (numeroDoPedido !== pedidoDaLista) return;
+    mostrarErro("erro", e);
+    if (continuar) return;
+    // Filtro que falhou não pode deixar na tela a lista e a contagem do filtro anterior.
+    itens = [];
+    proximo = null;
+    $("mais").hidden = true;
+    $("contagem").textContent = "";
+    $("lista").replaceChildren();
+  }
 }
 
 // ---------- detalhe ----------
@@ -145,9 +203,27 @@ async function abrir(id) {
   $("json-pedido").textContent = JSON.stringify(pedidoParaMostrar(aberto), null, 2);
   $("json-resposta").textContent = JSON.stringify(aberto.resposta, null, 2);
   $("reabrir").hidden = aberto.tipo !== "apuracao-ibs-cbs";
+  // O detalhe entra no lugar da lista.
+  const linha = document.querySelector(`#tabela-historico tr[data-id="${id}"]`);
+  origem = { id, altura: linha?.getBoundingClientRect().top };
+  $("vista-lista").hidden = true;
   $("painel-detalhe").hidden = false;
-  $("painel-detalhe").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  scrollTo(0, 0);
+  $("painel-detalhe").querySelector("h2").focus({ preventScroll: true });
 }
+
+// Volta à lista como estava: mesmos filtros, mesmas páginas e a mesma linha na mesma altura.
+function voltar() {
+  $("painel-detalhe").hidden = true;
+  $("vista-lista").hidden = false;
+  const linha = document.querySelector(`#tabela-historico tr[data-id="${origem?.id}"]`);
+  if (!linha) return;
+  scrollBy(0, linha.getBoundingClientRect().top - origem.altura);
+  linha.querySelector("button").focus({ preventScroll: true });
+}
+$("voltar").onclick = voltar;
+// A foto chega depois da lista: redesenha para as linhas de quem está usando.
+document.addEventListener("perfil", () => { if (itens.length) desenharLista(); });
 
 // ---------- recalcular ----------
 // Como cada tipo de cálculo é pedido de novo ao Hub.
@@ -180,6 +256,15 @@ function tabelaDeComparacao(antes, agora) {
       celula(diferenca(antes[k] ?? 0, agora[k] ?? 0))))));
 }
 
+function incluirNaLista(item) {
+  if (!item || itens.some((i) => i.id === item.id)) return;
+  const tipo = $("tipo").value;
+  const usuario = eAdmin ? $("usuario").value.trim().toLowerCase() : "";
+  if ((tipo && item.tipo !== tipo) || (usuario && item.usuario.toLowerCase() !== usuario)) return;
+  itens = [item, ...itens];
+  desenharLista();
+}
+
 $("recalcular").onclick = async () => {
   if (!aberto) return;
   $("erro-detalhe").textContent = "";
@@ -201,7 +286,8 @@ $("recalcular").onclick = async () => {
       el("p", { className: igual ? "suave" : "avisos", textContent: veredito }),
       el("p", { className: "suave", textContent: `Motor na época: ${aberto.versao_do_motor} · agora: ${versaoAgora}` }),
       el("div", { className: "tabela" }, rotularColunas(tabelaDeComparacao(antes, agora))));
-    await carregar();
+    // Entra no topo da lista sem recarregar, para não perder as páginas já abertas.
+    incluirNaLista(recente.itens[0]);
   } catch (e) { mostrarErro("erro-detalhe", e); }
   finally { $("recalcular").disabled = false; }
 };
@@ -212,6 +298,7 @@ $("reabrir").onclick = () => {
   window.location.href = "apuracao.html";
 };
 
+$("procurar").oninput = () => { if (itens.length) desenharLista(); };
 $("tipo").onchange = () => carregar();
 $("usuario").onchange = () => carregar();
 $("mais").onclick = () => carregar({ continuar: true });

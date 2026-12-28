@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Configurações · Alava RTC</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="estilo.css">
+<script>(function(){var t;try{t=localStorage.getItem("hubTema")}catch(e){}if(t!=="dark"&&t!=="light")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();</script>
+</head>
+<body>
+<header class="topo"></header>
+<main class="configuracoes">
+
+  <div class="titulo">
+    <h1>Configurações</h1>
+  </div>
+
+  <section id="conta">
+    <h2>Minha conta</h2>
+    <h3>Foto</h3>
+    <div id="foto" class="linha-foto"></div>
+    <input id="arquivo-foto" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Escolher foto" hidden>
+    <p id="msg-foto" class="nota" role="status">Carregando…</p>
+    <h3>Senha</h3>
+    <form id="formulario">
+      <label for="atual">Senha atual</label>
+      <input id="atual" type="password" maxlength="256" autocomplete="current-password" required>
+      <label for="nova">Nova senha (de 10 a 24 caracteres)</label>
+      <input id="nova" type="password" minlength="10" maxlength="64" autocomplete="new-password" required>
+      <label for="repetir">Repita a nova senha</label>
+      <input id="repetir" type="password" minlength="10" maxlength="64" autocomplete="new-password" required>
+      <p id="erro" role="alert"></p>
+      <div id="sucesso" class="sucesso" role="status"></div>
+      <button class="principal" type="submit">Trocar senha</button>
+    </form>
+  </section>
+
+  <section>
+    <h2>Aparência</h2>
+    <fieldset id="temas">
+      <legend>Tema</legend>
+      <label class="marcar"><input type="radio" name="tema" value="light"> Claro</label>
+      <label class="marcar"><input type="radio" name="tema" value="dark"> Escuro</label>
+      <label class="marcar"><input type="radio" name="tema" value="auto"> Automático (segue o computador)</label>
+    </fieldset>
+    <label class="marcar"><input id="brilho" type="checkbox"> Brilho que segue o mouse</label>
+    <p class="nota">Vale só neste navegador.</p>
+  </section>
+
+  <section>
+    <h2>Padrões de cálculo</h2>
+    <p class="nota">UF e município que já vêm preenchidos nas telas de cálculo. Ficam guardados só neste navegador. Os exemplos prontos continuam usando os valores deles.</p>
+    <form id="form-padroes" novalidate>
+      <div class="grade">
+        <div><label for="padrao-uf">UF</label><select id="padrao-uf"></select></div>
+        <div><label for="padrao-municipio">Município (código IBGE, 7 números)</label><input id="padrao-municipio" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="Ex.: 3304557"></div>
+      </div>
+      <p id="erro-padroes" role="alert"></p>
+      <div id="padroes-ok" class="sucesso" role="status"></div>
+      <div class="acoes-lancamento">
+        <button class="principal" type="submit">Salvar padrões</button>
+        <button id="limpar-padroes" type="button">Voltar ao padrão do sistema (RJ, 3304557)</button>
+      </div>
+    </form>
+  </section>
+
+  <section id="usuarios" hidden>
+    <h2>Usuários</h2>
+    <p class="nota">Criar, remover e trocar a senha de quem usa o sistema.</p>
+    <a class="botao" href="admin.html">Abrir Usuários</a>
+  </section>
+
+  <section>
+    <h2>Sistema</h2>
+    <p class="aviso" id="versao"></p>
+  </section>
+
+  <footer class="rodape">
+  <p class="aviso">Simulação com o motor oficial da Receita Federal. Não substitui documento fiscal.</p>
+  <p class="aviso" id="fontes">Código dos motores oficiais: <a href="https://github.com/ReceitaFederal/calculadora-rtc-regime-regular" target="_blank" rel="noopener">Regime Regular</a> · <a href="https://github.com/ReceitaFederal/calculadora-rtc-simples-nacional" target="_blank" rel="noopener">Simples Nacional</a> · <a href="https://github.com/ReceitaFederal/calculadora-rtc-gerador-danfse" target="_blank" rel="noopener">Gerador de DANFSe</a></p>
+  </footer>
+</main>
+
+<script src="comum.js"></script>
+<script>
+// ---------- minha conta ----------
+$("formulario").onsubmit = async (evento) => {
+  evento.preventDefault();
+  $("erro").textContent = "";
+  $("sucesso").textContent = "";
+  if ($("nova").value !== $("repetir").value) {
+    $("erro").textContent = "As duas senhas novas são diferentes.";
+    return;
+  }
+  try {
+    const corpo = await enviarAoHub("/api/eu/senha", { senha_atual: $("atual").value, senha_nova: $("nova").value });
+    guardar("hubToken", corpo.token);
+    $("formulario").reset();
+    $("sucesso").textContent = "Senha trocada. Os outros navegadores precisam entrar de novo.";
+  } catch (e) {
+    $("erro").textContent = e instanceof TypeError ? MENSAGEM_SEM_HUB : e.message;
+  }
+};
+
+// ---------- foto e cor do avatar ----------
+// Para criar, mudar ou tirar uma animação, veja o README, "Foto de perfil, Trocar cor e animações".
+const LADO_DA_FOTO = 256;
+const meuLogin = lembrar("hubUsuario");
+let efeitoAnterior = -1;
+
+const recadoDaFoto = (texto, erro = false) => {
+  $("msg-foto").textContent = texto;
+  $("msg-foto").className = erro ? "mensagem-item" : "nota";
+};
+
+// O avatar novo aparece dentro de um círculo que cresce a partir de um ponto ("0 0" é o canto de cima, à esquerda).
+const revela = (centro) => async (velho, novo) => {
+  const troca = el("span", { className: "av-troca" });
+  velho.replaceWith(troca);
+  troca.append(velho, novo);
+  await novo.animate([{ clipPath: `circle(0% at ${centro})` }, { clipPath: `circle(150% at ${centro})` }],
+    { duration: 650, easing: "ease-in-out" }).finished;
+};
+
+// 64 quadradinhos (8 x 8) da cor nova cobrem o avatar, com o "A" junto, em tempos sorteados; por baixo
+// entra o avatar novo, e eles somem também em tempos sorteados, remontando o "A" aos pedaços.
+const pixela = async (velho, novo) => {
+  const quadros = Array.from({ length: 64 }, () => el("i"));
+  const grade = el("span", { className: "av-pixels" }, ...quadros);
+  grade.style.color = novo.style.backgroundColor;
+  const pisca = (opacidades) => Promise.all(quadros.map((q) => q.animate(opacidades.map((opacity) => ({ opacity })),
+    { duration: 120, delay: Math.random() * 400, fill: "both", easing: "steps(2, end)" }).finished));
+  velho.append(grade);
+  await pisca([0, 1]);
+  novo.append(grade);
+  velho.replaceWith(novo);
+  await pisca([1, 0]);
+  grade.remove();
+};
+
+const EFEITOS = [revela("0 0"), revela("100% 100%"), revela("50% 50%"), pixela];
+
+// Sorteia um efeito, nunca o mesmo da vez anterior (a lista precisa ter pelo menos dois).
+function trocaAnimada(velho, novo) {
+  let n = efeitoAnterior;
+  while (n === efeitoAnterior) n = Math.floor(Math.random() * EFEITOS.length);
+  efeitoAnterior = n;
+  return EFEITOS[n](velho, novo);
+}
+
+// Chama a API do perfil; erro vira exceção com a mensagem do servidor.
+async function chamarPerfil(caminho, opcoes) {
+  const resposta = await pedirAoHub(caminho, opcoes);
+  const corpo = resposta.status === 204 ? null : await resposta.json().catch(() => null);
+  if (!resposta.ok) throw new Error(corpo?.erro || "Não foi possível salvar. Tente de novo.");
+  return corpo;
+}
+const motivo = (e) => (e instanceof TypeError ? MENSAGEM_SEM_HUB : e.message);
+
+function botaoDeCor() {
+  const giro = el("span", { className: "giro", textContent: "↻" });
+  giro.setAttribute("aria-hidden", "true");
+  const botao = el("button", { type: "button", id: "trocar-cor" }, "Trocar cor", giro);
+  botao.onclick = async () => {
+    const anima = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    botao.disabled = true;
+    recadoDaFoto("");
+    try {
+      if (anima) giro.animate([{ rotate: "0deg" }, { rotate: "360deg" }], { duration: 600, easing: "ease-in-out" });
+      // Números diferentes podem cair na mesma cor da paleta: pede outro (até 6 vezes) para a cor sempre mudar.
+      const atual = fundoDoAvatar(meuPerfil.cor, meuLogin);
+      let cor, repetidos = 0;
+      do ({ cor } = await chamarPerfil("/api/eu/cor", { method: "POST" }));
+      while (fundoDoAvatar(cor, meuLogin) === atual && repetidos++ < 6);
+      const antigo = $("foto").querySelector(".avatar");
+      meuPerfil = { ...meuPerfil, cor };
+      // A animação é enfeite: se falhar, a cor nova entra mesmo assim.
+      if (anima) await trocaAnimada(antigo, avatarDe(meuLogin, "grande")).catch(() => {});
+      publicarPerfil(meuPerfil);
+      $("trocar-cor").focus();
+    } catch (e) {
+      botao.disabled = false;
+      recadoDaFoto(motivo(e), true);
+    }
+  };
+  return botao;
+}
+
+// Corta o meio da imagem num quadrado de 256 px antes de enviar: o envio fica leve.
+async function reduzir(arquivo) {
+  const imagem = await createImageBitmap(arquivo).catch(() => null);
+  if (!imagem) throw new Error("Não consegui ler essa imagem. Use JPG, PNG ou WebP.");
+  const lado = Math.min(imagem.width, imagem.height);
+  const tela = el("canvas", { width: LADO_DA_FOTO, height: LADO_DA_FOTO });
+  const pincel = tela.getContext("2d");
+  pincel.fillStyle = "#fff"; // fundo branco para PNG transparente
+  pincel.fillRect(0, 0, LADO_DA_FOTO, LADO_DA_FOTO);
+  pincel.drawImage(imagem, (imagem.width - lado) / 2, (imagem.height - lado) / 2, lado, lado, 0, 0, LADO_DA_FOTO, LADO_DA_FOTO);
+  const pronta = await new Promise((resolver) => tela.toBlob(resolver, "image/jpeg", 0.9));
+  if (!pronta) throw new Error("Não consegui preparar a imagem.");
+  return pronta;
+}
+
+function desenharFoto() {
+  const temFoto = Boolean(meuPerfil?.tem_foto);
+  const botoes = [];
+  if (meuPerfil) {
+    botoes.push(el("button", { type: "button", textContent: "Enviar foto", onclick: () => $("arquivo-foto").click() }));
+    if (!temFoto) botoes.push(botaoDeCor());
+    else botoes.push(el("button", { type: "button", textContent: "Remover", onclick: removerFoto }));
+  }
+  $("foto").replaceChildren(avatarDe(meuLogin, "grande"), ...botoes);
+}
+
+async function removerFoto() {
+  if (!confirm("Remover a sua foto?")) return;
+  try {
+    await chamarPerfil("/api/eu/foto", { method: "DELETE" });
+    publicarPerfil({ ...meuPerfil, tem_foto: false, foto: "" });
+    recadoDaFoto("Foto removida.");
+  } catch (e) { recadoDaFoto(motivo(e), true); }
+}
+
+$("arquivo-foto").onchange = async () => {
+  const arquivo = $("arquivo-foto").files[0];
+  $("arquivo-foto").value = "";
+  if (!arquivo) return;
+  recadoDaFoto("Enviando…");
+  try {
+    const imagem = await reduzir(arquivo);
+    await chamarPerfil("/api/eu/foto", { method: "PUT", headers: { "Content-Type": imagem.type }, body: imagem });
+    publicarPerfil({ ...meuPerfil, tem_foto: true, foto: URL.createObjectURL(imagem) });
+    recadoDaFoto("Foto salva.");
+  } catch (e) { recadoDaFoto(motivo(e), true); }
+};
+
+document.addEventListener("perfil", desenharFoto);
+desenharFoto();
+perfilPronto.then(() => {
+  desenharFoto();
+  recadoDaFoto(meuPerfil ? "" : "Não consegui carregar a foto e a cor neste servidor.");
+});
+
+// ---------- aparência ----------
+const marcarTema = () => {
+  for (const opcao of $("temas").querySelectorAll("input")) opcao.checked = opcao.value === temaDaTela.escolha();
+};
+$("temas").onchange = (evento) => temaDaTela.aplicar(evento.target.value);
+document.addEventListener("tema", marcarTema);
+marcarTema();
+$("brilho").checked = lembrar("hubBrilho") !== "0";
+$("brilho").onchange = () => guardar("hubBrilho", $("brilho").checked ? "" : "0");
+
+// ---------- padrões de cálculo ----------
+// Os dois primeiros números do código IBGE do município são os do estado.
+const CODIGOS_DAS_UFS = Object.fromEntries("AC:12 AL:27 AP:16 AM:13 BA:29 CE:23 DF:53 ES:32 GO:52 MA:21 MT:51 MS:50 MG:31 PA:15 PB:25 PR:41 PE:26 PI:22 RJ:33 RN:24 RS:43 RO:11 RR:14 SC:42 SP:35 SE:28 TO:17".split(" ").map((par) => par.split(":")));
+$("padrao-uf").append(el("option", { value: "", textContent: "Padrão do sistema" }),
+  ...Object.keys(CODIGOS_DAS_UFS).sort().map((uf) => el("option", { value: uf, textContent: uf })));
+$("padrao-uf").value = lembrar("hubUF");
+$("padrao-municipio").value = lembrar("hubMunicipio");
+
+const salvarPadroes = (uf, municipio, mensagem) => {
+  guardar("hubUF", uf);
+  guardar("hubMunicipio", municipio);
+  const gravou = lembrar("hubUF") === uf && lembrar("hubMunicipio") === municipio;
+  $("erro-padroes").textContent = gravou ? "" : "O navegador não deixou guardar. Confira se ele bloqueia dados de sites.";
+  $("padroes-ok").textContent = gravou ? mensagem : "";
+};
+$("form-padroes").onsubmit = (evento) => {
+  evento.preventDefault();
+  const uf = $("padrao-uf").value;
+  const municipio = $("padrao-municipio").value.trim();
+  let erro = "";
+  if (!uf || !municipio) erro = "Informe a UF e o município, ou volte ao padrão do sistema.";
+  else if (!/^\d{7}$/.test(municipio)) erro = "O código do município tem 7 números.";
+  else if (!municipio.startsWith(CODIGOS_DAS_UFS[uf])) erro = `O código de um município de ${uf} começa com ${CODIGOS_DAS_UFS[uf]}.`;
+  if (erro) {
+    $("padroes-ok").textContent = "";
+    $("erro-padroes").textContent = erro;
+    return;
+  }
+  salvarPadroes(uf, municipio, "Padrões salvos neste navegador.");
+};
+$("limpar-padroes").onclick = () => {
+  $("padrao-uf").value = "";
+  $("padrao-municipio").value = "";
+  salvarPadroes("", "", "As telas voltam a começar com RJ, 3304557.");
+};
+
+// ---------- usuários ----------
+// Só para administradores e só no Hub: no Pages a tela de administração não existe.
+$("usuarios").hidden = !(!noPages && lembrar("hubAdmin") === "1");
+prepararServidor(() => {});
+</script>
+</body>
+</html>

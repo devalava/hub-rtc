@@ -306,7 +306,7 @@ def criar_app(  # noqa: PLR0913, PLR0917 (opções da aplicação)
         app.add_middleware(
             CORSMiddleware,
             allow_origins=list(origens_permitidas),
-            allow_methods=["GET", "POST"],
+            allow_methods=["GET", "POST", "PUT", "DELETE"],
             allow_headers=["Content-Type", "Authorization"],
         )
     app.add_exception_handler(ErroDoHub, _responder_erro_do_hub)

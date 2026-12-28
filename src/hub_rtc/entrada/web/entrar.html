@@ -4,14 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Entrar · Alava RTC</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="stylesheet" href="estilo.css">
 <script>(function(){var t;try{t=localStorage.getItem("hubTema")}catch(e){}if(t!=="dark"&&t!=="light")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();</script>
 </head>
-<body>
+<body class="tela-entrar">
 <header class="topo so-marca"></header>
 <main class="entrada">
 
-  <h1>Entrar</h1>
+  <h1 class="so-leitor">Entrar</h1>
+  <p class="chamada">Entre para acessar o sistema</p>
 
   <section id="servidor" hidden>
     <h2>Servidor da API</h2>
@@ -20,18 +22,24 @@
   </section>
 
   <form id="formulario">
-    <section>
+    <section class="caixa">
       <label for="usuario">Usuário</label>
-      <input id="usuario" maxlength="32" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+      <div class="com-icone">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6"/></svg>
+        <input id="usuario" maxlength="32" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Seu usuário" required>
+      </div>
       <label for="senha">Senha</label>
-      <input id="senha" type="password" maxlength="256" autocomplete="current-password" required>
+      <div class="com-icone">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v10H6zM9 11V7a3 3 0 0 1 6 0v4"/></svg>
+        <input id="senha" type="password" maxlength="256" autocomplete="current-password" placeholder="Sua senha" required>
+      </div>
+      <details class="mais">
+        <summary>Esqueci a senha</summary>
+        <p>Peça a um administrador do sistema para definir uma senha nova na tela Usuários.</p>
+      </details>
+      <p id="erro" role="alert"></p>
+      <button id="entrar" class="principal" type="submit">Entrar</button>
     </section>
-    <details class="mais">
-      <summary>Esqueci a senha</summary>
-      <p>Peça a um administrador do sistema para definir uma senha nova na tela Usuários.</p>
-    </details>
-    <p id="erro" role="alert"></p>
-    <button id="entrar" class="principal" type="submit">Entrar</button>
   </form>
 
   <footer class="rodape">

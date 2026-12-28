@@ -246,7 +246,7 @@ que sobrevive a `docker compose up --build`. **Apagar esse volume** (`docker com
 apaga os usuários e desconecta todo mundo. Quem entra recebe uma sessão de 12 horas
 (`HUB_RTC_VALIDADE_SESSAO_HORAS` no `.env`); depois disso é só entrar de novo.
 
-**Minha senha:** clicando no nome de usuário, no topo, cada pessoa troca a própria senha.
+**Minha senha:** clicando no nome de usuário, no topo, cada pessoa abre **Configurações** e troca a própria senha.
 Trocar a senha (por qualquer caminho) encerra as sessões abertas daquele usuário. Quem esqueceu
 pede ao administrador uma senha nova.
 
@@ -270,6 +270,162 @@ liberar um bloqueio antes da hora.
 
 O Hub confere no máximo 4 senhas ao mesmo tempo; as outras esperam na fila, para uma rajada de
 logins não derrubar o container por falta de memória.
+
+## Telas: menu, tema e Configurações
+
+As telas são HTML, CSS e JavaScript puros, sem framework e sem passo de compilação, em
+`src/hub_rtc/entrada/web/`. Cada tela é um `.html`; o que é comum a todas fica em dois arquivos:
+
+| Arquivo | O que tem |
+| --- | --- |
+| `comum.js` | menu, barra do topo, tema, brilho do mouse, avatar, sessão e pedidos ao servidor |
+| `estilo.css` | cores (no começo, `:root` para o claro e `[data-theme=dark]` para o escuro), menu, blocos, tabelas, celular e impressão |
+
+A versão que roda no Docker é copiada na construção da imagem: depois de mexer, rode
+`docker compose up -d --build --no-deps --wait hub` e recarregue com Ctrl+F5.
+
+**Menu.** A lista de itens é a constante `MENU`, em `comum.js`: cada grupo tem `nome` e `itens`,
+e cada item tem `pagina` (o arquivo), `nome` e `desenho` (o ícone, um caminho SVG numa área de
+24 por 24). Para incluir uma tela, crie o `.html` (copie uma simples, como `consulta.html`) e
+acrescente o item. "Configurações" e "Usuários" são montados à parte, em `montarCabecalho`.
+Até 760 px de largura o menu vira o botão **Menu** (`prepararMenuDoCelular`; no `estilo.css`,
+`@media screen and (max-width: 760px)`).
+
+**Tema.** O clique no botão do topo alterna claro e escuro; o mouse em cima (ou a seta para
+baixo) abre Claro, Escuro e Automático; no toque, o toque abre as opções. Está em
+`prepararTema`, em `comum.js`. A escolha fica no navegador (`localStorage`, chave `hubTema`) e o
+resultado vai no atributo `data-theme` da página. A linha `<script>` no começo de cada `.html`
+aplica o tema antes de a tela aparecer: ao criar uma tela, copie-a junto. A velocidade da troca é
+`animation-duration` em `::view-transition-old(root)`, no `estilo.css`.
+
+**Brilho do mouse.** `prepararBrilho` (`comum.js`) e o trecho "brilho do mouse" do `estilo.css`;
+a força da cor são `--brilho` e `--brilho-cartao`. Desliga em Configurações (chave `hubBrilho`).
+
+**Configurações** (`configuracoes.html`):
+
+- **Minha conta:** foto, cor e senha.
+- **Aparência:** tema e brilho.
+- **Padrões de cálculo:** UF e município já preenchidos nas telas que têm esses campos. Ficam só
+  naquele navegador (chaves `hubUF` e `hubMunicipio`; quem aplica é `aplicarPadroes`, em
+  `comum.js`). Os exemplos prontos continuam usando os valores deles.
+- **Usuários:** aparece só para administrador e só no Hub (no Pages a tela não é publicada).
+- **Sistema:** a versão.
+
+O endereço antigo `conta.html` redireciona para Configurações.
+
+## Foto de perfil, Trocar cor e animações
+
+### Como funciona para quem usa
+
+Em **Configurações → Minha conta → Foto**: **Enviar foto** troca o avatar pela imagem (o meio
+dela, num quadrado) e **Remover** volta ao "A". Sem foto aparecem o "A" da Alava num fundo
+colorido e o botão **Trocar cor ↻**, que sorteia outra cor com uma animação.
+
+### Onde está cada parte
+
+| O que | Arquivo | Nome no código |
+| --- | --- | --- |
+| Desenho do avatar (foto ou "A" e cor) | `web/comum.js` | `avatarDe`, `DESENHO_DO_A` |
+| "A" em 3D (sombras e beira) | `web/comum.js` | `letraDoAvatar` |
+| Cores de fundo | `web/comum.js` | `PALETA_DO_AVATAR`, `CORES_DO_AVATAR`, `fundoDoAvatar` |
+| Leitura do perfil e da foto | `web/comum.js` | `carregarPerfil`, `publicarPerfil` |
+| Botões, redução da foto e a voltinha do ↻ | `web/configuracoes.html` | `desenharFoto`, `reduzir`, `botaoDeCor` |
+| Animações | `web/configuracoes.html` | `revela`, `pixela`, `EFEITOS`, `trocaAnimada` |
+| Estilo | `web/estilo.css` | `.avatar`, `.linha-foto`, `.av-troca`, `.av-pixels`, `.giro` |
+| Rotas | `entrada/api_perfil.py` | `criar_roteador_perfil` |
+| Sorteio da cor e tipos de imagem aceitos | `dominio/perfil.py` | `sortear_cor`, `tipo_da_imagem`, `TAMANHO_MAXIMO_DA_FOTO` |
+| Regras de cada ação | `casos_de_uso/gerenciar_perfil.py` | `GerenciarPerfil` |
+| Guarda em disco | `adaptadores/usuarios_em_arquivo.py` | `salvar_foto`, `apagar_foto`, `trocar_cor` |
+
+Os caminhos que começam em `web/` ficam em `src/hub_rtc/entrada/`; os demais, em `src/hub_rtc/`.
+
+Rotas do servidor (todas pedem a sessão e valem só para quem está conectado):
+
+| Rota | O que faz |
+| --- | --- |
+| `GET /api/eu/perfil` | devolve `cor`, `tem_foto` e `foto_versao` |
+| `GET`, `PUT`, `DELETE /api/eu/foto` | lê, troca e apaga a foto (o `PUT` recebe a imagem JPG, PNG ou WebP, até 1 MB) |
+| `POST /api/eu/cor` | sorteia outra cor e devolve `{"cor": número}` |
+
+A cor é um número de 100 a 459. A tela tira 100 e usa o resto da divisão por 16 para escolher uma
+das cores de `PALETA_DO_AVATAR`: escuro, claro, azul claro, ciano, rosa-choque, vermelho vivo, verde
+vibrante, lilás e as oito de `CORES_DO_AVATAR`. O "A" é sempre branco. Se o número sorteado cair na
+cor que já está na tela, `botaoDeCor` pede outro (até 6 vezes). Sem cor guardada, ela sai do nome de
+usuário (`CORES_DO_AVATAR`).
+
+**Como acrescentar ou tirar uma cor:** edite `PALETA_DO_AVATAR` (ou `CORES_DO_AVATAR`, que entra no
+fim dela) em `comum.js`. O tamanho da lista é calculado sozinho. Mudar o tamanho ou a ordem muda a
+cor que cada pessoa já tinha escolhido.
+
+A foto e a cor escolhida
+aparecem só para a própria pessoa; no Histórico, os colegas ficam com a cor do nome.
+
+**Onde ficam os dados:** no volume `hub-dados`, o mesmo dos usuários. A cor e o nome do arquivo da
+foto vão no cadastro de cada usuário (o JSON); as imagens ficam na pasta `fotos/`, ao lado dele,
+com nomes sorteados. O backup do volume leva tudo; remover o usuário apaga a foto dele.
+
+### Como a troca de cor acontece
+
+1. O clique gira o ↻ e pede a cor nova ao servidor.
+2. `trocaAnimada` recebe o avatar antigo e o novo e sorteia um efeito de `EFEITOS`, nunca o mesmo
+   da vez anterior.
+3. Terminado o efeito, `publicarPerfil` redesenha o bloco **Foto** e o avatar do topo.
+
+Os efeitos, feitos com `element.animate` (a Web Animations API, do próprio navegador):
+
+- `revela("0 0")`: o avatar novo fica por cima do antigo e aparece dentro de um círculo que
+  cresce (`clip-path`) a partir do canto de cima, à esquerda.
+- `revela("100% 100%")`: o mesmo, a partir do canto de baixo, à direita.
+- `revela("50% 50%")`: o mesmo, a partir do meio.
+- `pixela`: 64 quadradinhos (8 × 8) da cor nova cobrem o avatar, com o "A" junto, em tempos
+  sorteados; o avatar novo entra por baixo e eles somem, também sorteados, remontando o "A".
+
+Quem pede menos movimento no sistema (`prefers-reduced-motion`) vê a cor trocar na hora.
+
+### O "A" em 3D
+
+Vale só para o avatar sem foto; as logos não mudam. O desenho usa um filtro SVG em
+`letraDoAvatar`: duas `sombra(dx, dy, desfoque, opacidade)` (mais opacidade ou desfoque dá mais
+volume) e a "beira", uma sombra por dentro (`#1d2b4a`, `flood-opacity`). Cada avatar gera um `id`
+de filtro próprio.
+
+### Como alterar uma animação
+
+- **Velocidade:** mude `duration` (milissegundos). Em `revela` é o tempo do círculo; em `pixela`,
+  `duration` é o de cada quadradinho e `delay` espalha o começo; em `botaoDeCor` é o giro do ↻.
+- **Ponto de partida do círculo:** mude o texto passado a `revela`; `revela("100% 0")` é o canto
+  de cima, à direita.
+- **Tamanho dos quadradinhos:** em `pixela`, 64 é o total; em `.av-pixels`, os dois
+  `repeat(8, 1fr)` são linhas e colunas. Os dois precisam combinar (ex.: 36 e `repeat(6, 1fr)`).
+
+### Como criar uma animação
+
+Em `configuracoes.html`, escreva uma função que receba o avatar antigo (`velho`) e o novo
+(`novo`), anime com `element.animate(...)`, só termine quando a animação acabar
+(`await ....finished`) e coloque o nome dela em `EFEITOS`. Exemplo, um esmaecimento:
+
+```js
+const esmaece = async (velho, novo) => {
+  const troca = el("span", { className: "av-troca" }); // os dois no mesmo lugar
+  velho.replaceWith(troca);
+  troca.append(velho, novo);
+  await novo.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600 }).finished;
+};
+
+const EFEITOS = [revela("0 0"), revela("100% 100%"), revela("50% 50%"), pixela, esmaece];
+```
+
+### Como tirar uma animação
+
+Apague o nome dela da lista `EFEITOS` (e a função, se mais ninguém usar). Deixe pelo menos
+**duas**: com uma só, a regra de não repetir trava a página.
+
+### Como testar
+
+Entre no sistema, abra **Configurações** e clique em **Trocar cor** algumas vezes. Para ver um
+efeito só, deixe na lista duas cópias dele (`[pixela, pixela]`) enquanto experimenta. Confira
+também o console do navegador (F12) e volte a lista ao normal. Depois rode os testes (seção
+Desenvolvimento).
 
 ## Subir o Hub e os motores
 
@@ -304,9 +460,9 @@ Para o funcionário testar:
 3. O funcionário abre `https://<usuario>.github.io/<repositorio>/`, informa o endereço do
    Hub uma vez, no campo "Servidor da API" (fica lembrado no navegador). Trocar o endereço encerra a sessão.
 
-Endereço atual dos testes: tela em <https://mauricioscc.github.io/hub-rtc/>, Hub em
-`https://office-mscx.tailbf5033.ts.net`, publicado pelo Tailscale Funnel a partir do PC
-do desenvolvedor (`tailscale funnel --bg 8000`; para desligar: `tailscale funnel --https=443 off`).
+Endereço atual dos testes: tela em <https://mauricioscc.github.io/hub-rtc/>, Hub no
+endereço gravado em `HUB_PADRAO` (`src/hub_rtc/entrada/web/comum.js`), publicado pelo Tailscale
+Funnel a partir do PC do desenvolvedor (`tailscale funnel --bg 8000`; para desligar: `tailscale funnel --https=443 off`).
 O Hub só responde enquanto esse PC e o Docker estiverem ligados.
 Atenção: em computadores que fazem parte da rede Tailscale do desenvolvedor, o nome do Hub
 resolve para um IP da rede privada e o navegador bloqueia a chamada vinda do Pages
@@ -351,6 +507,6 @@ Decisões registradas em [docs/adr](docs/adr).
 
 ## Licença
 
-[MIT](LICENSE). Os motores da Receita Federal usados pelo Hub são projetos separados,
+Uso interno da Alava; todos os direitos reservados. Os motores da Receita Federal usados pelo Hub são projetos separados,
 compilados das tags oficiais sem alteração (ver [ADR001](docs/adr/ADR001-nao-fazer-fork-dos-motores.md)),
 e seguem as licenças dos seus próprios repositórios.

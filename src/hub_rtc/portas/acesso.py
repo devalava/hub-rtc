@@ -1,6 +1,7 @@
 from typing import Protocol
 
 from hub_rtc.dominio.acesso import Sessao, Usuario
+from hub_rtc.dominio.perfil import Perfil
 
 
 class RepositorioDeUsuarios(Protocol):
@@ -23,6 +24,20 @@ class RepositorioDeUsuarios(Protocol):
     def definir_admin(self, nome: str, admin: bool) -> None: ...
 
     def remover(self, nome: str) -> None: ...
+
+
+class RepositorioDePerfis(Protocol):
+    """Quem guarda a foto e a cor de cada usuário, e apaga as duas junto com ele."""
+
+    def perfil(self, nome: str) -> Perfil: ...
+
+    def foto(self, nome: str) -> bytes | None: ...
+
+    def salvar_foto(self, nome: str, dados: bytes) -> None: ...
+
+    def apagar_foto(self, nome: str) -> None: ...
+
+    def trocar_cor(self, nome: str) -> int: ...
 
 
 class EmissorDeSessoes(Protocol):

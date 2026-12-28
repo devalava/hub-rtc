@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Usuários · Alava RTC</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="stylesheet" href="estilo.css">
 <script>(function(){var t;try{t=localStorage.getItem("hubTema")}catch(e){}if(t!=="dark"&&t!=="light")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();</script>
 </head>
@@ -111,7 +112,8 @@ function linha(u) {
 async function recarregar() {
   const usuarios = await chamar("/api/admin/usuarios", "GET");
   const cabecalho = el("tr", {}, ...["Usuário", "Papel", ""].map((t) => el("th", { textContent: t })));
-  $("lista").replaceChildren(el("table", {}, el("thead", {}, cabecalho), el("tbody", {}, ...usuarios.map(linha))));
+  // Em tela estreita cada usuário vira um cartão (estilo.css).
+  $("lista").replaceChildren(rotularColunas(el("table", {}, el("thead", {}, cabecalho), el("tbody", {}, ...usuarios.map(linha)))));
 }
 
 let usuarioDaSenha = "";

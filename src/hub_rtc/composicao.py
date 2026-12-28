@@ -31,6 +31,7 @@ from hub_rtc.casos_de_uso.consultar_empresa import ConsultarEmpresa
 from hub_rtc.casos_de_uso.consultar_situacoes_tributarias import ConsultarSituacoesTributarias
 from hub_rtc.casos_de_uso.entrar import Entrar
 from hub_rtc.casos_de_uso.gerar_danfse import GerarDanfse
+from hub_rtc.casos_de_uso.gerenciar_perfil import GerenciarPerfil
 from hub_rtc.casos_de_uso.historico import ConsultarHistorico, RegistrarNoHistorico
 from hub_rtc.casos_de_uso.identificar import Identificar
 from hub_rtc.casos_de_uso.ler_documento_fiscal import LerDocumentoFiscal
@@ -57,6 +58,7 @@ from hub_rtc.entrada.api_documento import criar_roteador_documento
 from hub_rtc.entrada.api_empresa import criar_roteador_empresa
 from hub_rtc.entrada.api_historico import criar_roteador_historico
 from hub_rtc.entrada.api_lote import criar_roteador_lote
+from hub_rtc.entrada.api_perfil import criar_roteador_perfil
 from hub_rtc.entrada.api_simples import criar_roteador_simples
 from hub_rtc.versao import versao_do_hub
 
@@ -102,6 +104,7 @@ def _com_acesso(
             entrar, exigir_login, TrocarPropriaSenha(usuarios, sessoes, tentativas)
         ),
         criar_roteador_admin(administrar, exigir_admin),
+        criar_roteador_perfil(GerenciarPerfil(usuarios), exigir_login),
         criar_roteador_historico(ConsultarHistorico(historico), exigir_login),
     ]
 

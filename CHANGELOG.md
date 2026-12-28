@@ -12,6 +12,59 @@ da primeira entrada abaixo.
 
 As versões 0.0.1 a 0.6.0 foram numeradas depois, em 01/12/2026, a partir do histórico do git.
 
+## [0.28.2] — 2026-12-28
+
+### Removido
+
+- Licença MIT do repositório: o código passa a ser de uso interno da Alava. Os motores da Receita Federal seguem com as licenças deles.
+
+## [0.28.1] — 2026-12-28
+
+### Ajustes
+
+- Ícone da aba com o "A" da Alava em todas as telas.
+
+## [0.28.0] — 2026-12-28
+
+### Alterado
+
+- Sem foto, o "A" do avatar ganha um 3D suave (sombras e borda arredondada).
+- Na animação de pixels da **Trocar cor ↻**, o "A" também se desmancha e se remonta.
+- **Trocar cor ↻** passa a sortear entre 16 cores, com fundo escuro, claro e tons mais vivos (azul
+  claro, ciano, rosa-choque, vermelho, verde e lilás). Quem já tinha cor escolhida pode ver outra.
+
+## [0.27.0] — 2026-12-28
+
+### Adicionado
+
+- Foto de perfil em **Configurações**: enviar, remover e, sem foto, o "A" da Alava em fundo colorido.
+- **Trocar cor ↻**, com quatro animações sorteadas, desligadas para quem reduz animações no sistema.
+- Tutorial no README: menu, tema, Configurações, foto de perfil e como alterar ou criar animações.
+
+### Alterado
+
+- Visual novo em todas as telas, no padrão dos outros sistemas da Alava: paleta azul-marinho e
+  azul, cartões arredondados e tela de entrada centralizada.
+- O menu passa para a lateral, com ícones e grupos (Calcular, Empresa e Ferramentas). No celular
+  um botão **Menu** abre a lista inteira.
+- Na barra de cima ficam o tema, o seu usuário (clique para trocar a senha) e o Sair.
+- O botão de tema: clique troca entre claro e escuro, com transição suave; com o mouse em cima
+  (ou seta para baixo) abre **Claro**, **Escuro** e **Automático** (segue o computador). No
+  celular, o toque abre essas opções.
+- Com o mouse, um brilho azul bem leve acompanha o cursor no fundo e passa para dentro do bloco
+  em que ele está; no Histórico, a linha acende na cor do tipo. Não aparece no toque, na impressão
+  nem com "reduzir movimento" ligado.
+
+### Adicionado
+
+- Tela **Configurações** (no menu): trocar a senha, escolher o tema, ligar ou desligar o brilho do
+  mouse, guardar UF e município padrão neste navegador, ver a versão e, para administradores, abrir
+  Usuários. O link antigo de "Minha conta" leva para ela.
+- Histórico: busca no que já está carregado na lista, número do cálculo, selo colorido por tipo,
+  avatar de quem fez e o botão **Calcular no Regime Regular**. O cálculo aberto aparece no lugar
+  da lista, com **Voltar** (filtros e posição ficam como estavam), e recalcular não recarrega a
+  lista. Em telas estreitas a lista fica compacta.
+
 ## [0.26.0] — 2026-12-28
 
 ### Alterado

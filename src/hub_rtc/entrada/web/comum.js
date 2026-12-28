@@ -32,24 +32,50 @@ async function pedirAoHub(caminho, opcoes = {}) {
   return resposta;
 }
 
-// ---------- cabeçalho ----------
-// Um só, montado aqui: cada HTML traz apenas <header class="topo">, com a altura já reservada no CSS.
-// "antes" e "depois" são a parte do nome que some na tela estreita.
+// ---------- cabeçalho e menu ----------
+// Um só, montado aqui: cada HTML traz apenas <header class="topo">. O menu lateral entra antes dele,
+// e o espaço dos dois já é reservado no CSS.
 const MENU = [
-  { nome: "Calcular", abas: [
-    { pagina: "index.html", antes: "Regime ", nome: "Regular" },
-    { pagina: "lote.html", nome: "Planilha" },
-    { pagina: "simples.html", nome: "Simples", depois: " Nacional" },
+  { nome: "Calcular", itens: [
+    { pagina: "index.html", nome: "Regime Regular", desenho: "M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01" },
+    { pagina: "lote.html", nome: "Planilha", desenho: "M4 4h16v16H4zM4 10h16M10 4v16" },
+    { pagina: "simples.html", nome: "Simples Nacional", desenho: "M4 10l2-6h12l2 6M5 10v10h14V10M9 20v-5h6v5" },
   ] },
-  { nome: "Empresa", abas: [
-    { pagina: "apuracao.html", nome: "Apuração" },
-    { pagina: "comparativo.html", nome: "Comparar Simples" },
+  { nome: "Empresa", itens: [
+    { pagina: "apuracao.html", nome: "Apuração", desenho: "M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-3" },
+    { pagina: "comparativo.html", nome: "Comparar Simples", desenho: "M12 4v16M5 7h14M5 7l-3 7h6zM19 7l-3 7h6zM8 20h8" },
   ] },
-  { nome: "Consulta", pagina: "consulta.html" },
-  { nome: "DANFSe", pagina: "danfse.html" },
-  { nome: "Histórico", pagina: "historico.html" },
+  { nome: "Ferramentas", itens: [
+    { pagina: "consulta.html", nome: "Consulta", desenho: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4" },
+    { pagina: "danfse.html", nome: "DANFSe", desenho: "M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5" },
+    { pagina: "historico.html", nome: "Histórico", desenho: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2" },
+  ] },
 ];
+const DESENHO_CONFIGURACOES = "M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4";
+const DESENHO_USUARIOS = "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2 20c1-4 3.5-5 7-5s6 1 7 5M16 4.5a3.5 3.5 0 0 1 0 6.5M18 15c2 .6 3.3 2.3 4 5";
+// O "A" da Alava, usado na logo e no avatar.
+const DESENHO_DO_A = [
+  "M50 6 Q56 4 60 9 L90 90 Q91 94 86 94 L74 94 Q70 94 69 90 L46 24 Z",
+  "M50 6 L58 12 L38 60 L26 60 Z",
+  "M22 66 L44 66 L42 72 L19 72 Z",
+  "M17 77 L41 77 L39 83 L14 83 Z",
+  "M12 88 L38 88 L36 94 L9 94 Z",
+];
+// Fundos do "A" branco. Sem cor escolhida, o login escolhe um destes, sempre o mesmo para a mesma pessoa.
+const CORES_DO_AVATAR = ["#1d6fa5", "#2e7d4f", "#6b3fa0", "#a1501b", "#a23b62", "#0f766e", "#4652b0", "#7a5c0f"];
+// Cores do "Trocar cor": escuro, claro, azul claro, ciano, rosa-choque, vermelho, verde, lilás e as de cima.
+const PALETA_DO_AVATAR = ["#343538", "#dfe1e7", "#4aa8ff", "#00b8d4", "#ff2d8a", "#e8262d", "#14b85a", "#a97cf0",
+  ...CORES_DO_AVATAR];
+let meuPerfil = null; // {cor, tem_foto, foto_versao, foto: "blob:…"}; null = o servidor não informou
 const PAGINA = location.pathname.split("/").pop() || "index.html";
+let filtrosDoAvatar = 0; // cada avatar tem o seu filtro, com id próprio
+
+function svg(tag, atributos, ...filhos) {
+  const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [nome, valor] of Object.entries(atributos)) e.setAttribute(nome, valor);
+  e.append(...filhos);
+  return e;
+}
 
 function icone(classe, ...formas) {
   const svg = (tag, atributos) => {
@@ -71,19 +97,6 @@ function ligacao(pagina, atual, ...filhos) {
 // Logo "Alava RTC", com as medidas da logo do Alava Finance. O RTC é desenhado em traço,
 // inclinado como o A, com os três cortes do A repetidos no R.
 function logoAlava() {
-  const svg = (tag, atributos, ...filhos) => {
-    const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
-    for (const [nome, valor] of Object.entries(atributos)) e.setAttribute(nome, valor);
-    e.append(...filhos);
-    return e;
-  };
-  const a = [
-    "M50 6 Q56 4 60 9 L90 90 Q91 94 86 94 L74 94 Q70 94 69 90 L46 24 Z",
-    "M50 6 L58 12 L38 60 L26 60 Z",
-    "M22 66 L44 66 L42 72 L19 72 Z",
-    "M17 77 L41 77 L39 83 L14 83 Z",
-    "M12 88 L38 88 L36 94 L9 94 Z",
-  ];
   const cortes = [60, 68.5, 77].map((y) => svg("path", { d: `M-4 ${y}h22l-1.5 3.6h-22Z`, fill: "#000" }));
   const area = { x: -30, y: 0, width: 120, height: 110 };
   const mascara = svg("mask", { id: "lg-cortes", maskUnits: "userSpaceOnUse", stroke: "none", ...area },
@@ -98,9 +111,110 @@ function logoAlava() {
     letra(290, "M0 36H42M21 36V86"),
     letra(343, "M43 43Q36 36 26 36Q6 36 6 58Q6 80 26 80Q36 80 43 73"));
   return svg("svg", { class: "logo", viewBox: "0 0 404 100", "aria-hidden": "true" },
-    svg("svg", { class: "lg-a", x: 0, y: 6, width: 86, height: 86, viewBox: "0 0 100 100" }, ...a.map((d) => svg("path", { d }))),
+    svg("svg", { class: "lg-a", x: 0, y: 6, width: 86, height: 86, viewBox: "0 0 100 100" }, ...DESENHO_DO_A.map((d) => svg("path", { d }))),
     svg("text", { class: "lg-lava", x: 80, y: 86, "font-size": 78, textLength: 135, lengthAdjust: "spacingAndGlyphs" }, "lava"),
     rtc);
+}
+
+// O "A" do avatar em 3D suave: branco, com duas sombras embaixo e uma "beira" escura por dentro.
+function letraDoAvatar() {
+  const id = `sombra-do-a-${++filtrosDoAvatar}`;
+  const sombra = (dx, dy, desfoque, opacidade, result) => svg("feDropShadow",
+    { in: "SourceAlpha", dx, dy, stdDeviation: desfoque, "flood-color": "#000", "flood-opacity": opacidade, result });
+  const camada = (entrada) => svg("feMergeNode", { in: entrada });
+  const filtro = svg("filter",
+    { id, x: "-50%", y: "-50%", width: "200%", height: "200%", "color-interpolation-filters": "sRGB" },
+    sombra(2, 3, 1.6, 0.3, "perto"),
+    sombra(6, 10, 7, 0.26, "longe"),
+    svg("feGaussianBlur", { in: "SourceAlpha", stdDeviation: 1.4, result: "desfocado" }),
+    svg("feOffset", { in: "desfocado", dx: -1.6, dy: -2, result: "deslocado" }),
+    svg("feComposite", { in: "SourceAlpha", in2: "deslocado", operator: "out", result: "borda" }),
+    svg("feFlood", { "flood-color": "#1d2b4a", "flood-opacity": 0.22 }),
+    svg("feComposite", { in2: "borda", operator: "in", result: "beira" }),
+    svg("feMerge", {}, camada("perto"), camada("longe"), camada("SourceGraphic"), camada("beira")));
+  const tracos = DESENHO_DO_A.map((d) => svg("path",
+    { d, stroke: "#fff", "stroke-width": 2.6, "stroke-linejoin": "round" }));
+  return svg("svg", { viewBox: "0 0 160 160", "aria-hidden": "true" },
+    svg("defs", {}, filtro),
+    svg("g", { transform: "translate(28 23)" }, svg("g", { filter: `url(#${id})` }, ...tracos)));
+}
+
+// Cor guardada de 100 a 459: o número menos 100, no resto da divisão pelo tamanho da paleta, diz a cor.
+function fundoDoAvatar(cor, login) {
+  if (Number.isInteger(cor) && cor >= 100 && cor < 460) {
+    return PALETA_DO_AVATAR[(cor - 100) % PALETA_DO_AVATAR.length];
+  }
+  const soma = [...String(login)].reduce((total, letra) => (total * 31 + letra.codePointAt(0)) >>> 0, 0);
+  return CORES_DO_AVATAR[soma % CORES_DO_AVATAR.length];
+}
+
+// Avatar: a foto da pessoa ou, sem foto, o "A" branco da Alava num círculo colorido. Foto e cor
+// escolhida só se conhecem de quem está usando (meuPerfil); os demais ficam com a cor do login.
+function avatarDe(login, classe = "") {
+  const meu = login === lembrar("hubUsuario") ? meuPerfil : null;
+  const desenho = letraDoAvatar();
+  const circulo = el("span", { className: `avatar ${classe}`.trim() }, desenho);
+  circulo.style.backgroundColor = fundoDoAvatar(meu?.cor, login);
+  if (meu?.foto) {
+    const imagem = el("img", { alt: "", src: meu.foto });
+    imagem.onerror = () => imagem.replaceWith(desenho); // foto ilegível: volta o "A"
+    desenho.replaceWith(imagem);
+  }
+  return circulo;
+}
+
+// Guarda o perfil novo, redesenha o avatar do topo e avisa as telas (evento "perfil").
+function publicarPerfil(perfil) {
+  if (meuPerfil?.foto && meuPerfil.foto !== perfil.foto) URL.revokeObjectURL(meuPerfil.foto);
+  meuPerfil = perfil;
+  $("quem")?.querySelector(".avatar").replaceWith(avatarDe(lembrar("hubUsuario")));
+  document.dispatchEvent(new Event("perfil"));
+}
+
+// A foto é pedida com o token (um <img src> não o enviaria) e mostrada por um endereço blob:.
+// Servidor sem essas rotas, ou fora do ar: fica o avatar padrão.
+async function carregarPerfil() {
+  try {
+    const resposta = await pedirAoHub("/api/eu/perfil");
+    if (!resposta.ok) return;
+    const perfil = await resposta.json();
+    let foto = "";
+    if (perfil.tem_foto) {
+      const imagem = await pedirAoHub(`/api/eu/foto?v=${encodeURIComponent(perfil.foto_versao ?? "")}`);
+      if (imagem.ok) foto = URL.createObjectURL(await imagem.blob());
+    }
+    publicarPerfil({ ...perfil, foto });
+  } catch { /* sem perfil: nada muda na tela */ }
+}
+
+// No celular o menu fica fechado atrás do botão "Menu" e abre a lista inteira (estilo.css).
+function prepararMenuDoCelular(lateral, menu) {
+  menu.id = "menu-principal";
+  const botao = el("button", { type: "button", className: "abrir-menu" },
+    icone("icone-menu", ["path", { d: "M4 6h16M4 12h16M4 18h16" }]), "Menu");
+  botao.setAttribute("aria-controls", menu.id);
+  const mostrar = (aberto) => {
+    lateral.classList.toggle("aberto", aberto);
+    botao.setAttribute("aria-expanded", String(aberto));
+  };
+  const aberto = () => lateral.classList.contains("aberto");
+  mostrar(false);
+  botao.onclick = () => mostrar(!aberto());
+  menu.before(botao);
+  // Fecha ao escolher, tocar fora, sair com o Tab, apertar Esc ou alargar a janela.
+  menu.addEventListener("click", (evento) => { if (evento.target.closest("a")) mostrar(false); });
+  document.addEventListener("click", (evento) => { if (aberto() && !lateral.contains(evento.target)) mostrar(false); }, true);
+  lateral.addEventListener("focusout", (evento) => {
+    if (evento.relatedTarget && !lateral.contains(evento.relatedTarget)) mostrar(false);
+  });
+  document.addEventListener("keydown", (evento) => {
+    if (evento.key !== "Escape" || !aberto()) return;
+    mostrar(false);
+    botao.focus();
+  });
+  matchMedia("(max-width: 760px)").addEventListener("change", () => mostrar(false));
+  // Voltando pelo navegador, a página volta com o menu fechado.
+  addEventListener("pageshow", () => mostrar(false));
 }
 
 function montarCabecalho() {
@@ -110,46 +224,56 @@ function montarCabecalho() {
   marca.setAttribute("aria-label", "Alava RTC: Reforma Tributária do Consumo");
   if (naEntrada) marca.setAttribute("role", "img");
   if (!naEntrada) marca.href = "index.html";
-  const tema = el("button", { id: "tema", type: "button", title: "Alternar tema claro/escuro" },
+  const tema = el("button", { id: "tema", type: "button", className: "icone" },
     icone("icone-lua", ["path", { d: "M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z" }]),
     icone("icone-sol", ["circle", { cx: 12, cy: 12, r: 4 }],
       ["path", { d: "M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" }]));
-  tema.setAttribute("aria-label", "Alternar tema claro/escuro");
   const conta = el("div", { className: "conta" });
-  topo.append(marca);
   if (naEntrada) {
     conta.append(tema);
-    topo.append(conta);
+    topo.append(marca, conta);
     return;
   }
 
-  const grupo = MENU.find((item) => item.abas?.some((aba) => aba.pagina === PAGINA));
-  const menu = el("nav", { className: "menu" }, ...MENU.map((item) =>
-    ligacao(item.abas ? item.abas[0].pagina : item.pagina,
-      item === grupo ? "true" : item.pagina === PAGINA ? "page" : "", item.nome)));
-  menu.setAttribute("aria-label", "Menu principal");
-  topo.append(menu);
-  if (grupo) {
-    const sub = el("nav", { className: "sub" }, ...grupo.abas.map((aba) =>
-      ligacao(aba.pagina, aba.pagina === PAGINA ? "page" : "",
-        el("span", { className: "extra", textContent: aba.antes ?? "" }), aba.nome,
-        el("span", { className: "extra", textContent: aba.depois ?? "" }))));
-    sub.setAttribute("aria-label", grupo.nome);
-    topo.append(sub);
-  }
-
-  const usuarios = ligacao("admin.html", PAGINA === "admin.html" ? "page" : "", "Usuários");
+  const item = (pagina, nome, desenho) =>
+    ligacao(pagina, pagina === PAGINA ? "page" : "", icone("icone-menu", ["path", { d: desenho }]), nome);
+  const grupos = MENU.map(({ nome, itens }) => {
+    const titulo = el("span", { className: "grupo-nome", textContent: nome });
+    titulo.setAttribute("aria-hidden", "true");
+    const grupo = el("div", { className: "grupo" }, titulo, ...itens.map((i) => item(i.pagina, i.nome, i.desenho)));
+    grupo.setAttribute("role", "group");
+    grupo.setAttribute("aria-label", nome);
+    return grupo;
+  });
+  const usuarios = item("admin.html", "Usuários", DESENHO_USUARIOS);
   usuarios.id = "link-admin";
   // "Usuários" só aparece para administradores e só no Hub: no Pages a tela de administração não existe.
   usuarios.hidden = !(PAGINA === "admin.html" || (!noPages && lembrar("hubAdmin") === "1"));
-  const sair = el("button", { id: "sair", type: "button", textContent: "Sair", onclick: irParaEntrada });
-  const quem = ligacao("conta.html", PAGINA === "conta.html" ? "page" : "", lembrar("hubUsuario") || "Minha conta");
+  const fim = el("div", { className: "menu-fim" },
+    item("configuracoes.html", "Configurações", DESENHO_CONFIGURACOES), usuarios);
+  const menu = el("nav", { className: "menu" }, ...grupos, fim);
+  menu.setAttribute("aria-label", "Menu principal");
+  const lateral = el("aside", { className: "lateral" }, marca, menu);
+  const principal = document.querySelector("main");
+  principal.id ||= "principal";
+  principal.tabIndex = -1;
+  topo.before(el("a", { className: "pular", href: `#${principal.id}`, textContent: "Pular para o conteúdo" }), lateral);
+
+  const login = lembrar("hubUsuario");
+  const quem = ligacao("configuracoes.html#conta", "", avatarDe(login),
+    el("span", { className: "identidade" }, el("b", { textContent: login || "Minha conta" }),
+      el("small", { textContent: lembrar("hubAdmin") === "1" ? "Administrador" : "Usuário" })));
   quem.id = "quem";
   quem.title = "Minha conta: trocar a senha";
-  conta.append(quem, usuarios, tema, sair);
+  const sair = el("button", { id: "sair", type: "button", title: "Sair", onclick: irParaEntrada },
+    icone("icone-menu", ["path", { d: "M9 4H5v16h4M14 8l4 4-4 4M18 12H9" }]), el("span", { textContent: "Sair" }));
+  conta.append(tema, quem, sair);
   topo.append(conta);
+
+  prepararMenuDoCelular(lateral, menu);
 }
 montarCabecalho();
+const perfilPronto = naEntrada ? Promise.resolve() : carregarPerfil();
 
 // Nenhum campo de texto sem limite, inclusive os criados pela tela depois de carregada.
 document.addEventListener("focusin", (evento) => {
@@ -363,13 +487,189 @@ function prepararAno(aoMudarAno) {
   return sincronizar;
 }
 
-// Botão de tema do topo: alterna claro/escuro e lembra a escolha neste navegador.
-$("tema").onclick = () => {
+// ---------- tema ----------
+// Clique alterna claro/escuro; com o mouse em cima (ou seta para baixo) abre o menu Claro / Escuro /
+// Automático; no toque, o toque abre o menu. A escolha fica em "hubTema" neste navegador; o que
+// vale na tela (claro ou escuro) fica em data-theme no <html>.
+(function prepararTema() {
   const raiz = document.documentElement;
-  const tema = raiz.getAttribute("data-theme") === "dark" ? "light" : "dark";
-  raiz.setAttribute("data-theme", tema);
-  guardar("hubTema", tema);
-};
+  const sistema = matchMedia("(prefers-color-scheme: dark)");
+  const botao = $("tema");
+  const OPCOES = [
+    ["light", "Claro", "M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"],
+    ["dark", "Escuro", "M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"],
+    ["auto", "Automático", "M3 4h18v12H3zM8 20h8M12 16v4"],
+  ];
+  const lida = () => { const t = lembrar("hubTema"); return t === "light" || t === "dark" ? t : "auto"; };
+  let escolha = lida();
+  let menu = null;
+  let espera = 0; // atraso para fechar: dá tempo de levar o mouse do botão ao menu
+  let toque = false; // o último aperto no botão foi com dedo ou caneta
+  let clicado = false; // depois do clique, só volta a abrir quando o mouse sair do botão
+
+  function pintar() {
+    raiz.setAttribute("data-theme", escolha === "auto" ? (sistema.matches ? "dark" : "light") : escolha);
+    document.dispatchEvent(new Event("tema"));
+    const outro = raiz.getAttribute("data-theme") === "dark" ? "claro" : "escuro";
+    botao.setAttribute("aria-label", `Tema: ${OPCOES.find((o) => o[0] === escolha)[1].toLowerCase()}. Mudar para ${outro}; seta para baixo abre as opções`);
+  }
+
+  function aplicar(nova) {
+    escolha = nova;
+    guardar("hubTema", nova);
+    if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(pintar).ready.catch(() => {}); // troca em sequência pula a animação
+    else pintar();
+  }
+
+  function fechar(devolverFoco) {
+    clearTimeout(espera);
+    if (!menu) return;
+    menu.remove();
+    menu = null;
+    botao.setAttribute("aria-expanded", "false");
+    if (devolverFoco) botao.focus();
+  }
+
+  function abrir(focar) {
+    fechar(false);
+    menu = el("div", { className: "tema-menu" }, ...OPCOES.map(([valor, nome, desenho]) => {
+      const texto = el("span", {}, nome);
+      if (valor === "auto") texto.append(el("small", { textContent: "segue o computador" }));
+      const marcado = el("b", { textContent: "✓" });
+      marcado.setAttribute("aria-hidden", "true");
+      const opcao = el("button", { type: "button", tabIndex: -1, onclick: () => { fechar(true); aplicar(valor); } },
+        icone("icone-menu", ["path", { d: desenho }]), texto, marcado);
+      opcao.setAttribute("role", "menuitemradio");
+      opcao.setAttribute("aria-checked", String(valor === escolha));
+      return opcao;
+    }));
+    menu.setAttribute("role", "menu");
+    menu.setAttribute("aria-label", "Tema");
+    menu.addEventListener("keydown", (evento) => {
+      const itens = [...menu.children];
+      const n = itens.indexOf(document.activeElement);
+      if (evento.key === "Tab") return fechar(true);
+      const destino = { ArrowDown: n + 1, ArrowUp: n - 1, Home: 0, End: itens.length - 1 }[evento.key];
+      if (destino === undefined) return;
+      evento.preventDefault();
+      itens[(destino + itens.length) % itens.length].focus();
+    });
+    menu.addEventListener("pointerenter", () => clearTimeout(espera));
+    menu.addEventListener("pointerleave", fecharDepois);
+    document.body.append(menu);
+    const r = botao.getBoundingClientRect();
+    menu.style.top = `${r.bottom + 6}px`;
+    menu.style.left = `${Math.max(8, Math.min(r.right - menu.offsetWidth, raiz.clientWidth - menu.offsetWidth - 8))}px`;
+    botao.setAttribute("aria-expanded", "true");
+    if (focar) menu.querySelector('[aria-checked="true"]').focus();
+  }
+
+  function fecharDepois(evento) {
+    if (evento.pointerType !== "mouse") return;
+    clearTimeout(espera);
+    espera = setTimeout(() => fechar(menu?.contains(document.activeElement)), 300);
+  }
+
+  botao.setAttribute("aria-haspopup", "menu");
+  botao.setAttribute("aria-expanded", "false");
+  botao.addEventListener("pointerenter", (evento) => {
+    if (evento.pointerType !== "mouse" || clicado) return;
+    clearTimeout(espera);
+    if (!menu) abrir(false);
+  });
+  botao.addEventListener("pointerleave", fecharDepois);
+  botao.addEventListener("pointerdown", (evento) => { toque = evento.pointerType !== "mouse"; });
+  botao.addEventListener("keydown", (evento) => {
+    toque = false;
+    if (evento.key !== "ArrowDown") return;
+    evento.preventDefault();
+    abrir(true);
+  });
+  // Por coordenadas: durante a troca de tema o alvo do ponteiro vira o <html>.
+  document.addEventListener("pointermove", (evento) => {
+    if (!clicado) return;
+    const r = botao.getBoundingClientRect();
+    if (evento.clientX < r.left || evento.clientX > r.right || evento.clientY < r.top || evento.clientY > r.bottom) clicado = false;
+  });
+  botao.onclick = (evento) => {
+    if (toque) return menu ? fechar(true) : abrir(true);
+    fechar(false);
+    clicado = evento.detail > 0; // pelo teclado não há mouse para esperar
+    aplicar(raiz.getAttribute("data-theme") === "dark" ? "light" : "dark");
+  };
+  document.addEventListener("click", (evento) => {
+    if (menu && !menu.contains(evento.target) && !botao.contains(evento.target)) fechar(false);
+  }, true);
+  document.addEventListener("keydown", (evento) => {
+    if (evento.key === "Escape" && menu) { evento.preventDefault(); fechar(menu.contains(document.activeElement) || document.activeElement === botao); }
+  });
+  addEventListener("resize", () => fechar(false));
+  addEventListener("scroll", () => fechar(false), { passive: true });
+  // A tela Configurações usa a mesma escolha.
+  window.temaDaTela = { escolha: () => escolha, aplicar };
+  sistema.addEventListener("change", pintar);
+  addEventListener("storage", (evento) => {
+    if (evento.key === "hubTema") { escolha = lida(); pintar(); }
+  });
+  pintar();
+})();
+
+// Brilho que segue o mouse: atrás dos blocos no fundo e, sobre um bloco, passa para dentro dele.
+// Só com mouse, sem "reduzir movimento" e se não foi desligado em Configurações. O do fundo é um elemento só, movido por transform.
+(function prepararBrilho() {
+  const semMovimento = matchMedia("(prefers-reduced-motion: reduce)");
+  const fundo = el("div", { className: "brilho-fundo" });
+  fundo.setAttribute("aria-hidden", "true");
+  document.body.append(fundo);
+  let cartao = null;
+  let ponteiro = null;
+  let quadro = 0;
+
+  function acender(novo) {
+    if (novo === cartao) return;
+    cartao?.classList.remove("aceso");
+    novo?.classList.add("aceso");
+    cartao = novo;
+  }
+
+  function apagar() {
+    cancelAnimationFrame(quadro);
+    quadro = 0;
+    acender(null);
+    fundo.classList.remove("aceso");
+  }
+
+  function desenhar() {
+    quadro = 0;
+    const { clientX: x, clientY: y, target } = ponteiro;
+    acender(target.closest?.("section, details.bloco, .barra, .total") ?? null);
+    fundo.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    fundo.classList.toggle("aceso", !target.closest?.(".lateral"));
+    fundo.classList.toggle("atras", cartao !== null);
+    if (!cartao) return;
+    const r = cartao.getBoundingClientRect();
+    cartao.style.setProperty("--x", `${x - r.left}px`);
+    cartao.style.setProperty("--y", `${y - r.top}px`);
+  }
+
+  document.addEventListener("pointermove", (evento) => {
+    if (evento.pointerType !== "mouse" || semMovimento.matches || lembrar("hubBrilho") === "0") return apagar();
+    ponteiro = evento;
+    quadro ||= requestAnimationFrame(desenhar);
+  }, { passive: true });
+  document.documentElement.addEventListener("pointerleave", apagar);
+})();
+
+// UF e município padrão (tela Configurações), nas telas que têm esses campos. Rodando aqui, antes
+// do script da tela, exemplos carregados e pedidos reabertos continuam mandando.
+(function aplicarPadroes() {
+  const uf = lembrar("hubUF");
+  const municipio = lembrar("hubMunicipio");
+  if (!/^[A-Z]{2}$/.test(uf) || !/^\d{7}$/.test(municipio)) return;
+  for (const [id, valor] of [["uf", uf], ["municipio", municipio]]) {
+    if ($(id)) $(id).value = $(id).defaultValue = valor;
+  }
+})();
 
 // Pede um arquivo ao Hub e dispara o download no navegador com o nome indicado.
 async function baixarDoHub(caminho, pedido, nomeArquivo) {

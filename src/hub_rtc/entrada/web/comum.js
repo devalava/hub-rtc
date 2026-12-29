@@ -20,6 +20,12 @@ const irParaEntrada = () => {
 };
 if (!naEntrada && !lembrar("hubToken")) irParaEntrada();
 
+// "Sair" encerra a sessão também no servidor. Sem resposta, sai do navegador do mesmo jeito.
+async function sairDaConta() {
+  try { await pedirAoHub("/api/sair", { method: "POST", signal: AbortSignal.timeout(5000) }); } catch {}
+  irParaEntrada();
+}
+
 // fetch com o token; sessão recusada (401) volta para a tela de entrada.
 async function pedirAoHub(caminho, opcoes = {}) {
   const token = lembrar("hubToken");
@@ -265,7 +271,7 @@ function montarCabecalho() {
       el("small", { textContent: lembrar("hubAdmin") === "1" ? "Administrador" : "Usuário" })));
   quem.id = "quem";
   quem.title = "Minha conta: trocar a senha";
-  const sair = el("button", { id: "sair", type: "button", title: "Sair", onclick: irParaEntrada },
+  const sair = el("button", { id: "sair", type: "button", title: "Sair", onclick: sairDaConta },
     icone("icone-menu", ["path", { d: "M9 4H5v16h4M14 8l4 4-4 4M18 12H9" }]), el("span", { textContent: "Sair" }));
   conta.append(tema, quem, sair);
   topo.append(conta);

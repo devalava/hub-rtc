@@ -48,6 +48,7 @@ from hub_rtc.entrada.api_acesso import (
     criar_exigir_admin,
     criar_exigir_login,
     criar_roteador_acesso,
+    criar_roteador_saida,
 )
 from hub_rtc.entrada.api_admin import criar_roteador_admin
 from hub_rtc.entrada.api_apuracao import criar_roteador_apuracao
@@ -90,6 +91,7 @@ def _com_acesso(
     usuarios = UsuariosEmArquivo(diretorio / "usuarios.json")
     segredo = segredo_do_arquivo(diretorio / "segredo")
     sessoes = SessoesHmac(segredo, validade_da_sessao(ambiente))
+    sessoes.guardar_encerradas_em(diretorio / "sessoes_encerradas.json")
     exigir_login = criar_exigir_login(Identificar(usuarios, sessoes))
     exigir_admin = criar_exigir_admin(exigir_login)
     protegidos = APIRouter(dependencies=[Depends(exigir_login)])
@@ -103,6 +105,7 @@ def _com_acesso(
         criar_roteador_acesso(
             entrar, exigir_login, TrocarPropriaSenha(usuarios, sessoes, tentativas)
         ),
+        criar_roteador_saida(sessoes, exigir_login),
         criar_roteador_admin(administrar, exigir_admin),
         criar_roteador_perfil(GerenciarPerfil(usuarios), exigir_login),
         criar_roteador_historico(ConsultarHistorico(historico), exigir_login),

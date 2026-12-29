@@ -12,6 +12,13 @@ da primeira entrada abaixo.
 
 As versões 0.0.1 a 0.6.0 foram numeradas depois, em 01/12/2026, a partir do histórico do git.
 
+## [0.29.0] — 2026-12-29
+
+### Segurança
+
+- Pelo endereço publicado (através de um proxy), quem erra a senha de outra pessoa de fora já não a bloqueia: os 5 erros contam por usuário **e endereço de onde vêm**, com mais um limite de 20 erros por endereço e de 30 por usuário somando todos. No acesso direto pela rede local nada muda: 5 erros bloqueiam o nome.
+- **Sair** agora encerra a sessão também no servidor: uma cópia do acesso deixa de valer na hora, mesmo antes das 12 horas.
+
 ## [0.28.3] — 2026-12-28
 
 ### Adicionado

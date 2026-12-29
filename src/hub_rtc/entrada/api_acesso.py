@@ -1,4 +1,4 @@
-"""Rotas de acesso: entrar e saber quem está logado. O resto da API exige o token."""
+"""Rotas de acesso: entrar, sair e saber quem está logado. O resto da API exige o token."""
 
 import asyncio
 from collections.abc import Callable
@@ -20,11 +20,15 @@ _esquema = HTTPBearer(auto_error=False, description="Token devolvido por POST /a
 
 
 class CasoDeUsoEntrar(Protocol):
-    def executar(self, nome: str, senha: str) -> Sessao: ...
+    def executar(self, nome: str, senha: str, origem: str = "") -> Sessao: ...
 
 
 class CasoDeUsoIdentificar(Protocol):
     def executar(self, token: str) -> Usuario: ...
+
+
+class EncerraSessoes(Protocol):
+    def revogar(self, token: str) -> None: ...
 
 
 class PedidoEntrada(BaseModel):
@@ -66,6 +70,19 @@ def criar_exigir_login(identificar: CasoDeUsoIdentificar) -> Callable[..., Usuar
     return exigir_login
 
 
+def _endereco(request: Request) -> str:
+    """De onde veio o pedido, para contar as senhas erradas.
+
+    Vale o último endereço do X-Forwarded-For, o que o proxy da frente acrescentou: os anteriores
+    podem ter sido escritos por quem fez o pedido. Sem proxy devolve vazio: o endereço da conexão
+    seria o do Docker, igual para todos, e um limite por endereço bloquearia a empresa inteira.
+    """
+    repassado = request.headers.get("x-forwarded-for")
+    if repassado:
+        return repassado.split(",")[-1].strip()[:64]
+    return ""
+
+
 def _conferir_origem(request: Request) -> None:
     """A administração só vale vinda do próprio Hub, não de outro site (ex.: GitHub Pages)."""
     origem = request.headers.get("origin")
@@ -101,10 +118,12 @@ def criar_roteador_acesso(
     vagas = asyncio.Semaphore(LOGINS_SIMULTANEOS)
 
     @roteador.post("/api/entrar")
-    async def fazer_login(pedido: PedidoEntrada) -> RespostaSessao:
+    async def fazer_login(pedido: PedidoEntrada, request: Request) -> RespostaSessao:
         # A fila espera aqui, sem ocupar as threads que atendem o resto do Hub.
         async with vagas:
-            sessao = await run_in_threadpool(entrar.executar, pedido.usuario, pedido.senha)
+            sessao = await run_in_threadpool(
+                entrar.executar, pedido.usuario, pedido.senha, _endereco(request)
+            )
         return RespostaSessao(
             usuario=sessao.usuario, token=sessao.token, expira_em=sessao.expira_em
         )
@@ -123,5 +142,20 @@ def criar_roteador_acesso(
             return RespostaSessao(
                 usuario=sessao.usuario, token=sessao.token, expira_em=sessao.expira_em
             )
+
+    return roteador
+
+
+def criar_roteador_saida(
+    sessoes: EncerraSessoes, exigir_login: Callable[..., Usuario]
+) -> APIRouter:
+    roteador = APIRouter()
+
+    @roteador.post("/api/sair", status_code=204)
+    def sair(
+        credenciais: Annotated[HTTPAuthorizationCredentials | None, Depends(_esquema)],
+        _: Annotated[Usuario, Depends(exigir_login)],
+    ) -> None:
+        sessoes.revogar(credenciais.credentials if credenciais else "")
 
     return roteador

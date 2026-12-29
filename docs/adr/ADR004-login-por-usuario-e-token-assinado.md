@@ -56,3 +56,10 @@
 A contagem de senhas erradas deixou de ficar na memória: agora é gravada em
 `tentativas.sqlite3`, no volume de dados, e reiniciar o Hub não a zera mais. Os limites (5 erros,
 5 minutos) e o bloqueio por nome de usuário continuam os mesmos.
+
+## Nota de 2026-12-29
+
+O bloqueio passou a contar por nome e endereço de origem (5), por endereço (20) e por nome no total
+(30). O endereço só é considerado quando um proxy o informa. "Sair" passou a encerrar a sessão no servidor: o Hub guarda o resumo dos tokens encerrados até
+a data em que venceriam.
+

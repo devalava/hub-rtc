@@ -146,7 +146,7 @@ def test_fila_de_logins_nao_trava_o_resto_do_hub() -> None:
     liberar = threading.Event()
 
     class EntrarPreso:
-        def executar(self, nome: str, senha: str) -> Sessao:
+        def executar(self, nome: str, senha: str, origem: str = "") -> Sessao:
             liberar.wait(timeout=10)
             raise NaoAutenticado("Usuário ou senha incorretos.")
 
@@ -205,3 +205,34 @@ def test_cors_aceita_o_cabecalho_authorization(tmp_path: Path) -> None:
 
     assert resposta.status_code == 200
     assert "Authorization" in resposta.headers["access-control-allow-headers"]
+
+
+def test_sair_encerra_so_aquela_sessao_no_servidor(cliente: TestClient) -> None:
+    primeira = entrar(cliente)
+    time.sleep(1.1)  # a validade é em segundos: outra sessão, outro token
+    segunda = entrar(cliente)
+
+    assert cliente.post("/api/sair", headers=primeira).status_code == 204
+
+    assert cliente.get("/api/eu", headers=primeira).status_code == 401
+    assert cliente.get("/api/eu", headers=segunda).status_code == 200
+
+
+def test_quem_erra_de_fora_nao_bloqueia_o_dono_da_conta(cliente: TestClient) -> None:
+    errado = {"usuario": "maria", "senha": "errada-errada"}
+    de_fora = {"X-Forwarded-For": "203.0.113.9"}
+    for _ in range(5):
+        cliente.post("/api/entrar", json=errado, headers=de_fora)
+
+    assert cliente.post("/api/entrar", json=errado, headers=de_fora).status_code == 429
+    certo = {"usuario": "maria", "senha": SENHA}
+    do_dono = {"X-Forwarded-For": "198.51.100.7"}
+    assert cliente.post("/api/entrar", json=certo, headers=do_dono).status_code == 200
+
+
+def test_sem_proxy_erros_em_muitos_nomes_nao_bloqueiam_os_outros(cliente: TestClient) -> None:
+    for numero in range(21):
+        pedido = {"usuario": f"nome{numero}", "senha": "errada-errada"}
+        assert cliente.post("/api/entrar", json=pedido).status_code == 401
+
+    assert entrar(cliente)

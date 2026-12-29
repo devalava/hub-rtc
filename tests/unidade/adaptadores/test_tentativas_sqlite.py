@@ -86,7 +86,7 @@ def test_falhas_antigas_saem_da_contagem_e_do_arquivo(arquivo: Path, relogio: Re
 
     tentativas.registrar_tentativa("maria")
 
-    assert linhas(arquivo, "falhas") == 1
+    assert linhas(arquivo, "falhas") == 2  # o nome no endereço e o nome no total
 
 
 def test_pequeno_recuo_do_relogio_nao_libera(arquivo: Path, relogio: RelogioFalso) -> None:
@@ -144,7 +144,7 @@ def test_o_arquivo_tem_teto_de_registros(
     for numero in range(10):
         errar(tentativas, f"bloqueado{numero}", 5)
 
-    assert linhas(arquivo, "falhas") <= 5
+    assert linhas(arquivo, "falhas") <= 15
     assert linhas(arquivo, "bloqueios") == 5
     with pytest.raises(TentativasDemais):
         tentativas.registrar_tentativa("bloqueado9")
@@ -297,3 +297,42 @@ def test_instante_gravado_como_texto_nao_derruba_o_login(
 
     with pytest.raises(TentativasDemais):
         tentativas.registrar_tentativa("maria")
+
+
+def test_um_endereco_que_erra_muitos_nomes_e_bloqueado(
+    arquivo: Path, relogio: RelogioFalso
+) -> None:
+    tentativas = abrir(arquivo, relogio)
+    for numero in range(20):
+        tentativas.registrar_tentativa(f"nome{numero}", "203.0.113.9")
+
+    with pytest.raises(TentativasDemais):
+        tentativas.registrar_tentativa("maria", "203.0.113.9")
+    tentativas.registrar_tentativa("maria", "198.51.100.7")
+
+
+def test_nome_atacado_de_muitos_enderecos_e_bloqueado_ate_desbloquear(
+    arquivo: Path, relogio: RelogioFalso
+) -> None:
+    tentativas = abrir(arquivo, relogio)
+    for numero in range(30):
+        tentativas.registrar_tentativa("maria", f"10.0.0.{numero // 4}")
+
+    with pytest.raises(TentativasDemais):
+        tentativas.registrar_tentativa("maria", "198.51.100.7")
+
+    tentativas.desbloquear("maria")
+    tentativas.registrar_tentativa("maria", "10.0.0.0")
+
+
+def test_acerto_do_dono_nao_zera_a_contagem_de_outro_endereco(
+    arquivo: Path, relogio: RelogioFalso
+) -> None:
+    tentativas = abrir(arquivo, relogio)
+    for _ in range(5):
+        tentativas.registrar_tentativa("maria", "203.0.113.9")
+    tentativas.registrar_tentativa("maria", "198.51.100.7")
+    tentativas.registrar_sucesso("maria", "198.51.100.7")
+
+    with pytest.raises(TentativasDemais):
+        tentativas.registrar_tentativa("maria", "203.0.113.9")

@@ -197,11 +197,14 @@ Fases e pendências em [docs/roadmap.md](docs/roadmap.md).
 
 - Regime Regular: o tipo de documento da tela lista só NF-e, NFC-e, CT-e e NFS-e (os demais ficam para depois). O CST e a
   classificação do Imposto Seletivo são digitados (padrão 000 / 000001), sem lista de seleção.
-- Só foram testados tributação integral, reduções, isenção e imunidade. Crédito presumido,
-  monofasia, diferimento e compra governamental não foram exercitados.
+- Diferimento (CST 510 e 515): testado no motor oficial 1.7.3; o tributo sai zerado, mas a tela
+  ainda não mostra o valor diferido. Monofasia (620), transferência de crédito (800) e crédito
+  presumido da ZFM (810): o próprio motor recusa como ainda não implementados. O crédito
+  presumido da operação não foi testado (o motor não tem campo para informá-lo), nem a compra
+  governamental.
 - Login: não há cadastro pela própria pessoa nem recuperação por e-mail (quem administra define uma
-  senha nova); a sessão dura 12 horas e não renova; não há verificação em duas etapas; o bloqueio por senha errada vale por usuário, então quem
-  souber um usuário pode bloqueá-lo por 5 minutos. Não há limite de uso por pessoa.
+  senha nova); a sessão dura 12 horas e não renova; não há verificação em duas etapas; quem atacar um usuário de muitos
+  endereços ao mesmo tempo ainda consegue bloqueá-lo por 5 minutos. Não há limite de uso por pessoa.
 - Simples Nacional: a compra governamental (`tpEnteGov`) ainda não existe. MEI e não optante
   são recusados pelo próprio motor (fora do escopo do cálculo do Simples). As alíquotas efetivas
   são digitadas pelo usuário: o Hub não as calcula a partir da receita acumulada.
@@ -250,13 +253,19 @@ apaga os usuários e desconecta todo mundo. Quem entra recebe uma sessão de 12 
 Trocar a senha (por qualquer caminho) encerra as sessões abertas daquele usuário. Quem esqueceu
 pede ao administrador uma senha nova.
 
-**Senha errada:** 5 erros em 15 minutos bloqueiam aquele nome por 5 minutos, mesmo com a senha
-certa e mesmo que o Hub reinicie. Para liberar antes, troque a senha (na tela **Usuários** ou pelo
+**Senha errada:** 5 erros em 15 minutos, do mesmo endereço, bloqueiam aquele nome **para aquele
+endereço** por 5 minutos; quem entra de outro lugar não é afetado. Há mais dois limites: 20 erros de
+um endereço (em qualquer nome) bloqueiam o endereço, e 30 erros num nome, somando todos os
+endereços, bloqueiam o nome. O bloqueio vale mesmo com a senha certa e mesmo que o Hub reinicie.
+O endereço é o último do `X-Forwarded-For`, o que o proxy acrescenta. No acesso direto (sem proxy)
+não há endereço confiável: valem os 5 erros por nome, sem o limite por endereço.
+
+**Sair:** encerra a sessão no servidor (guardada em `sessoes_encerradas.json` até vencer). Para liberar antes, troque a senha (na tela **Usuários** ou pelo
 comando) ou rode `gerir_usuarios desbloquear NOME`. Falha interna do Hub não conta como erro.
 Mais de 5 logins certos do mesmo usuário ao mesmo tempo podem ser recusados por um instante.
 
 A contagem fica em `tentativas.sqlite3`, no mesmo volume, sem senhas nem nomes (só um código
-derivado do nome), com no máximo 10.000 registros de cada tipo (passando disso, saem os mais
+derivado do nome), com no máximo 30.000 falhas e 10.000 bloqueios (passando disso, saem os mais
 antigos). O prazo usa o relógio do servidor: acertar o relógio em mais de alguns minutos pode
 liberar um bloqueio antes da hora.
 

@@ -64,3 +64,16 @@ def test_segredo_e_criado_uma_vez_e_reaproveitado(tmp_path: Path) -> None:
 
     assert len(primeiro) == 32
     assert segredo_do_arquivo(arquivo) == primeiro
+
+
+def test_sessao_encerrada_continua_recusada_depois_de_reiniciar(tmp_path: Path) -> None:
+    arquivo = tmp_path / "sessoes_encerradas.json"
+    antes = SessoesHmac(b"segredo-de-teste", timedelta(hours=1))
+    antes.guardar_encerradas_em(arquivo)
+    token = antes.emitir("maria").token
+    antes.revogar(token)
+
+    depois = SessoesHmac(b"segredo-de-teste", timedelta(hours=1))
+    depois.guardar_encerradas_em(arquivo)
+
+    assert depois.usuario_do_token(token) is None

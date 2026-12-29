@@ -10,8 +10,11 @@ TAMANHO_MINIMO_SENHA = 10
 # Senha NOVA tem no máximo 24 caracteres. Para CONFERIR uma que já existe vale o limite maior.
 TAMANHO_MAXIMO_SENHA_NOVA = 24
 TAMANHO_MAXIMO_SENHA = 256
-# Depois de tantas senhas erradas dentro da janela, o nome fica bloqueado por um tempo.
+# Depois de tantas senhas erradas dentro da janela, o acesso fica bloqueado por um tempo.
+# São três contagens: o nome vindo de um endereço, o endereço (vários nomes) e o nome no total.
 MAXIMO_DE_FALHAS = 5
+MAXIMO_DE_FALHAS_POR_ORIGEM = 20
+MAXIMO_DE_FALHAS_POR_NOME = 30
 BLOQUEIO_SEGUNDOS = 300
 JANELA_DAS_FALHAS_SEGUNDOS = 900
 _NOME_VALIDO = re.compile(r"[a-z0-9][a-z0-9._-]{2,31}")

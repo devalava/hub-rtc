@@ -18,6 +18,8 @@ from hub_rtc.dominio.acesso import (
     BLOQUEIO_SEGUNDOS,
     JANELA_DAS_FALHAS_SEGUNDOS,
     MAXIMO_DE_FALHAS,
+    MAXIMO_DE_FALHAS_POR_NOME,
+    MAXIMO_DE_FALHAS_POR_ORIGEM,
 )
 from hub_rtc.dominio.erros import TentativasDemais
 
@@ -44,6 +46,8 @@ ESQUEMA = (
     "CREATE TABLE IF NOT EXISTS bloqueios (chave TEXT PRIMARY KEY, instante REAL NOT NULL)",
 )
 Operacao = Callable[[sqlite3.Connection], None]
+# Cada limite é a chave contada e quantas falhas ela aguenta.
+Limites = tuple[tuple[str, int], ...]
 
 registro_de_eventos = logging.getLogger(__name__)
 
@@ -98,36 +102,45 @@ def _total_de_falhas(conexao: sqlite3.Connection, chave: str) -> int:
 
 def _respeitar_teto(conexao: sqlite3.Connection) -> None:
     """Passando do teto, saem os registros gravados há mais tempo."""
-    for tabela in ("falhas", "bloqueios"):
+    # Cada tentativa grava uma falha em até três contagens.
+    for tabela, teto in (("falhas", 3 * MAXIMO_DE_REGISTROS), ("bloqueios", MAXIMO_DE_REGISTROS)):
         conexao.execute(
             f"DELETE FROM {tabela} WHERE rowid IN"  # noqa: S608 (nomes fixos no código)
             f" (SELECT rowid FROM {tabela} ORDER BY rowid DESC LIMIT -1 OFFSET ?)",
-            (MAXIMO_DE_REGISTROS,),
+            (teto,),
         )
 
 
-def _contar(conexao: sqlite3.Connection, chave: str, agora: float) -> None:
-    _recusar_bloqueado(conexao, chave, agora)
-    conexao.execute("INSERT INTO falhas (chave, instante) VALUES (?, ?)", (chave, agora))
-    if _total_de_falhas(conexao, chave) >= MAXIMO_DE_FALHAS:
-        conexao.execute(
-            "INSERT OR REPLACE INTO bloqueios (chave, instante) VALUES (?, ?)", (chave, agora)
-        )
+def _contar(conexao: sqlite3.Connection, limites: Limites, agora: float) -> None:
+    # Primeiro confere todos: tentativa recusada não conta em nenhuma contagem.
+    for chave, _ in limites:
+        _recusar_bloqueado(conexao, chave, agora)
+    for chave, maximo in limites:
+        conexao.execute("INSERT INTO falhas (chave, instante) VALUES (?, ?)", (chave, agora))
+        if _total_de_falhas(conexao, chave) >= maximo:
+            conexao.execute(
+                "INSERT OR REPLACE INTO bloqueios (chave, instante) VALUES (?, ?)", (chave, agora)
+            )
     _respeitar_teto(conexao)
 
 
-def _descontar(conexao: sqlite3.Connection, chave: str) -> None:
-    conexao.execute(
-        "DELETE FROM falhas WHERE rowid = (SELECT max(rowid) FROM falhas WHERE chave = ?)",
-        (chave,),
-    )
-    if _total_de_falhas(conexao, chave) < MAXIMO_DE_FALHAS:
-        conexao.execute("DELETE FROM bloqueios WHERE chave = ?", (chave,))
+def _descontar(conexao: sqlite3.Connection, limites: Limites) -> None:
+    for chave, maximo in limites:
+        conexao.execute(
+            "DELETE FROM falhas WHERE rowid = (SELECT max(rowid) FROM falhas WHERE chave = ?)",
+            (chave,),
+        )
+        if _total_de_falhas(conexao, chave) < maximo:
+            conexao.execute("DELETE FROM bloqueios WHERE chave = ?", (chave,))
 
 
 def _apagar(conexao: sqlite3.Connection, chave: str) -> None:
-    conexao.execute("DELETE FROM falhas WHERE chave = ?", (chave,))
-    conexao.execute("DELETE FROM bloqueios WHERE chave = ?", (chave,))
+    """Apaga a chave e as que começam por ela (as contagens do nome em cada endereço)."""
+    for tabela in ("falhas", "bloqueios"):
+        conexao.execute(
+            f"DELETE FROM {tabela} WHERE chave = ? OR chave LIKE ?",  # noqa: S608 (nomes fixos)
+            (chave, f"{chave}:%"),
+        )
 
 
 class TentativasEmSqlite:
@@ -149,40 +162,67 @@ class TentativasEmSqlite:
         # Liberações que o disco ainda não aceitou: aplicadas assim que ele voltar.
         self._a_liberar: set[str] = set()
 
-    def registrar_tentativa(self, nome: str) -> None:
+    def registrar_tentativa(self, nome: str, origem: str = "") -> None:
         """Recusa quem está bloqueado; senão conta a tentativa como falha antes de ver a senha.
 
         Contar antes (e apagar no acerto) impede que pedidos simultâneos passem do limite.
         """
-        chave, agora = self._codigo(nome), self._relogio()
+        limites, agora = self._limites(nome, origem), self._relogio()
+
         # O que foi contado na memória continua valendo depois que o disco volta.
-        self._na_memoria(lambda conexao: _recusar_bloqueado(conexao, chave, agora))
-        if not self._no_disco(lambda conexao: _contar(conexao, chave, agora)):
-            self._na_memoria(lambda conexao: _contar(conexao, chave, agora))
+        def recusar(conexao: sqlite3.Connection) -> None:
+            for chave, _ in limites:
+                _recusar_bloqueado(conexao, chave, agora)
 
-    def desfazer_tentativa(self, nome: str) -> None:
+        self._na_memoria(recusar)
+        if not self._no_disco(lambda conexao: _contar(conexao, limites, agora)):
+            self._na_memoria(lambda conexao: _contar(conexao, limites, agora))
+
+    def desfazer_tentativa(self, nome: str, origem: str = "") -> None:
         """A senha não chegou a ser conferida (falha interna): a tentativa não conta."""
-        chave = self._codigo(nome)
-        na_memoria: list[int] = []
-        self._na_memoria(lambda conexao: na_memoria.append(_total_de_falhas(conexao, chave)))
-        if na_memoria[0]:
-            self._na_memoria(lambda conexao: _descontar(conexao, chave))
-        else:
-            self._no_disco(lambda conexao: _descontar(conexao, chave))
+        self._descontar_onde_contou(self._limites(nome, origem))
 
-    def registrar_sucesso(self, nome: str) -> None:
-        self.desbloquear(nome)
+    def registrar_sucesso(self, nome: str, origem: str = "") -> None:
+        """Zera o nome neste endereço; das outras contagens sai só esta tentativa.
+
+        Assim o acerto de uma pessoa não devolve tentativas a quem a ataca de outro lugar.
+        """
+        do_endereco, *gerais = self._limites(nome, origem)
+        self._liberar(do_endereco[0])
+        self._descontar_onde_contou(tuple(gerais))
 
     def desbloquear(self, nome: str) -> bool:
-        """Zera a contagem do nome. Devolve False se o disco não aceitou agora."""
-        chave = self._codigo(nome)
+        """Zera a contagem do nome em todos os endereços. False se o disco não aceitou agora."""
+        return self._liberar(self._codigo(f"bloqueio:{nome}"))
+
+    def _liberar(self, chave: str) -> bool:
         self._na_memoria(lambda conexao: _apagar(conexao, chave))
         self._a_liberar.add(chave)
         return self._no_disco(lambda conexao: None)
 
-    def _codigo(self, nome: str) -> str:
+    def _descontar_onde_contou(self, limites: Limites) -> None:
+        na_memoria: list[int] = []
+        self._na_memoria(
+            lambda conexao: na_memoria.append(_total_de_falhas(conexao, limites[0][0]))
+        )
+        if na_memoria[0]:
+            self._na_memoria(lambda conexao: _descontar(conexao, limites))
+        else:
+            self._no_disco(lambda conexao: _descontar(conexao, limites))
+
+    def _limites(self, nome: str, origem: str) -> Limites:
+        """O primeiro limite é sempre o do nome naquele endereço."""
+        do_nome, da_origem = self._codigo(f"bloqueio:{nome}"), self._codigo(f"origem:{origem}")
+        limites = (
+            (f"{do_nome}:{da_origem}", MAXIMO_DE_FALHAS),
+            (do_nome, MAXIMO_DE_FALHAS_POR_NOME),
+        )
+        # Sem endereço (sem proxy, ou na troca da própria senha) não há o que somar por endereço.
+        return (*limites, (da_origem, MAXIMO_DE_FALHAS_POR_ORIGEM)) if origem else limites
+
+    def _codigo(self, texto: str) -> str:
         # O que se digita no campo de usuário pode ser uma senha: só o HMAC vai para o disco.
-        return hmac.new(self._segredo, f"bloqueio:{nome}".encode(), hashlib.sha256).hexdigest()
+        return hmac.new(self._segredo, texto.encode(), hashlib.sha256).hexdigest()
 
     def _na_memoria(self, operacao: Operacao) -> None:
         with self._trava_da_memoria, _transacao(self._memoria) as conexao:

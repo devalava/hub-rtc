@@ -84,6 +84,23 @@ def test_traduz_a_resposta_para_o_resultado_do_hub() -> None:
     assert segundo.cbs == Decimal(0)  # item sem grupo de cálculo (ex.: isento)
 
 
+def test_le_o_valor_diferido_e_soma_uf_e_municipio_no_ibs() -> None:
+    # Formato devolvido pelo motor oficial para o CST 510.
+    grupo = {
+        "vBC": "1000.00",
+        "gIBSUF": {"gDif": {"pDif": "100.00", "vDif": "0.50"}, "vIBSUF": "0.00"},
+        "gIBSMun": {"gDif": {"pDif": "100.00", "vDif": "0.50"}, "vIBSMun": "0.00"},
+        "gCBS": {"gDif": {"pDif": "100.00", "vDif": "88.00"}, "vCBS": "0.00"},
+    }
+    corpo = {"objetos": [{"nObj": 1, "tribCalc": {"IBSCBS": {"gIBSCBS": grupo}}}]}
+
+    resultado = motor_respondendo(200, corpo).calcular(uma_operacao((um_item(),)))
+
+    assert resultado.total_diferido_cbs == Decimal("88.00")
+    assert resultado.total_diferido_ibs == Decimal("1.00")
+    assert resultado.total_cbs == Decimal(0)
+
+
 def test_recusa_do_motor_vira_erro_com_a_mensagem_dele() -> None:
     motor = motor_respondendo(422, {"title": "Erro", "detail": "NCM inválido para o CST"})
 

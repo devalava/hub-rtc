@@ -12,6 +12,26 @@ da primeira entrada abaixo.
 
 As versões 0.0.1 a 0.6.0 foram numeradas depois, em 01/12/2026, a partir do histórico do git.
 
+## [0.31.0] — 2026-12-30
+
+### Adicionado
+
+- Tela **Início**, com os blocos Calcular, Empresas e Ferramentas; é para onde se vai depois de entrar e ao clicar na logo. Sob o mouse, cada item abre um resumo do que dá para fazer nele. O Regime Regular passou para `regime-regular.html`.
+- O menu pode ficar lateral, recolhido (só ícones) ou no topo: **Configurações → Aparência**.
+- No menu recolhido, o botão sob o mouse estica e mostra o nome; no menu do topo, os grupos abrem só de passar o mouse.
+- No login, **Mostrar senha**, um resumo do sistema e uma transição de entrada.
+
+### Mudado
+
+- Visual no padrão dos sistemas Alava: fundo neutro, moldura neon sob o mouse e pulso do brilho ao clicar no fundo.
+- **Minha conta** e **Sair** ficam no botão com a sua foto e o seu nome.
+
+## [0.30.0] — 2026-12-30
+
+### Adicionado
+
+- No Regime Regular, o **valor diferido** (CST 510 e 515) aparece na tela: por item, no total e no destaque do resultado. Ele não entra no total a recolher. A exportação em CSV, o lote e o comparativo ainda não o mostram.
+
 ## [0.29.0] — 2026-12-29
 
 ### Segurança

@@ -147,6 +147,9 @@ def _objeto_para_tributos(objeto: Json) -> TributosDoItem:
         aliquota_ibs_uf=_aliquota_efetiva(grupo.get("gIBSUF"), "pIBSUF"),
         aliquota_ibs_municipal=_aliquota_efetiva(grupo.get("gIBSMun"), "pIBSMun"),
         memorias_de_calculo=_memorias(calculo, grupo),
+        diferido_cbs=_valor(grupo, "gCBS", "gDif", "vDif"),
+        diferido_ibs=_valor(grupo, "gIBSUF", "gDif", "vDif")
+        + _valor(grupo, "gIBSMun", "gDif", "vDif"),
     )
 
 

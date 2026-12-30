@@ -25,6 +25,9 @@ class TributosDoItem:
     aliquota_ibs_uf: Decimal = Decimal(0)
     aliquota_ibs_municipal: Decimal = Decimal(0)
     memorias_de_calculo: tuple[MemoriaDeCalculo, ...] = ()
+    # Parcela diferida (CST 510 e 515): não entra no valor a recolher desta operação.
+    diferido_cbs: Decimal = Decimal(0)
+    diferido_ibs: Decimal = Decimal(0)
 
     @property
     def ibs(self) -> Decimal:
@@ -44,6 +47,14 @@ class ResultadoCalculo:
     @property
     def total_ibs(self) -> Decimal:
         return sum((item.ibs for item in self.itens), Decimal(0))
+
+    @property
+    def total_diferido_cbs(self) -> Decimal:
+        return sum((item.diferido_cbs for item in self.itens), Decimal(0))
+
+    @property
+    def total_diferido_ibs(self) -> Decimal:
+        return sum((item.diferido_ibs for item in self.itens), Decimal(0))
 
     @property
     def total_imposto_seletivo(self) -> Decimal:

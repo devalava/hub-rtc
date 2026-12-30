@@ -157,7 +157,13 @@ def test_hub_calcula_a_partir_de_2027_com_aliquotas_nominais() -> None:
     assert resposta.status_code == httpx.codes.OK, resposta.text
     corpo = resposta.json()
     assert corpo["simulado"] is True
-    assert corpo["totais"] == {"cbs": "8.80", "ibs": "17.70", "imposto_seletivo": "0"}
+    assert corpo["totais"] == {
+        "cbs": "8.80",
+        "ibs": "17.70",
+        "imposto_seletivo": "0",
+        "diferido_cbs": "0",
+        "diferido_ibs": "0",
+    }
 
 
 def test_hub_calcula_o_imposto_seletivo_com_o_motor_real() -> None:

@@ -6,7 +6,7 @@
 <title>Configurações · Alava RTC</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="stylesheet" href="estilo.css">
-<script>(function(){var t;try{t=localStorage.getItem("hubTema")}catch(e){}if(t!=="dark"&&t!=="light")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();</script>
+<script>(function(){var t,m;try{t=localStorage.getItem("hubTema");m=localStorage.getItem("hubMenu")}catch(e){}if(t!=="dark"&&t!=="light")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";var r=document.documentElement;r.setAttribute("data-theme",t);if(m==="recolhido"||m==="topo")r.setAttribute("data-menu",m)})();</script>
 </head>
 <body>
 <header class="topo"></header>
@@ -44,6 +44,13 @@
       <label class="marcar"><input type="radio" name="tema" value="dark"> Escuro</label>
       <label class="marcar"><input type="radio" name="tema" value="auto"> Automático (segue o computador)</label>
     </fieldset>
+    <fieldset id="menus">
+      <legend>Menu</legend>
+      <label class="marcar"><input type="radio" name="menu" value="lateral"> Lateral</label>
+      <label class="marcar"><input type="radio" name="menu" value="recolhido"> Lateral recolhido (só os ícones)</label>
+      <label class="marcar"><input type="radio" name="menu" value="topo"> No topo</label>
+    </fieldset>
+    <p class="nota">No celular o menu fica sempre no botão "Menu".</p>
     <label class="marcar"><input id="brilho" type="checkbox"> Brilho que segue o mouse</label>
     <p class="nota">Vale só neste navegador.</p>
   </section>
@@ -249,6 +256,12 @@ const marcarTema = () => {
 $("temas").onchange = (evento) => temaDaTela.aplicar(evento.target.value);
 document.addEventListener("tema", marcarTema);
 marcarTema();
+const marcarMenu = () => {
+  for (const opcao of $("menus").querySelectorAll("input")) opcao.checked = opcao.value === menuDaTela.escolha();
+};
+$("menus").onchange = (evento) => menuDaTela.aplicar(evento.target.value);
+document.addEventListener("menu", marcarMenu);
+marcarMenu();
 $("brilho").checked = lembrar("hubBrilho") !== "0";
 $("brilho").onchange = () => guardar("hubBrilho", $("brilho").checked ? "" : "0");
 

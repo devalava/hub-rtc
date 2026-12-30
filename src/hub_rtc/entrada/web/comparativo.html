@@ -6,7 +6,7 @@
 <title>Comparar Simples · Alava RTC</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="stylesheet" href="estilo.css">
-<script>(function(){var t;try{t=localStorage.getItem("hubTema")}catch(e){}if(t!=="dark"&&t!=="light")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();</script>
+<script>(function(){var t,m;try{t=localStorage.getItem("hubTema");m=localStorage.getItem("hubMenu")}catch(e){}if(t!=="dark"&&t!=="light")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";var r=document.documentElement;r.setAttribute("data-theme",t);if(m==="recolhido"||m==="topo")r.setAttribute("data-menu",m)})();</script>
 </head>
 <body>
 <header class="topo com-sub"></header>

@@ -6,14 +6,14 @@
 <title>Histórico · Alava RTC</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="stylesheet" href="estilo.css">
-<script>(function(){var t;try{t=localStorage.getItem("hubTema")}catch(e){}if(t!=="dark"&&t!=="light")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})();</script>
+<script>(function(){var t,m;try{t=localStorage.getItem("hubTema");m=localStorage.getItem("hubMenu")}catch(e){}if(t!=="dark"&&t!=="light")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";var r=document.documentElement;r.setAttribute("data-theme",t);if(m==="recolhido"||m==="topo")r.setAttribute("data-menu",m)})();</script>
 </head>
 <body>
 <header class="topo"></header>
 <main>
   <div class="titulo titulo-acao">
     <h1>Histórico</h1>
-    <a class="botao principal" href="index.html">
+    <a class="botao principal" href="regime-regular.html">
       <svg class="icone-menu" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Calcular no Regime Regular</a>
   </div>
   <p class="intro">Cálculos feitos no sistema. <span id="quem-ve">Você vê só os seus.</span></p>

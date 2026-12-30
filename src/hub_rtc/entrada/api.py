@@ -148,6 +148,8 @@ class ItemResposta(BaseModel):
     aliquota_ibs_uf: Decimal
     aliquota_ibs_municipal: Decimal
     memorias: list[MemoriaResposta]
+    diferido_cbs: Decimal
+    diferido_ibs: Decimal
 
 
 class ClassificacaoResposta(BaseModel):
@@ -176,6 +178,8 @@ class TotaisResposta(BaseModel):
     cbs: Decimal
     ibs: Decimal
     imposto_seletivo: Decimal
+    diferido_cbs: Decimal
+    diferido_ibs: Decimal
 
 
 class RespostaCalculo(BaseModel):
@@ -198,6 +202,8 @@ class RespostaCalculo(BaseModel):
                     aliquota_cbs=item.aliquota_cbs,
                     aliquota_ibs_uf=item.aliquota_ibs_uf,
                     aliquota_ibs_municipal=item.aliquota_ibs_municipal,
+                    diferido_cbs=item.diferido_cbs,
+                    diferido_ibs=item.diferido_ibs,
                     memorias=[
                         MemoriaResposta(tributos=m.tributos, texto=m.texto)
                         for m in item.memorias_de_calculo
@@ -209,6 +215,8 @@ class RespostaCalculo(BaseModel):
                 cbs=resultado.total_cbs,
                 ibs=resultado.total_ibs,
                 imposto_seletivo=resultado.total_imposto_seletivo,
+                diferido_cbs=resultado.total_diferido_cbs,
+                diferido_ibs=resultado.total_diferido_ibs,
             ),
             simulado=resultado.simulado,
         )

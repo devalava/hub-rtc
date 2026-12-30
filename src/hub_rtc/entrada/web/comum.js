@@ -535,13 +535,16 @@ function aliquotasDoAno(ano) {
     fornecedor_simples_cbs: fornecedorCbs, fornecedor_simples_ibs: fornecedorIbs };
 }
 
+// Fonte dos 17,7% e do número mais novo: Resolução CGIBS nº 14/2026, que cita os dois.
+const BASE_DA_ESTIMATIVA = "Base: CBS de 10,5% (referência de 2027, Resolução do Senado 61/2026) e IBS cheio de 17,7%, a parte dele na estimativa de 26,5% do Ministério da Fazenda (2024); de 2029 a 2032 entram 10%, 20%, 30% e 40% do IBS. A Resolução CGIBS 14/2026 já usa uma estimativa mais nova, de 18,7%.";
+
 function origemDasAliquotas(ano) {
   if (ano === 2026) return "2026 é o ano de teste: o motor aplica CBS 0,9% e IBS 0,1%, sem você informar alíquota.";
   if (ano < 2026) return "";
   if (ano <= ULTIMO_ANO_OFICIAL) {
     return "Para 2027 e 2028: CBS 10,4% (referência de 10,5% da Resolução do Senado 61/2026, menos 0,1 ponto da LC 214, art. 347) e IBS 0,05% + 0,05% (art. 344). Vale salvo lei federal com alíquota própria.";
   }
-  return `Estimativa: ainda não há alíquota fixada para ${ano}. Troque pela oficial quando sair.`;
+  return `Estimativa: ainda não há alíquota fixada para ${ano}. ${BASE_DA_ESTIMATIVA} Troque pela oficial quando sair.`;
 }
 
 // Troca o ano de uma data ISO. 29/02 não existe em ano comum: vira 28/02.

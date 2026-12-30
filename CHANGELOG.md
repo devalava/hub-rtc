@@ -12,6 +12,12 @@ da primeira entrada abaixo.
 
 As versões 0.0.1 a 0.6.0 foram numeradas depois, em 01/12/2026, a partir do histórico do git.
 
+## [0.32.1] — 2026-12-30
+
+### Mudado
+
+- As telas dizem em que as estimativas de 2029 a 2033 se baseiam e avisam que há uma estimativa mais nova do IBS (18,7%, Resolução CGIBS 14/2026). As alíquotas usadas não mudaram.
+
 ## [0.32.0] — 2026-12-30
 
 ### Mudado

@@ -28,7 +28,7 @@ def criar_roteador_estimativa(
 
     @roteador.get("/api/estimativa-ibs", dependencies=[Depends(exigir_login)])
     def ler() -> Estimativa:
-        return Estimativa(ibs_cheio=guarda.ler())
+        return Estimativa.model_validate({"ibs_cheio": guarda.ler()})
 
     @roteador.put("/api/admin/estimativa-ibs", dependencies=[Depends(exigir_admin)])
     def escolher(pedido: Estimativa) -> Estimativa:

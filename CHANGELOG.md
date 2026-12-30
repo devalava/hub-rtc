@@ -12,6 +12,12 @@ da primeira entrada abaixo.
 
 As versões 0.0.1 a 0.6.0 foram numeradas depois, em 01/12/2026, a partir do histórico do git.
 
+## [0.33.0] — 2026-12-30
+
+### Novidades
+
+- Em **Configurações**, o administrador escolhe o IBS cheio estimado de 2029 em diante: **17,7%** (padrão, estimativa de 2024) ou **18,7%** (atualizada, Resolução CGIBS 14/2026). Vale para todos; as telas dizem qual está em uso. A CBS estimada continua em 10,5%.
+
 ## [0.32.1] — 2026-12-30
 
 ### Mudado

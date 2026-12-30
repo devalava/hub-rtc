@@ -72,6 +72,18 @@
     </form>
   </section>
 
+  <section>
+    <h2>IBS estimado (2029 em diante)</h2>
+    <p class="nota">Ainda não há alíquota oficial. A escolha vale para todos os usuários e só o administrador muda. Cálculos já guardados não mudam.</p>
+    <label for="ibs-estimado">Alíquota cheia do IBS</label>
+    <select id="ibs-estimado" disabled>
+      <option value="17.7">17,7% (estimativa de 2024)</option>
+      <option value="18.7">18,7% (atualizada, Resolução CGIBS 14/2026)</option>
+    </select>
+    <p id="erro-ibs" role="alert"></p>
+    <div id="ibs-ok" class="sucesso" role="status"></div>
+  </section>
+
   <section id="usuarios" hidden>
     <h2>Usuários</h2>
     <p class="nota">Criar, remover e trocar a senha de quem usa o sistema.</p>
@@ -300,6 +312,27 @@ $("limpar-padroes").onclick = () => {
   $("padrao-municipio").value = "";
   salvarPadroes("", "", "As telas voltam a começar com RJ, 3304557.");
 };
+
+// ---------- IBS estimado ----------
+{
+  const lista = $("ibs-estimado");
+  lista.value = String(IBS_CHEIO);
+  lista.disabled = lembrar("hubAdmin") !== "1" || noPages;
+  lista.onchange = async () => {
+    $("erro-ibs").textContent = "";
+    $("ibs-ok").textContent = "";
+    try {
+      const resposta = await pedirAoHub("/api/admin/estimativa-ibs", { method: "PUT",
+        headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ibs_cheio: lista.value }) });
+      if (!resposta.ok) throw new Error();
+      guardar("hubIbsCheio", lista.value);
+      $("ibs-ok").textContent = "Salvo. Vale para todos a partir da próxima tela aberta.";
+    } catch {
+      lista.value = String(IBS_CHEIO);
+      $("erro-ibs").textContent = "Não consegui salvar.";
+    }
+  };
+}
 
 // ---------- usuários ----------
 // Só para administradores e só no Hub: no Pages a tela de administração não existe.

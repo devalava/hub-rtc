@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, FastAPI
 
 from hub_rtc.adaptadores.cnpj_brasilapi import CnpjBrasilApi
 from hub_rtc.adaptadores.consulta_regime_regular import ConsultaRegimeRegular
+from hub_rtc.adaptadores.estimativa_em_arquivo import EstimativaEmArquivo
 from hub_rtc.adaptadores.gerador_danfse_http import GeradorDanfseHttp
 from hub_rtc.adaptadores.historico_sqlite import HistoricoEmSqlite
 from hub_rtc.adaptadores.motor_regime_regular import MotorRegimeRegular
@@ -57,6 +58,7 @@ from hub_rtc.entrada.api_consulta import criar_roteador_consulta
 from hub_rtc.entrada.api_danfse import criar_roteador_danfse
 from hub_rtc.entrada.api_documento import criar_roteador_documento
 from hub_rtc.entrada.api_empresa import criar_roteador_empresa
+from hub_rtc.entrada.api_estimativa import criar_roteador_estimativa
 from hub_rtc.entrada.api_historico import criar_roteador_historico
 from hub_rtc.entrada.api_lote import criar_roteador_lote
 from hub_rtc.entrada.api_perfil import criar_roteador_perfil
@@ -107,6 +109,9 @@ def _com_acesso(
         ),
         criar_roteador_saida(sessoes, exigir_login),
         criar_roteador_admin(administrar, exigir_admin),
+        criar_roteador_estimativa(
+            EstimativaEmArquivo(diretorio / "estimativa_ibs.txt"), exigir_login, exigir_admin
+        ),
         criar_roteador_perfil(GerenciarPerfil(usuarios), exigir_login),
         criar_roteador_historico(ConsultarHistorico(historico), exigir_login),
     ]

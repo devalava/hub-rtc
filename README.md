@@ -174,6 +174,7 @@ CBS por fora:
 | `POST /api/comparativos/simples-reforma` | Compara um mês do optante do Simples: hoje x reforma (tudo no Simples ou IBS e CBS por fora), em 2027/2028 e 2033+ |
 | `POST /api/apuracoes/ibs-cbs` | Apura IBS e CBS do mês por lançamentos: débito dos serviços prestados menos crédito dos tomados e compras |
 | `POST /api/entrar` | Entra com usuário e senha e devolve o token da sessão |
+| `GET /api/estimativa-ibs`, `PUT /api/admin/estimativa-ibs` | Lê e escolhe (administrador) o IBS estimado de 2029 em diante: 17,7 ou 18,7 |
 | `GET /api/eu` | Diz quem está logado e se é administrador |
 | `POST /api/eu/senha` | Troca a própria senha (pede a atual) |
 | `/api/admin/usuarios` | Lista, cria, troca senha, muda papel e remove usuários (só administrador, só pelo próprio Hub) |

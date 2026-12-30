@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from hub_rtc.adaptadores.estimativa_em_arquivo import EstimativaEmArquivo
 from hub_rtc.adaptadores.historico_sqlite import HistoricoEmSqlite
 from hub_rtc.adaptadores.usuarios_em_arquivo import UsuariosEmArquivo
 from hub_rtc.composicao import _com_acesso
@@ -166,3 +167,33 @@ def test_aceita_a_origem_do_endereco_publicado_atras_de_proxy(cliente: TestClien
     )
 
     assert resposta.status_code == 200
+
+
+def test_estimativa_sem_login_devolve_401(cliente: TestClient) -> None:
+    assert cliente.get("/api/estimativa-ibs").status_code == 401
+    assert cliente.put("/api/admin/estimativa-ibs", json={"ibs_cheio": "18.7"}).status_code == 401
+
+
+def test_arquivo_estragado_volta_para_o_padrao(tmp_path: Path) -> None:
+    caminho = tmp_path / "estimativa_ibs.txt"
+    caminho.write_text("99", encoding="utf-8")
+    assert EstimativaEmArquivo(caminho).ler() == "17.7"
+
+
+def test_usuario_le_mas_nao_troca(cliente: TestClient) -> None:
+    maria = entrar(cliente, "maria")
+
+    assert cliente.get("/api/estimativa-ibs", headers=maria).json() == {"ibs_cheio": "17.7"}
+    troca = cliente.put("/api/admin/estimativa-ibs", headers=maria, json={"ibs_cheio": "18.7"})
+    assert troca.status_code == 403
+
+
+def test_administrador_troca_para_todos(cliente: TestClient) -> None:
+    chefe = entrar(cliente, "chefe")
+
+    cliente.put("/api/admin/estimativa-ibs", headers=chefe, json={"ibs_cheio": "18.7"})
+    lido = cliente.get("/api/estimativa-ibs", headers=entrar(cliente, "maria"))
+    invalido = cliente.put("/api/admin/estimativa-ibs", headers=chefe, json={"ibs_cheio": "30"})
+
+    assert lido.json() == {"ibs_cheio": "18.7"}
+    assert invalido.status_code == 422

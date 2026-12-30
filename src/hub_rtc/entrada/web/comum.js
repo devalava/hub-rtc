@@ -195,6 +195,19 @@ async function carregarPerfil() {
   } catch { /* sem perfil: nada muda na tela */ }
 }
 
+// Traz a escolha do Hub. Se mudou desde a última visita, a tela recarrega uma vez, já com ela.
+async function atualizarEstimativa() {
+  try {
+    const resposta = await pedirAoHub("/api/estimativa-ibs");
+    if (!resposta.ok) return;
+    const { ibs_cheio: valor } = await resposta.json();
+    if (valor === String(IBS_CHEIO)) return;
+    guardar("hubIbsCheio", valor);
+    // Sem armazenamento no navegador, recarregar não adiantaria e repetiria sem parar.
+    if (lembrar("hubIbsCheio") === valor) location.reload();
+  } catch { /* Hub fora do ar: fica a última escolha conhecida */ }
+}
+
 // Botão que abre um painel (grupos do menu no topo e conta): fecha com Esc, clique fora ou saindo com o Tab.
 function suspenso(caixa, botao, painel) {
   painel.id ||= `painel-${++numeroDoCampo}`;
@@ -366,6 +379,7 @@ function montarCabecalho() {
 }
 montarCabecalho();
 const perfilPronto = naEntrada ? Promise.resolve() : carregarPerfil();
+if (!naEntrada) atualizarEstimativa();
 
 // Nenhum campo de texto sem limite, inclusive os criados pela tela depois de carregada.
 document.addEventListener("focusin", (evento) => {
@@ -514,11 +528,16 @@ function campo(rotulo, controle, { classe = "", curto = rotulo } = {}) {
 // Alíquotas que as telas usam como valor inicial, em %. Um lugar só: saiu alíquota nova, muda aqui.
 // 2027 e 2028: CBS de referência de 10,5% (Resolução do Senado 61/2026) menos 0,1 ponto (LC 214,
 // art. 347); IBS de 0,05% + 0,05% (art. 344). De 2029 em diante nada foi fixado: estimativa com CBS
-// de 10,5% e IBS cheio de 17,7%, dos quais 10% a 40% de 2029 a 2032.
+// de 10,5% e IBS cheio escolhido em Configurações (17,7% ou 18,7%), dos quais 10% a 40% de 2029 a 2032.
 // Fornecedor do Simples (exemplo): Anexo I, 3ª faixa, efetiva de 7,49%, partilha da LC 214.
 const PRIMEIRO_ANO_COM_ALIQUOTA = 2027;
 const ULTIMO_ANO_OFICIAL = 2028;
-const IBS_CHEIO_ESTIMADO = { 2029: "0.885", 2030: "1.77", 2031: "2.655", 2032: "3.54", 2033: "8.85" };
+// A escolha vale para todos e mora no Hub; o navegador guarda a última para as telas já abrirem com ela.
+const IBS_CHEIO = lembrar("hubIbsCheio") === "18.7" ? 18.7 : 17.7;
+const ibsCheioEscrito = String(IBS_CHEIO).replace(".", ",");
+// Metade para o estado e metade para o município, na fração que já entrou em cada ano.
+const IBS_CHEIO_ESTIMADO = Object.fromEntries(Object.entries({ 2029: 0.1, 2030: 0.2, 2031: 0.3, 2032: 0.4, 2033: 1 })
+  .map(([ano, parte]) => [ano, String(Number((IBS_CHEIO * parte / 2).toFixed(4)))]));
 const FORNECEDOR_SIMPLES = {
   2027: ["1.1482", "0.0127"], 2029: ["1.161", "0.2509"], 2030: ["1.161", "0.5018"],
   2031: ["1.161", "0.7527"], 2032: ["1.161", "1.0037"], 2033: ["1.161", "2.5092"],
@@ -536,7 +555,15 @@ function aliquotasDoAno(ano) {
 }
 
 // Fonte dos 17,7% e do número mais novo: Resolução CGIBS nº 14/2026, que cita os dois.
-const BASE_DA_ESTIMATIVA = "Base: CBS de 10,5% (referência de 2027, Resolução do Senado 61/2026) e IBS cheio de 17,7%, a parte dele na estimativa de 26,5% do Ministério da Fazenda (2024); de 2029 a 2032 entram 10%, 20%, 30% e 40% do IBS. A Resolução CGIBS 14/2026 já usa uma estimativa mais nova, de 18,7%.";
+const BASE_DA_ESTIMATIVA = `Base: CBS de 10,5% (referência de 2027, Resolução do Senado 61/2026) e IBS cheio de ${ibsCheioEscrito}%, ${IBS_CHEIO === 18.7
+  ? "a estimativa atualizada citada na Resolução CGIBS 14/2026 (a de 2024 era de 17,7%)"
+  : "a parte dele na estimativa de 26,5% do Ministério da Fazenda (2024); a Resolução CGIBS 14/2026 já usa uma mais nova, de 18,7%"}; de 2029 a 2032 entram 10%, 20%, 30% e 40% do IBS.`;
+
+// Notas fixas das telas de Apuração e Comparar.
+document.querySelectorAll(".base-do-ibs").forEach((trecho) => {
+  const em = (ano) => IBS_CHEIO_ESTIMADO[ano] * 2;
+  trecho.textContent = `IBS de ${String(Number(em(2029).toFixed(4))).replace(".", ",")}% em 2029 e ${ibsCheioEscrito}% em 2033, a estimativa ${IBS_CHEIO === 18.7 ? "atualizada" : "de 2024"} escolhida em Configurações`;
+});
 
 function origemDasAliquotas(ano) {
   if (ano === 2026) return "2026 é o ano de teste: o motor aplica CBS 0,9% e IBS 0,1%, sem você informar alíquota.";

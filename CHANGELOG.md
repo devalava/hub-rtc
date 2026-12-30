@@ -12,6 +12,12 @@ da primeira entrada abaixo.
 
 As versões 0.0.1 a 0.6.0 foram numeradas depois, em 01/12/2026, a partir do histórico do git.
 
+## [0.30.0] — 2026-12-30
+
+### Adicionado
+
+- No Regime Regular, o **valor diferido** (CST 510 e 515) aparece na tela: por item, no total e no destaque do resultado. Ele não entra no total a recolher. A exportação em CSV, o lote e o comparativo ainda não o mostram.
+
 ## [0.29.0] — 2026-12-29
 
 ### Segurança

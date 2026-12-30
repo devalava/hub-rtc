@@ -20,6 +20,5 @@ o que o Hub ainda não faz, em [Limitações conhecidas](../README.md#limitaçõ
 | Item | O que falta |
 | --- | --- |
 | Produção | Servidor da empresa, HTTPS e monitoramento |
-| Login | Verificação em duas etapas (código no celular) |
-| Regime Regular | Exercitar crédito presumido, monofasia e diferimento |
+| Regime Regular | Exercitar crédito presumido e monofasia; levar o valor diferido ao CSV, lote e comparativo |
 | Simples Nacional | Compra governamental (`tpEnteGov`) |

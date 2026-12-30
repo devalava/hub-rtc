@@ -273,9 +273,10 @@ function lerSeletivo(item) {
 }
 
 
-function celulaValor(valor, aliquota) {
+function celulaValor(valor, aliquota, diferido) {
   const td = el("td", { textContent: dinheiro(valor) });
   if (aliquota !== undefined) td.append(el("small", { textContent: `alíq. ${dinheiro(aliquota)}%` }));
+  if (Number(diferido)) td.append(el("small", { textContent: `diferido ${dinheiro(diferido)}` }));
   return td;
 }
 
@@ -283,16 +284,18 @@ function mostrarResultado(corpo) {
   $("linhas").replaceChildren(...corpo.itens.map((i) => {
     const aliquotaIbs = Number(i.aliquota_ibs_uf) + Number(i.aliquota_ibs_municipal);
     return el("tr", {}, el("td", { textContent: i.numero }), celulaValor(i.base_calculo),
-      celulaValor(i.cbs, i.aliquota_cbs), celulaValor(i.ibs, aliquotaIbs), celulaValor(i.imposto_seletivo));
+      celulaValor(i.cbs, i.aliquota_cbs, i.diferido_cbs), celulaValor(i.ibs, aliquotaIbs, i.diferido_ibs), celulaValor(i.imposto_seletivo));
   }));
   const t = corpo.totais;
   $("totais").replaceChildren(el("td", { textContent: "Total" }), el("td"),
-    celulaValor(t.cbs), celulaValor(t.ibs), celulaValor(t.imposto_seletivo));
+    celulaValor(t.cbs, undefined, t.diferido_cbs), celulaValor(t.ibs, undefined, t.diferido_ibs), celulaValor(t.imposto_seletivo));
   $("memorias").replaceChildren(...corpo.itens.filter((i) => i.memorias.length).map((i) =>
     el("details", {}, el("summary", { textContent: `Memória de cálculo · item ${i.numero}` }),
       ...i.memorias.map((m) => el("p", { className: "memoria" }, el("b", { textContent: `${m.tributos}: ` }), m.texto)))));
   $("destaque").replaceChildren(total("Total de CBS + IBS", `R$ ${dinheiro(Number(t.cbs) + Number(t.ibs))}`,
     `CBS R$ ${dinheiro(t.cbs)} · IBS R$ ${dinheiro(t.ibs)}` +
+    (Number(t.diferido_cbs) || Number(t.diferido_ibs)
+      ? ` · Diferido (fora do total): CBS R$ ${dinheiro(t.diferido_cbs)} · IBS R$ ${dinheiro(t.diferido_ibs)}` : "") +
     (Number(t.imposto_seletivo) ? ` · Imposto Seletivo à parte: R$ ${dinheiro(t.imposto_seletivo)}` : "")));
   rotularColunas(document.querySelector("#resultado table"));
   $("baixar-csv").hidden = false;

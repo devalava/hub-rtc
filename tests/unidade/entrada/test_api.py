@@ -69,7 +69,13 @@ def test_calcula_e_devolve_itens_e_totais_como_texto() -> None:
     corpo = resposta.json()
     assert corpo["itens"][0]["cbs"] == "8.80"
     assert corpo["itens"][0]["ibs"] == "0.10"
-    assert corpo["totais"] == {"cbs": "8.80", "ibs": "0.10", "imposto_seletivo": "0"}
+    assert corpo["totais"] == {
+        "cbs": "8.80",
+        "ibs": "0.10",
+        "imposto_seletivo": "0",
+        "diferido_cbs": "0",
+        "diferido_ibs": "0",
+    }
     assert caso_de_uso.recebida is not None
     assert caso_de_uso.recebida.itens[0].base_calculo == Decimal("100.00")
 

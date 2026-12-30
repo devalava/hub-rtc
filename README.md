@@ -197,8 +197,8 @@ Fases e pendências em [docs/roadmap.md](docs/roadmap.md).
 
 - Regime Regular: o tipo de documento da tela lista só NF-e, NFC-e, CT-e e NFS-e (os demais ficam para depois). O CST e a
   classificação do Imposto Seletivo são digitados (padrão 000 / 000001), sem lista de seleção.
-- Diferimento (CST 510 e 515): testado no motor oficial 1.7.3; o tributo sai zerado, mas a tela
-  ainda não mostra o valor diferido. Monofasia (620), transferência de crédito (800) e crédito
+- Diferimento (CST 510 e 515): testado no motor oficial 1.7.3; o tributo sai zerado e a tela
+  mostra o valor diferido, mas o CSV, o lote e o comparativo ainda não. Monofasia (620), transferência de crédito (800) e crédito
   presumido da ZFM (810): o próprio motor recusa como ainda não implementados. O crédito
   presumido da operação não foi testado (o motor não tem campo para informá-lo), nem a compra
   governamental.

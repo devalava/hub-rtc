@@ -12,6 +12,12 @@ da primeira entrada abaixo.
 
 As versões 0.0.1 a 0.6.0 foram numeradas depois, em 01/12/2026, a partir do histórico do git.
 
+## [0.32.0] — 2026-12-30
+
+### Mudado
+
+- O seletor de ano do cabeçalho vai até 2033. De 2029 em diante aparece como **estimativa**, porque as alíquotas ainda não foram fixadas.
+
 ## [0.31.0] — 2026-12-30
 
 ### Adicionado

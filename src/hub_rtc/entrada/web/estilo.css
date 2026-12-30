@@ -112,8 +112,7 @@ section:hover, details.bloco:hover, .total:hover, .barra:hover {
 .tema-menu [aria-checked="true"] b { visibility:visible; }
 .seletor-ano { margin-right:auto; display:flex; align-items:center; gap:4px; }
 .seletor-ano span { margin-right:4px; color:var(--suave); font-size:.8125rem; }
-.seletor-ano button { min-height:0; height:32px; padding:0 12px; background:transparent; }
-.seletor-ano button[aria-pressed="true"] { border-color:var(--marca); background:var(--marca); color:var(--sobre-marca); font-weight:650; }
+.seletor-ano select { width:auto; min-height:0; height:32px; padding:0 8px; }
 
 /* ---------- menu recolhido ou no topo (data-menu no <html>); só em tela larga ---------- */
 @media screen and (min-width: 760.02px) {
@@ -237,7 +236,6 @@ button.principal, .botao.principal { width:100%; min-height:44px; border:0; back
 button.principal:hover, .botao.principal:hover { background:var(--degrade); filter:brightness(.93); }
 .botao.principal { width:auto; gap:8px; }
 button:disabled { opacity:.6; cursor:wait; }
-.seletor-ano button[aria-pressed="true"]:hover { background:var(--marca); }
 
 /* Ação principal sempre à vista enquanto o formulário está na tela. */
 .acao { position:sticky; bottom:0; z-index:5; padding:10px 0 12px; border-top:1px solid var(--borda); background:var(--fundo); }
@@ -483,7 +481,6 @@ pre { overflow:auto; max-height:320px; padding:10px; border-radius:6px; backgrou
   .topo { padding:10px 12px; gap:8px; }
   .barra > div, .barra > div:first-child { flex:1 1 100%; max-width:none; }
   .seletor-ano > span { display:none; }
-  .seletor-ano button { padding:0 8px; font-size:.875rem; }
   main { padding:12px 12px 20px; }
   section { padding:14px 12px; }
   h1 { font-size:1.5rem; }
@@ -502,7 +499,6 @@ pre { overflow:auto; max-height:320px; padding:10px; border-radius:6px; backgrou
   .lateral .marca .logo { width:105px; height:26px; }
   .lateral .significado { display:none; }
   .seletor-ano { gap:2px; }
-  .seletor-ano button { padding:0 6px; }
 }
 @media (prefers-reduced-motion:reduce) {
   .brilho-fundo, .brilho-pulso, section::after, details.bloco::after, .barra::after, .total::after { display:none; }

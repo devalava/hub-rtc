@@ -27,7 +27,7 @@ oficial, por API e por tela web (`regime-regular.html`):
   na hora e fica indicado na lista ("Exemplo selecionado: …").
 - Fatos geradores a partir de 01/01/2027: a tela preenche as alíquotas nominais (CBS 10,4% e IBS
   0,05% + 0,05% em 2027 e 2028; estimativas de 2029 em diante), que podem ser trocadas, e avisa que
-  o cálculo usa os valores dos campos. A escolha 2026 / 2027 do cabeçalho troca o ano da data.
+  o cálculo usa os valores dos campos. O seletor de ano do cabeçalho (2026 a 2033) troca o ano da data; de 2029 em diante as alíquotas são estimativas.
 - Imposto Seletivo por item (ad valorem e ad rem), a partir de 2027: com ele, o motor calcula a
   base de CBS e IBS (base do IS + imposto) e a tela deixa de pedir essa base.
 - NBS por item (serviços) e tipo de documento (NF-e, NFC-e, CT-e, NFS-e) opcionais. Com tipo de documento,

@@ -555,23 +555,22 @@ const noAno = (ano, data) => {
 function prepararAno(aoMudarAno) {
   const data = $("data");
   let anterior = null;
-  const botoes = [2026, 2027].map((ano) => el("button", { type: "button", textContent: String(ano), value: String(ano) }));
-  const grupo = el("div", { className: "seletor-ano" }, el("span", { textContent: "Ano" }), ...botoes);
-  grupo.setAttribute("role", "group");
-  grupo.setAttribute("aria-label", "Ano do cálculo");
+  // De 2029 em diante as alíquotas ainda não são oficiais: a lista avisa que é estimativa.
+  const escolha = el("select", {}, ...[2026, 2027, 2028, 2029, 2030, 2031, 2032, 2033].map((ano) =>
+    el("option", { value: String(ano), textContent: ano > ULTIMO_ANO_OFICIAL ? `${ano} (estimativa)` : String(ano) })));
+  escolha.setAttribute("aria-label", "Ano do cálculo");
+  const grupo = el("div", { className: "seletor-ano" }, el("span", { textContent: "Ano" }), escolha);
   document.querySelector(".topo .conta").before(grupo);
   const sincronizar = () => {
     const ano = Number(data.value.slice(0, 4));
-    for (const botao of botoes) botao.setAttribute("aria-pressed", String(Number(botao.value) === ano));
+    escolha.value = String(ano); // ano fora da lista deixa a caixa em branco
     if (ano !== anterior) { anterior = ano; aoMudarAno(ano); }
   };
-  for (const botao of botoes) {
-    botao.onclick = () => {
-      guardar("hubAno", botao.value);
-      data.value = noAno(botao.value, data.value || hojeLocal());
-      data.dispatchEvent(new Event("change"));
-    };
-  }
+  escolha.onchange = () => {
+    guardar("hubAno", escolha.value);
+    data.value = noAno(escolha.value, data.value || hojeLocal());
+    data.dispatchEvent(new Event("change"));
+  };
   data.addEventListener("change", sincronizar);
   data.value = noAno(lembrar("hubAno") || hojeLocal().slice(0, 4), hojeLocal());
   sincronizar();

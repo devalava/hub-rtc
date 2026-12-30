@@ -15,7 +15,7 @@ Federal para a Reforma Tributária do Consumo (CBS, IBS e Imposto Seletivo, LC 2
 ## O que funciona hoje
 
 **Cálculo do Regime Regular** (CBS, IBS estadual e municipal, Imposto Seletivo) pelo motor
-oficial, por API e por tela web (`index.html`):
+oficial, por API e por tela web (`regime-regular.html`):
 
 - Listas de seleção de CST e classificação tributária, vindas do motor para a data informada.
 - Resultado por item e em total, com a alíquota efetiva (já com a redução) e a memória de
@@ -249,7 +249,7 @@ que sobrevive a `docker compose up --build`. **Apagar esse volume** (`docker com
 apaga os usuários e desconecta todo mundo. Quem entra recebe uma sessão de 12 horas
 (`HUB_RTC_VALIDADE_SESSAO_HORAS` no `.env`); depois disso é só entrar de novo.
 
-**Minha senha:** clicando no nome de usuário, no topo, cada pessoa abre **Configurações** e troca a própria senha.
+**Minha senha:** clicando no nome de usuário, no topo, e depois em **Minha conta**, cada pessoa troca a própria senha.
 Trocar a senha (por qualquer caminho) encerra as sessões abertas daquele usuário. Quem esqueceu
 pede ao administrador uma senha nova.
 
@@ -293,10 +293,15 @@ As telas são HTML, CSS e JavaScript puros, sem framework e sem passo de compila
 A versão que roda no Docker é copiada na construção da imagem: depois de mexer, rode
 `docker compose up -d --build --no-deps --wait hub` e recarregue com Ctrl+F5.
 
-**Menu.** A lista de itens é a constante `MENU`, em `comum.js`: cada grupo tem `nome` e `itens`,
+**Início.** `index.html` é a primeira tela depois de entrar (e para onde a logo leva). Os blocos
+Calcular, Empresas e Ferramentas saem da constante `MENU`, com o `resumo` de cada grupo.
+
+**Menu.** A lista de itens é a constante `MENU`, em `comum.js`: cada grupo tem `nome`, `resumo` e `itens`,
 e cada item tem `pagina` (o arquivo), `nome` e `desenho` (o ícone, um caminho SVG numa área de
 24 por 24). Para incluir uma tela, crie o `.html` (copie uma simples, como `consulta.html`) e
-acrescente o item. "Configurações" e "Usuários" são montados à parte, em `montarCabecalho`.
+acrescente o item. "Início", "Usuários" e "Configurações" são montados à parte, em `montarCabecalho`.
+O menu pode ficar lateral, recolhido (só ícones) ou no topo: escolhe-se em Configurações
+(chave `hubMenu`, atributo `data-menu` na página; a linha `<script>` do `<head>` o aplica).
 Até 760 px de largura o menu vira o botão **Menu** (`prepararMenuDoCelular`; no `estilo.css`,
 `@media screen and (max-width: 760px)`).
 
@@ -313,7 +318,7 @@ a força da cor são `--brilho` e `--brilho-cartao`. Desliga em Configurações 
 **Configurações** (`configuracoes.html`):
 
 - **Minha conta:** foto, cor e senha.
-- **Aparência:** tema e brilho.
+- **Aparência:** tema, posição do menu e brilho.
 - **Padrões de cálculo:** UF e município já preenchidos nas telas que têm esses campos. Ficam só
   naquele navegador (chaves `hubUF` e `hubMunicipio`; quem aplica é `aplicarPadroes`, em
   `comum.js`). Os exemplos prontos continuam usando os valores deles.

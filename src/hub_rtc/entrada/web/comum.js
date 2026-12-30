@@ -42,21 +42,22 @@ async function pedirAoHub(caminho, opcoes = {}) {
 // Um só, montado aqui: cada HTML traz apenas <header class="topo">. O menu lateral entra antes dele,
 // e o espaço dos dois já é reservado no CSS.
 const MENU = [
-  { nome: "Calcular", itens: [
-    { pagina: "index.html", nome: "Regime Regular", desenho: "M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01" },
-    { pagina: "lote.html", nome: "Planilha", desenho: "M4 4h16v16H4zM4 10h16M10 4v16" },
-    { pagina: "simples.html", nome: "Simples Nacional", desenho: "M4 10l2-6h12l2 6M5 10v10h14V10M9 20v-5h6v5" },
+  { nome: "Calcular", resumo: "Calculadora de CBS, IBS e Imposto Seletivo.", itens: [
+    { pagina: "regime-regular.html", nome: "Regime Regular", sobre: "Calcula CBS, IBS e Imposto Seletivo de uma operação. Você informa data, local, CST, classificação e valor de cada item.", desenho: "M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01" },
+    { pagina: "lote.html", nome: "Planilha", sobre: "Calcula muitos itens de uma vez no Regime Regular. Envie um CSV, uma linha por item, e baixe o resultado.", desenho: "M4 4h16v16H4zM4 10h16M10 4v16" },
+    { pagina: "simples.html", nome: "Simples Nacional", sobre: "Calcula CBS e IBS das operações de quem é do Simples, a partir de 2027, com as alíquotas efetivas por anexo.", desenho: "M4 10l2-6h12l2 6M5 10v10h14V10M9 20v-5h6v5" },
   ] },
-  { nome: "Empresa", itens: [
-    { pagina: "apuracao.html", nome: "Apuração", desenho: "M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-3" },
-    { pagina: "comparativo.html", nome: "Comparar Simples", desenho: "M12 4v16M5 7h14M5 7l-3 7h6zM19 7l-3 7h6zM8 20h8" },
+  { nome: "Empresas", resumo: "Apuração do período e comparação com o Simples.", itens: [
+    { pagina: "apuracao.html", nome: "Apuração", sobre: "Mostra o IBS e a CBS a recolher no mês, ano a ano: Regime Regular ou Simples que recolhe por fora.", desenho: "M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-3" },
+    { pagina: "comparativo.html", nome: "Comparar Simples", sobre: "Compara o custo do optante: tudo dentro do Simples ou IBS e CBS recolhidos por fora.", desenho: "M12 4v16M5 7h14M5 7l-3 7h6zM19 7l-3 7h6zM8 20h8" },
   ] },
-  { nome: "Ferramentas", itens: [
-    { pagina: "consulta.html", nome: "Consulta", desenho: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4" },
-    { pagina: "danfse.html", nome: "DANFSe", desenho: "M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5" },
-    { pagina: "historico.html", nome: "Histórico", desenho: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2" },
+  { nome: "Ferramentas", resumo: "Códigos, DANFSe e os cálculos já feitos.", itens: [
+    { pagina: "consulta.html", nome: "Consulta", sobre: "Procura códigos (NCM, NBS, classificação) e mostra o que o motor oficial diz sobre cada um.", desenho: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4" },
+    { pagina: "danfse.html", nome: "DANFSe", sobre: "Gera o PDF de uma NFS-e já emitida, a partir do XML. Não cria nem altera a nota.", desenho: "M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5" },
+    { pagina: "historico.html", nome: "Histórico", sobre: "Lista os cálculos já feitos, para rever e refazer.", desenho: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2" },
   ] },
 ];
+const DESENHO_INICIO = "M4 11l8-7 8 7M6 10v10h12V10";
 const DESENHO_CONFIGURACOES = "M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4";
 const DESENHO_USUARIOS = "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2 20c1-4 3.5-5 7-5s6 1 7 5M16 4.5a3.5 3.5 0 0 1 0 6.5M18 15c2 .6 3.3 2.3 4 5";
 // O "A" da Alava, usado na logo e no avatar.
@@ -75,6 +76,7 @@ const PALETA_DO_AVATAR = ["#343538", "#dfe1e7", "#4aa8ff", "#00b8d4", "#ff2d8a",
 let meuPerfil = null; // {cor, tem_foto, foto_versao, foto: "blob:…"}; null = o servidor não informou
 const PAGINA = location.pathname.split("/").pop() || "index.html";
 let filtrosDoAvatar = 0; // cada avatar tem o seu filtro, com id próprio
+let numeroDoCampo = 0; // ids de campos e painéis criados pela tela
 
 function svg(tag, atributos, ...filhos) {
   const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
@@ -193,6 +195,77 @@ async function carregarPerfil() {
   } catch { /* sem perfil: nada muda na tela */ }
 }
 
+// Botão que abre um painel (grupos do menu no topo e conta): fecha com Esc, clique fora ou saindo com o Tab.
+function suspenso(caixa, botao, painel) {
+  painel.id ||= `painel-${++numeroDoCampo}`;
+  botao.setAttribute("aria-controls", painel.id);
+  const mostrar = (sim) => {
+    caixa.classList.toggle("aberto", sim);
+    botao.setAttribute("aria-expanded", String(sim));
+  };
+  const aberto = () => caixa.classList.contains("aberto");
+  mostrar(false);
+  botao.onclick = () => mostrar(!aberto());
+  document.addEventListener("click", (evento) => { if (!caixa.contains(evento.target)) mostrar(false); }, true);
+  caixa.addEventListener("click", (evento) => { if (evento.target.closest("a")) mostrar(false); });
+  caixa.addEventListener("focusout", (evento) => {
+    if (evento.relatedTarget && !caixa.contains(evento.relatedTarget)) mostrar(false);
+  });
+  document.addEventListener("keydown", (evento) => {
+    if (evento.key !== "Escape" || !aberto()) return;
+    mostrar(false);
+    botao.focus();
+  });
+  // Trocar o modo do menu ou voltar pelo navegador deixa tudo fechado.
+  document.addEventListener("menu", () => mostrar(false));
+  addEventListener("pageshow", () => mostrar(false));
+  return mostrar;
+}
+
+// No menu do topo, o grupo abre só de passar o mouse (no toque e no teclado continua no clique).
+function abrirAoPassar(grupo, botao, mostrar) {
+  let porMouse = false;
+  let espera = 0; // atraso para fechar: dá tempo de levar o mouse do botão à lista
+  grupo.addEventListener("pointerenter", (evento) => {
+    if (evento.pointerType !== "mouse" || document.documentElement.getAttribute("data-menu") !== "topo") return;
+    clearTimeout(espera);
+    porMouse = true;
+    document.dispatchEvent(new Event("menu")); // fecha o que estiver aberto
+    mostrar(true);
+  });
+  grupo.addEventListener("pointerleave", () => {
+    if (!porMouse) return;
+    porMouse = false;
+    espera = setTimeout(() => mostrar(false), 250);
+  });
+  // Clicar no nome com o mouse em cima não fecha o que o próprio mouse abriu.
+  botao.onclick = () => mostrar(porMouse || !grupo.classList.contains("aberto"));
+}
+
+// Menu lateral, recolhido (só ícones) ou no topo. A escolha fica em "hubMenu"; o <head> de cada tela
+// já a aplica em data-menu no <html>, para nada saltar. No celular nada disso vale (estilo.css).
+function prepararModoDoMenu(menu, recolher) {
+  const raiz = document.documentElement;
+  const escolha = () => raiz.getAttribute("data-menu") || "lateral";
+  function pintar(modo) {
+    if (modo === "recolhido" || modo === "topo") raiz.setAttribute("data-menu", modo);
+    else raiz.removeAttribute("data-menu");
+    // No topo, em tela média, alguns nomes somem: aparecem na dica do mouse. No recolhido o nome abre ao lado.
+    for (const a of menu.querySelectorAll("a")) {
+      if (escolha() === "topo") a.title = a.textContent;
+      else a.removeAttribute("title");
+    }
+    recolher.querySelector(".rotulo").textContent = escolha() === "recolhido" ? "Expandir menu" : "Recolher menu";
+    document.dispatchEvent(new Event("menu"));
+  }
+  const aplicar = (modo) => { guardar("hubMenu", modo); pintar(modo); };
+  recolher.onclick = () => aplicar(escolha() === "recolhido" ? "lateral" : "recolhido");
+  addEventListener("storage", (evento) => { if (evento.key === "hubMenu") pintar(evento.newValue); });
+  // A tela Configurações usa a mesma escolha.
+  window.menuDaTela = { escolha, aplicar };
+  pintar(lembrar("hubMenu"));
+}
+
 // No celular o menu fica fechado atrás do botão "Menu" e abre a lista inteira (estilo.css).
 function prepararMenuDoCelular(lateral, menu) {
   menu.id = "menu-principal";
@@ -242,22 +315,31 @@ function montarCabecalho() {
   }
 
   const item = (pagina, nome, desenho) =>
-    ligacao(pagina, pagina === PAGINA ? "page" : "", icone("icone-menu", ["path", { d: desenho }]), nome);
+    ligacao(pagina, pagina === PAGINA ? "page" : "", icone("icone-menu", ["path", { d: desenho }]),
+      el("span", { className: "rotulo", textContent: nome }));
   const grupos = MENU.map(({ nome, itens }) => {
     const titulo = el("span", { className: "grupo-nome", textContent: nome });
     titulo.setAttribute("aria-hidden", "true");
-    const grupo = el("div", { className: "grupo" }, titulo, ...itens.map((i) => item(i.pagina, i.nome, i.desenho)));
+    // No modo topo o título vira botão e os itens, um painel suspenso.
+    const botao = el("button", { type: "button", className: "grupo-botao" }, nome,
+      icone("icone-menu", ["path", { d: "M7 10l5 5 5-5" }]));
+    const lista = el("div", { className: "grupo-itens" }, ...itens.map((i) => item(i.pagina, i.nome, i.desenho)));
+    const grupo = el("div", { className: "grupo" }, titulo, botao, lista);
+    grupo.classList.toggle("atual", itens.some((i) => i.pagina === PAGINA));
     grupo.setAttribute("role", "group");
     grupo.setAttribute("aria-label", nome);
+    abrirAoPassar(grupo, botao, suspenso(grupo, botao, lista));
     return grupo;
   });
   const usuarios = item("admin.html", "Usuários", DESENHO_USUARIOS);
   usuarios.id = "link-admin";
   // "Usuários" só aparece para administradores e só no Hub: no Pages a tela de administração não existe.
   usuarios.hidden = !(PAGINA === "admin.html" || (!noPages && lembrar("hubAdmin") === "1"));
+  const recolher = el("button", { type: "button", className: "recolher" },
+    icone("icone-menu", ["path", { d: "M4 4h16v16H4zM9 4v16M16 9l-3 3 3 3" }]), el("span", { className: "rotulo" }));
   const fim = el("div", { className: "menu-fim" },
-    item("configuracoes.html", "Configurações", DESENHO_CONFIGURACOES), usuarios);
-  const menu = el("nav", { className: "menu" }, ...grupos, fim);
+    usuarios, item("configuracoes.html", "Configurações", DESENHO_CONFIGURACOES), recolher);
+  const menu = el("nav", { className: "menu" }, item("index.html", "Início", DESENHO_INICIO), ...grupos, fim);
   menu.setAttribute("aria-label", "Menu principal");
   const lateral = el("aside", { className: "lateral" }, marca, menu);
   const principal = document.querySelector("main");
@@ -266,16 +348,20 @@ function montarCabecalho() {
   topo.before(el("a", { className: "pular", href: `#${principal.id}`, textContent: "Pular para o conteúdo" }), lateral);
 
   const login = lembrar("hubUsuario");
-  const quem = ligacao("configuracoes.html#conta", "", avatarDe(login),
+  const quem = el("button", { id: "quem", type: "button", title: "Sua conta" }, avatarDe(login),
     el("span", { className: "identidade" }, el("b", { textContent: login || "Minha conta" }),
       el("small", { textContent: lembrar("hubAdmin") === "1" ? "Administrador" : "Usuário" })));
-  quem.id = "quem";
-  quem.title = "Minha conta: trocar a senha";
-  const sair = el("button", { id: "sair", type: "button", title: "Sair", onclick: sairDaConta },
-    icone("icone-menu", ["path", { d: "M9 4H5v16h4M14 8l4 4-4 4M18 12H9" }]), el("span", { textContent: "Sair" }));
-  conta.append(tema, quem, sair);
+  const minhaConta = ligacao("configuracoes.html#conta", "",
+    icone("icone-menu", ["path", { d: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6" }]), "Minha conta");
+  const sair = el("button", { id: "sair", type: "button", onclick: sairDaConta },
+    icone("icone-menu", ["path", { d: "M9 4H5v16h4M14 8l4 4-4 4M18 12H9" }]), "Sair");
+  const painel = el("div", { className: "suspenso-painel" }, minhaConta, sair);
+  const daConta = el("div", { className: "da-conta" }, quem, painel);
+  suspenso(daConta, quem, painel);
+  conta.append(tema, daConta);
   topo.append(conta);
 
+  prepararModoDoMenu(menu, recolher);
   prepararMenuDoCelular(lateral, menu);
 }
 montarCabecalho();
@@ -417,7 +503,6 @@ function camposOpcionais(...campos) {
 }
 
 // Rótulo + controle. "curto" é o nome usado no resumo dos campos opcionais.
-let numeroDoCampo = 0;
 function campo(rotulo, controle, { classe = "", curto = rotulo } = {}) {
   // O rótulo aponta para o controle: clicar nele foca o campo e o leitor de tela o anuncia.
   controle.id ||= `campo-${++numeroDoCampo}`;
@@ -664,6 +749,16 @@ function prepararAno(aoMudarAno) {
     quadro ||= requestAnimationFrame(desenhar);
   }, { passive: true });
   document.documentElement.addEventListener("pointerleave", apagar);
+  // Clique em área vazia: o brilho pulsa dali. Nunca em controle, tabela, cartão ou menu.
+  document.addEventListener("pointerdown", (evento) => {
+    if (evento.button !== 0 || evento.pointerType !== "mouse" || semMovimento.matches || lembrar("hubBrilho") === "0") return;
+    if (evento.target.closest("a, button, input, select, textarea, label, summary, table, dialog, section, details, .barra, .total, .lateral, .tema-menu, .suspenso-painel")) return;
+    const pulso = el("div", { className: "brilho-pulso", onanimationend: () => pulso.remove() });
+    pulso.setAttribute("aria-hidden", "true");
+    pulso.style.left = `${evento.clientX}px`;
+    pulso.style.top = `${evento.clientY}px`;
+    document.body.append(pulso);
+  }, { passive: true });
 })();
 
 // UF e município padrão (tela Configurações), nas telas que têm esses campos. Rodando aqui, antes

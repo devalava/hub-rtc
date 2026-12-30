@@ -1,9 +1,9 @@
-/* Alava RTC. Menu lateral, azul-marinho e azul da Alava, cartões arredondados, números alinhados. */
+/* Alava RTC, no padrão dos sistemas Alava: fundo neutro, azul nos detalhes, moldura neon, cartões arredondados. */
 :root {
   color-scheme: light;
-  --fundo:#eef2f8; --card:#fff; --faixa:#f4f7fb; --texto:#14203a; --suave:#4d5a7c;
-  --borda:#dbe2ee; --borda-campo:#74819c; --marca:#14679f; --marca-fraca:#e2f0fa; --sobre-marca:#fff;
-  --ativo:#105a8c; --logo:#1a759f; --erro:#b42318; --ok:#05603a; --alerta:#7a3e00; --alerta-fraco:#fff1d1;
+  --fundo:#f3f5f8; --card:#fff; --faixa:#edf1f6; --texto:#0f172a; --suave:#475569;
+  --borda:#d8dfe8; --borda-campo:#738096; --marca:#1a759f; --marca-fraca:#ebf4fa; --sobre-marca:#fff;
+  --ativo:#1a759f; --logo:#1a759f; --neon:#1a759f; --erro:#b42318; --ok:#05603a; --alerta:#7a3e00; --alerta-fraco:#fff1d1;
   /* Branco sobre as duas pontas do degradê passa de 4,5:1. */
   --degrade:linear-gradient(100deg, #125d90, #1b78aa);
   --lateral:232px; --barra-menu:68px;
@@ -12,10 +12,10 @@
 /* Tema escolhido no botão do topo (data-theme no <html>). */
 [data-theme=dark] {
   color-scheme: dark;
-  --fundo:#0a1020; --card:#111a2e; --faixa:#0e1628; --texto:#e9eef8; --suave:#97a4bf;
-  --borda:#1e2a45; --borda-campo:#62739a; --marca:#5ab8de; --marca-fraca:#12304f; --sobre-marca:#061526;
-  --ativo:#6cc4e8; --logo:#5ab8de; --erro:#ff8a80; --ok:#75e0a7; --alerta:#ffd38a; --alerta-fraco:#3a2c10;
-  --brilho:rgba(90,184,222,.09); --brilho-cartao:rgba(90,184,222,.10);
+  --fundo:#0b0e14; --card:#121721; --faixa:#18202c; --texto:#f1f5f9; --suave:#a8b3c4;
+  --borda:#1f2937; --borda-campo:#64748b; --marca:#0ea5e9; --marca-fraca:#132636; --sobre-marca:#061526;
+  --ativo:#0ea5e9; --logo:#0ea5e9; --neon:#0ea5e9; --erro:#ff8a80; --ok:#75e0a7; --alerta:#ffd38a; --alerta-fraco:#3a2c10;
+  --brilho:rgba(14,165,233,.09); --brilho-cartao:rgba(14,165,233,.09);
 }
 /* A troca de tema esmaece em 420 ms (document.startViewTransition em comum.js). */
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration:420ms; animation-timing-function:ease-in-out; }
@@ -28,13 +28,20 @@ body { margin:0; min-height:100vh; background:var(--fundo); color:var(--texto); 
 a { color:var(--marca); text-underline-offset:2px; }
 main { max-width:1180px; padding:24px 28px 32px; }
 main:focus { outline:0; }
+/* O rodapé fica no fim da tela, mesmo com pouco conteúdo. */
+@media screen {
+  body:not(.tela-entrar) { display:flex; flex-direction:column; }
+  body:not(.tela-entrar) main { flex:1 0 auto; width:100%; }
+  body:not(.tela-entrar) main:has(> .rodape) { display:flex; flex-direction:column; }
+  body:not(.tela-entrar) main > .rodape { margin-top:auto; }
+}
 [hidden] { display:none !important; }
 
 /* ---------- menu lateral e barra de cima (montados por comum.js) ---------- */
 /* O espaço do menu é reservado antes de ele existir, para nada saltar. */
 body:has(.topo:not(.so-marca)) { padding-left:var(--lateral); }
 .lateral { position:fixed; inset:0 auto 0 0; z-index:6; width:var(--lateral); display:flex; flex-direction:column; gap:8px; overflow:auto;
-  padding:14px 12px; background:var(--faixa); border-right:1px solid var(--borda); }
+  padding:14px 12px; background:var(--card); border-right:1px solid var(--borda); }
 .marca { display:flex; flex-direction:column; align-items:flex-start; flex:none; color:var(--texto); line-height:1; white-space:nowrap;
   text-decoration:none; padding:0 8px; border-radius:10px; }
 .marca .logo { display:block; width:137px; height:34px; font-family:'Segoe UI',system-ui,sans-serif; font-weight:600; }
@@ -45,12 +52,21 @@ body:has(.topo:not(.so-marca)) { padding-left:var(--lateral); }
 .menu { display:flex; flex-direction:column; flex:1; gap:2px; }
 .grupo { display:flex; flex-direction:column; gap:2px; }
 .grupo-nome { padding:12px 10px 4px; color:var(--suave); font-size:.6875rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
-.menu a { display:flex; align-items:center; gap:11px; min-height:38px; padding:7px 10px; border-radius:10px; color:var(--texto);
-  font-size:.875rem; font-weight:500; text-decoration:none; white-space:nowrap; }
-.menu a:hover { background:var(--marca-fraca); }
-.menu a[aria-current] { background:var(--marca-fraca); color:var(--ativo); font-weight:700; }
-.menu a:focus-visible { outline-offset:-3px; }
+.grupo-itens { display:flex; flex-direction:column; gap:2px; }
+.menu a, .menu .recolher, .menu .grupo-botao { display:flex; justify-content:flex-start; align-items:center; gap:11px; min-height:38px; padding:6px 9px;
+  border:1px solid transparent; border-radius:10px; background:transparent; color:var(--texto); font-size:.875rem; font-weight:500;
+  text-decoration:none; white-space:nowrap; }
+.menu .grupo-botao { display:none; }
+.menu .recolher { display:none; color:var(--suave); }
+.menu a[aria-current], .menu .grupo.atual > .grupo-botao { color:var(--ativo); font-weight:700; }
+.menu a:focus-visible, .menu button:focus-visible { outline-offset:-3px; }
 .menu-fim { display:flex; flex-direction:column; gap:2px; margin-top:auto; padding-top:12px; }
+/* Moldura neon sob o mouse ou o foco do teclado: forte em botões e menu, leve em cartões. */
+.menu a:hover, .menu a:focus-visible, .menu button:hover, .menu button:focus-visible { border-color:var(--neon);
+  background:color-mix(in srgb, var(--neon) 9%, transparent); box-shadow:0 0 16px color-mix(in srgb, var(--neon) 28%, transparent); }
+button:not(:disabled):hover, .botao:hover { box-shadow:0 0 0 1px var(--neon), 0 0 12px color-mix(in srgb, var(--neon) 30%, transparent); }
+section:hover, details.bloco:hover, .total:hover, .barra:hover {
+  box-shadow:0 0 0 1px color-mix(in srgb, var(--neon) 40%, transparent), 0 0 12px color-mix(in srgb, var(--neon) 10%, transparent); }
 .abrir-menu { display:none; }
 .icone-menu, #tema svg { width:18px; height:18px; flex:none; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 .pular { position:fixed; left:8px; top:-60px; z-index:20; padding:8px 12px; border-radius:8px; background:var(--card); border:1px solid var(--borda-campo); }
@@ -62,9 +78,15 @@ body:has(.topo:not(.so-marca)) { padding-left:var(--lateral); }
 .conta button, .conta a { display:inline-flex; align-items:center; justify-content:center; gap:8px; height:38px; min-height:0; padding:0 12px;
   border:1px solid var(--borda); border-radius:10px; background:transparent; color:var(--texto); font-size:.875rem; text-decoration:none; }
 .conta button:hover, .conta a:hover { background:var(--marca-fraca); }
+.da-conta { position:relative; }
+.suspenso-painel { display:none; }
+.da-conta .suspenso-painel { position:absolute; top:calc(100% + 6px); right:0; z-index:30; min-width:180px; padding:6px; flex-direction:column; gap:2px;
+  background:var(--card); border:1px solid var(--borda); border-radius:12px; box-shadow:0 12px 30px rgba(0,0,0,.3); }
+.da-conta.aberto .suspenso-painel { display:flex; }
+.suspenso-painel a, .conta .suspenso-painel button { justify-content:flex-start; height:auto; min-height:40px; border-color:transparent; }
+.conta .suspenso-painel #sair { color:var(--erro); --neon:var(--erro); }
 .conta #tema { width:38px; padding:0; }
 .conta #quem { justify-content:flex-start; height:auto; min-height:38px; padding:2px 8px 2px 2px; border-color:transparent; }
-.conta #quem[aria-current] { background:var(--marca-fraca); }
 .identidade { display:flex; flex-direction:column; min-width:0; line-height:1.2; text-align:left; }
 .identidade b, .identidade small { max-width:18ch; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 .identidade small { color:var(--suave); font-size:.75rem; }
@@ -92,6 +114,68 @@ body:has(.topo:not(.so-marca)) { padding-left:var(--lateral); }
 .seletor-ano span { margin-right:4px; color:var(--suave); font-size:.8125rem; }
 .seletor-ano button { min-height:0; height:32px; padding:0 12px; background:transparent; }
 .seletor-ano button[aria-pressed="true"] { border-color:var(--marca); background:var(--marca); color:var(--sobre-marca); font-weight:650; }
+
+/* ---------- menu recolhido ou no topo (data-menu no <html>); só em tela larga ---------- */
+@media screen and (min-width: 760.02px) {
+  .menu .recolher { display:flex; }
+
+  :root[data-menu=recolhido] { --lateral:68px; }
+  /* Só o "A" da logo; o nome do item continua para o leitor de tela e aparece na dica do mouse. */
+  :root[data-menu=recolhido] .lateral { padding:14px 8px; overflow-x:hidden; }
+  :root[data-menu=recolhido] .marca { width:30px; margin-left:11px; padding:0; overflow:hidden; }
+  :root[data-menu=recolhido] .marca .lg-lava, :root[data-menu=recolhido] .marca .lg-rtc, :root[data-menu=recolhido] .significado { display:none; }
+  :root[data-menu=recolhido] .menu .rotulo, :root[data-menu=recolhido] .grupo-nome { position:absolute; width:1px; height:1px; overflow:hidden;
+    clip-path:inset(50%); white-space:nowrap; }
+  /* Com o mouse ou o teclado no ícone, o próprio botão estica e mostra o nome. O fundo é fixo para o menu não cortar. */
+  :root[data-menu=recolhido] .menu :is(a, .recolher):is(:hover, :focus-visible) svg { position:relative; z-index:31; }
+  :root[data-menu=recolhido] .menu :is(a, .recolher):is(:hover, :focus-visible) .rotulo { position:fixed; left:8px; width:auto; height:40px;
+    clip-path:none; display:flex; align-items:center; padding:0 16px 0 44px; border:1px solid var(--marca); border-radius:10px;
+    background:var(--card); color:var(--texto); box-shadow:0 0 16px color-mix(in srgb, var(--marca) 28%, transparent); z-index:30; }
+  :root[data-menu=recolhido] .grupo { border-top:1px solid var(--borda); padding-top:6px; margin-top:4px; }
+  :root[data-menu=recolhido] .menu a, :root[data-menu=recolhido] .menu .recolher { justify-content:center; padding:6px; }
+  :root[data-menu=recolhido] .recolher svg { rotate:180deg; }
+
+  /* No topo: logo e menu na mesma linha da conta quando cabem; a barra rola com a página. */
+  :root[data-menu=topo] body:has(.topo:not(.so-marca)) { display:flex; flex-direction:row; flex-wrap:wrap; align-content:flex-start; padding:0; }
+  :root[data-menu=topo] .lateral { position:relative; inset:auto; flex:999 1 auto; width:auto; flex-direction:row; flex-wrap:wrap; align-items:center;
+    gap:6px 12px; overflow:visible; padding:8px 16px; border-right:0; border-bottom:1px solid var(--borda); }
+  :root[data-menu=topo] .topo { flex:1 1 auto; padding:10px 16px; background:var(--card); }
+  :root[data-menu=topo] main { --largura:1180px; flex:1 1 100%; min-height:calc(100vh - 116px); width:100%; max-width:none; margin:0; padding-inline:max(28px, calc((100% - var(--largura)) / 2 + 28px)); }
+  :root[data-menu=topo] main.configuracoes { --largura:640px; }
+  :root[data-menu=topo] .seletor-ano { margin-right:4px; }
+  :root[data-menu=topo] .significado, :root[data-menu=topo] .grupo-nome, :root[data-menu=topo] .menu .recolher { display:none; }
+  :root[data-menu=topo] .menu { flex-direction:row; flex-wrap:wrap; align-items:center; }
+  :root[data-menu=topo] .menu-fim { flex-direction:row; margin:0 0 0 auto; padding:0; }
+  :root[data-menu=topo] .grupo { position:relative; }
+  :root[data-menu=topo] .menu .grupo-botao { display:flex; gap:4px; }
+  :root[data-menu=topo] .grupo-itens { display:none; position:absolute; top:calc(100% + 6px); left:0; min-width:210px; padding:6px;
+    background:var(--card); border:1px solid var(--borda); border-radius:12px; box-shadow:0 12px 30px rgba(0,0,0,.3); }
+  :root[data-menu=topo] .grupo.aberto .grupo-itens { display:flex; }
+}
+/* Em tela média, "Usuários" e "Configurações" ficam só com o ícone na barra do topo. */
+@media screen and (min-width: 760.02px) and (max-width: 1100px) {
+  :root[data-menu=topo] .menu-fim .rotulo { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+}
+
+/* ---------- início ---------- */
+.blocos { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap:16px; margin-top:16px; align-items:start; }
+.blocos section { display:flex; flex-direction:column; gap:6px; margin:0; }
+.blocos h2, .blocos p { margin:0; }
+.blocos ul { list-style:none; margin:6px 0 0; padding:0; display:flex; flex-direction:column; gap:8px; }
+.blocos a { display:grid; grid-template-columns:auto 1fr; grid-template-rows:auto 0fr; align-content:center; align-items:center; column-gap:11px;
+  transition:grid-template-rows .2s ease; min-height:44px; padding:8px 12px; border:1px solid var(--borda); border-radius:10px;
+  color:var(--texto); font-weight:500; text-decoration:none; }
+.blocos a svg { color:var(--marca); }
+/* Fechados, os três blocos têm o mesmo tamanho: reserva duas linhas de texto e três itens. */
+@media (min-width:860px) { .blocos p { min-height:2lh; } .blocos ul { min-height:148px; } }
+/* O resumo abre quando o mouse ou o foco está no item; no toque, fica sempre à vista. */
+.blocos .sobre { grid-column:2; min-height:0; overflow:hidden; opacity:0; color:var(--suave); font-weight:400; font-size:.86em; line-height:1.45; transition:opacity .2s ease; }
+.blocos a:is(:hover, :focus-visible) { grid-template-rows:auto 1fr; }
+.blocos a:is(:hover, :focus-visible) .sobre { opacity:1; padding-top:4px; }
+@media (hover:none) { .blocos a { grid-template-rows:auto 1fr; } .blocos .sobre { opacity:1; padding-top:4px; } }
+@media (prefers-reduced-motion:reduce) { .blocos a, .blocos .sobre { transition:none; } }
+.blocos a:hover, .blocos a:focus-visible { border-color:var(--neon); background:color-mix(in srgb, var(--neon) 9%, transparent);
+  box-shadow:0 0 16px color-mix(in srgb, var(--neon) 28%, transparent); }
 
 /* ---------- títulos e texto ---------- */
 h1 { font-size:1.625rem; line-height:1.2; letter-spacing:-.015em; margin:0; text-wrap:balance; }
@@ -253,23 +337,48 @@ section::after, details.bloco::after, .barra::after, .total::after { content:"";
   background:radial-gradient(260px circle at var(--x, 50%) var(--y, 50%), var(--brilho-cartao), transparent 70%); }
 section.aceso::after, details.bloco.aceso::after, .barra.aceso::after, .total.aceso::after { opacity:1; }
 
+/* Pulso do brilho a partir do clique em área vazia. */
+.brilho-pulso { position:fixed; z-index:-1; width:520px; height:520px; margin:-260px 0 0 -260px; pointer-events:none; border-radius:50%;
+  background:radial-gradient(closest-side, color-mix(in srgb, var(--neon) 24%, transparent), color-mix(in srgb, var(--neon) 8%, transparent) 60%, transparent);
+  animation:brilho-pulsa .4s ease-out forwards; }
+@keyframes brilho-pulsa { from { transform:scale(.15); opacity:1; } 40% { opacity:.9; } to { transform:scale(1.25); opacity:0; } }
+
 /* ---------- telas específicas ---------- */
 main.entrada { width:100%; max-width:420px; margin:0 auto; }
 .entrada section label { margin-top:10px; }
 .titulo + .colunas, .titulo + form { margin-top:16px; }
 
 /* Entrada: tudo no centro, com a logo grande em cima. */
-.tela-entrar { display:flex; flex-direction:column; align-items:center; padding:60px 0 24px;
+.tela-entrar { display:flex; flex-direction:column; align-items:center; padding:60px 0 24px; }
+/* Gradientes suaves e círculos vazados (raio 1,8 px, grade de 28 px): o login e a cobertura da transição. */
+.tela-entrar, :root[data-entrada] body::before {
   background:radial-gradient(900px 500px at 12% 0%, rgba(47,143,208,.18), transparent 70%),
     radial-gradient(700px 500px at 100% 100%, rgba(90,184,222,.12), transparent 70%),
-    radial-gradient(rgba(141,154,181,.18) 1px, transparent 1.5px) 0 0 / 28px 28px, var(--fundo); }
+    radial-gradient(circle, transparent 1.2px, rgba(141,154,181,.3) 1.6px 2px, transparent 2.4px) 0 0 / 28px 28px, var(--fundo); }
+/* Entrada no sistema: o fundo do login continua na tela e uma barra neon desce, revelando o Início (1 s).
+   Só CSS: não pisca antes do script e não deixa a tela coberta se ele falhar. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  :root[data-entrada] body::before, :root[data-entrada] body::after { content:""; position:fixed; left:0; right:0; z-index:100; pointer-events:none; }
+  :root[data-entrada] body::before { top:0; height:100vh; animation:revela 1s cubic-bezier(.45,0,.55,1) forwards; }
+  :root[data-entrada] body::after { top:-170px; height:170px; border-bottom:3px solid var(--neon);
+    background:linear-gradient(transparent, color-mix(in srgb, var(--neon) 55%, transparent)); box-shadow:0 6px 24px var(--neon);
+    animation:scanner 1s cubic-bezier(.45,0,.55,1) forwards; }
+}
+@keyframes revela { from { clip-path:inset(0 0 0 0); } to { clip-path:inset(100% 0 0 0); visibility:hidden; } }
+@keyframes scanner { to { transform:translateY(calc(100vh + 180px)); visibility:hidden; } }
 .tela-entrar .topo { flex-direction:column; justify-content:center; min-height:0; margin-top:auto; padding:0 16px; border:0; }
 .tela-entrar .marca { align-items:center; }
 .tela-entrar .marca .logo { width:226px; height:56px; }
 .tela-entrar .marca .significado { margin-top:6px; font-size:.8125rem; }
 .tela-entrar .conta { position:fixed; top:14px; right:14px; }
 .tela-entrar main { margin:0 auto auto; padding:16px 16px 0; }
-.chamada { margin:0 0 16px; text-align:center; color:var(--suave); font-size:.875rem; }
+.caixa h1 { margin-bottom:16px; text-align:center; }
+.caixa .mostrar { margin:-4px 0 14px; font-weight:400; }
+.vitrine { margin:0; text-align:center; color:var(--suave); font-size:.875rem; }
+.vitrine p { margin:0 0 6px; color:var(--texto); font-weight:600; }
+.vitrine ul { display:flex; flex-wrap:wrap; justify-content:center; gap:2px 16px; margin:0; padding:0; list-style:none; }
+.vitrine li { display:flex; align-items:center; gap:6px; }
+.vitrine li::before { content:""; width:10px; height:3px; border-radius:2px; background:var(--marca); }
 .caixa { padding:24px; border-radius:16px; box-shadow:0 20px 50px rgba(0,0,0,.18); }
 .entrada .caixa label { margin:0 0 6px; color:var(--texto); font-weight:600; }
 .com-icone { position:relative; margin-bottom:16px; }
@@ -361,17 +470,16 @@ pre { overflow:auto; max-height:320px; padding:10px; border-radius:6px; backgrou
     justify-content:space-between; gap:8px; overflow:visible; padding:6px 10px; border-right:0; border-bottom:1px solid var(--borda); }
   .abrir-menu { display:inline-flex; gap:8px; min-height:44px; background:transparent; }
   .menu { display:none; position:absolute; top:100%; left:0; right:0; max-height:calc(100vh - var(--barra-menu)); overflow:auto;
-    padding:4px 12px 12px; background:var(--faixa); border-bottom:1px solid var(--borda); box-shadow:0 16px 30px rgba(0,0,0,.25); }
+    padding:4px 12px 12px; background:var(--card); border-bottom:1px solid var(--borda); box-shadow:0 16px 30px rgba(0,0,0,.25); }
   .lateral.aberto .menu { display:flex; }
   .menu-fim { margin:0; }
   .menu a { min-height:44px; }
 }
 @media screen and (max-width: 760px) {
-  /* Nome e "Sair" somem só da vista: o leitor de tela continua lendo. */
-  .identidade, #sair span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  /* O nome some só da vista: o leitor de tela continua lendo. */
+  .identidade { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
   .conta { gap:6px; }
   .conta #quem { padding:2px; }
-  .conta #sair { width:38px; padding:0; }
   .topo { padding:10px 12px; gap:8px; }
   .barra > div, .barra > div:first-child { flex:1 1 100%; max-width:none; }
   .seletor-ano > span { display:none; }
@@ -397,7 +505,7 @@ pre { overflow:auto; max-height:320px; padding:10px; border-radius:6px; backgrou
   .seletor-ano button { padding:0 6px; }
 }
 @media (prefers-reduced-motion:reduce) {
-  .brilho-fundo, section::after, details.bloco::after, .barra::after, .total::after { display:none; }
+  .brilho-fundo, .brilho-pulso, section::after, details.bloco::after, .barra::after, .total::after { display:none; }
 }
 
 /* Onde a tabela não cabe, cada linha vira um cartão com o nome de cada coluna (só na tela). */
@@ -460,13 +568,14 @@ pre { overflow:auto; max-height:320px; padding:10px; border-radius:6px; backgrou
   :root, [data-theme=dark] { color-scheme:light; --fundo:#fff; --card:#fff; --faixa:#fff; --texto:#000; --suave:#444; --borda:#bbb; --borda-campo:#888;
     --marca:#0b57a4; --marca-fraca:#eef3fa; --erro:#8f1c13; --ok:#05603a; --alerta:#5c2f00; --alerta-fraco:#fff1d1; }
   body:has(.topo:not(.so-marca)) { padding:0; }
-  .lateral, .pular, .tema-menu, .barra, .brilho-fundo, section::after, details.bloco::after, .total::after, .topo, #servidor, form, #fontes, #versao, .como, .intro, .voltar, .titulo > :not(h1), .cabecalho button, .cabecalho .acoes { display:none !important; }
+  .lateral, .pular, .tema-menu, .barra, .brilho-fundo, .brilho-pulso, section::after, details.bloco::after, .total::after, .topo, #servidor, form, #fontes, #versao, .como, .intro, .voltar, .titulo > :not(h1), .cabecalho button, .cabecalho .acoes { display:none !important; }
   body { background:#fff; }
   main { max-width:none; padding:0; }
   tbody tr:hover { background:transparent; }
   .colunas { display:block; }
   .colunas > #painel-resultado { position:static; max-height:none; overflow:visible; }
   .tabela, .tabela-rolavel { overflow:visible; }
+  section, section:hover, details.bloco:hover, .total:hover { box-shadow:none; }
   section { border:0; padding:0; }
   details { border:0; padding:0; }
   details > summary { list-style:none; }

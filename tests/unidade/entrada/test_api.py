@@ -273,7 +273,7 @@ def test_serve_os_arquivos_da_tela_do_simples(arquivo: str) -> None:
     assert resposta.status_code == 200
 
 
-@pytest.mark.parametrize("arquivo", ["index.html", "comum.js", "estilo.css"])
+@pytest.mark.parametrize("arquivo", ["index.html", "regime-regular.html", "comum.js", "estilo.css"])
 def test_tela_sai_sem_cache_para_o_navegador_conferir_a_versao(arquivo: str) -> None:
     resposta = cliente(CasoDeUsoFalso()).get(f"/{arquivo}")
 
